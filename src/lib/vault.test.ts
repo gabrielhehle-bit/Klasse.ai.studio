@@ -4,6 +4,8 @@ import {
   createVault,
   unlockVault,
   unlockVaultWithAccountFallback,
+  unlockVerifiedAccountVault,
+  VaultAccountRepairBlocked,
   VaultUnlockDataError,
   recoverVault,
   changeVaultPassword,
@@ -411,4 +413,31 @@ describe('B3: Vault & Schlüsselverwaltung der LehrerAPP', () => {
       }
     );
   });
+});
+
+test('verified repair accepts equal-date server wrapping for password and recovery, preserving local data', async () => {
+  const original = await createVault('TestPasswort-A-2026!');
+  const remotePassword = await changeVaultPassword(original.vaultRecord, 'TestPasswort-A-2026!', 'TestPasswort-B-2026!');
+  const rotated = await rotateRecoveryCode(remotePassword, 'TestPasswort-B-2026!');
+  const remote = { ...rotated.vaultRecord, updatedAt: original.vaultRecord.updatedAt };
+  const encrypted = await encryptData({ synthetic: true }, original.vaultKey);
+  for (const [mode, credential] of [['password','TestPasswort-B-2026!'],['recovery',rotated.recoveryCode]] as const) {
+    const result = await unlockVerifiedAccountVault(original.vaultRecord, credential, mode, false,
+      async () => ({ vaultRecord: remote }),
+      async (_, key) => { assert.deepEqual(await decryptData(encrypted, key), { synthetic: true }); },
+      async key => { assert.deepEqual(await decryptData(encrypted, key), { synthetic: true }); });
+    assert.equal(result.record, remote);
+  }
+});
+
+test('verified repair reports different vault only after authenticating the account and blocks unreadable local generations', async () => {
+  const local = await createVault('TestPasswort-A-2026!');
+  const other = await createVault('TestPasswort-B-2026!');
+  await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord, 'TestPasswort-B-2026!', 'password', false,
+    async () => ({ vaultRecord: other.vaultRecord }), async () => {}, async () => assert.fail('must not inspect other vault data')),
+    (e: unknown) => e instanceof VaultAccountRepairBlocked && e.reason === 'different-vault');
+  const same = { ...await changeVaultPassword(local.vaultRecord,'TestPasswort-A-2026!','TestPasswort-B-2026!'), updatedAt: local.vaultRecord.updatedAt };
+  await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord, 'TestPasswort-B-2026!', 'password', false,
+    async () => ({ vaultRecord: same }), async () => {}, async () => { throw Error('unreadable'); }),
+    (e: unknown) => e instanceof VaultAccountRepairBlocked && e.reason === 'local-data');
 });

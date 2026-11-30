@@ -410,16 +410,12 @@ export async function recoverVault(
   const normalized = normalizeRecoveryCode(recoveryCode);
   const saltBytes = base64ToUint8Array(vaultRecord.recoverySalt);
 
-  let recoveryKey: CryptoKey;
-  try {
-    recoveryKey = await deriveKeyFromPassword(
-      normalized,
-      saltBytes,
-      vaultRecord.recoveryKdfIterations
-    );
-  } catch {
-    throw new CryptoError('DECRYPTION_FAILED', 'Wiederherstellung fehlgeschlagen.');
-  }
+  // Preserve malformed metadata and unavailable crypto errors.
+  const recoveryKey = await deriveKeyFromPassword(
+    normalized,
+    saltBytes,
+    vaultRecord.recoveryKdfIterations
+  );
 
   const rawKeyBytes = await unwrapVaultKey(
     vaultRecord.recoveryWrappedVaultKey,
@@ -435,6 +431,52 @@ export async function recoverVault(
 
 // Alias für Wiederherstellung
 export const unlockVaultWithRecoveryCode = recoverVault;
+
+export class VaultAccountRepairBlocked extends Error {
+  constructor(public readonly reason: 'different-vault' | 'older-record' | 'local-data' | 'server-data') {
+    super('Konto-Tresor bestätigt; automatische Reparatur zum Schutz bestehender Daten gestoppt.');
+    this.name = 'VaultAccountRepairBlocked';
+  }
+}
+
+/** Local-first repair for both credential types. Equal-date wrappings may
+ * differ. Never automatically replace another vault or a newer local record.
+ * Verify account ciphertext and local data before returning replacement
+ * metadata. This helper neither writes storage nor transfers credentials. */
+export async function unlockVerifiedAccountVault<T extends { vaultRecord: VaultRecordV1 }>(
+  local: VaultRecordV1,
+  credential: string,
+  mode: 'password' | 'recovery',
+  extractable: boolean,
+  fetchLatest: () => Promise<T | null>,
+  verifyServer: (snapshot: T, key: CryptoKey) => Promise<void>,
+  verifyLocal: (key: CryptoKey) => Promise<void>,
+): Promise<{ record: VaultRecordV1; key: CryptoKey }> {
+  if (mode === 'recovery') normalizeRecoveryCode(credential);
+  const unlock = mode === 'password' ? unlockVault : recoverVault;
+  let localError: unknown;
+  try {
+    return { record: local, key: await unlock(local, credential, extractable) };
+  } catch (error) {
+    if (!(error instanceof CryptoError) || !['DECRYPTION_FAILED', 'INVALID_PAYLOAD', 'INVALID_SALT_LENGTH', 'INVALID_IV_LENGTH', 'INVALID_KEY_LENGTH'].includes(error.code)) throw error;
+    localError = error;
+  }
+  const remote = await fetchLatest();
+  if (!remote) throw localError;
+  if (!isVaultRecord(remote.vaultRecord)) throw new CryptoError('INVALID_PAYLOAD', 'Ungültige Konto-Tresor-Metadaten.');
+  const key = await unlock(remote.vaultRecord, credential, extractable);
+  try { await verifyServer(remote, key); }
+  catch { throw new VaultAccountRepairBlocked('server-data'); }
+  if (remote.vaultRecord.id !== local.id) throw new VaultAccountRepairBlocked('different-vault');
+  if (!Number.isFinite(Date.parse(remote.vaultRecord.updatedAt))
+    || !Number.isFinite(Date.parse(local.updatedAt))
+    || Date.parse(remote.vaultRecord.updatedAt) < Date.parse(local.updatedAt)) {
+    throw new VaultAccountRepairBlocked('older-record');
+  }
+  try { await verifyLocal(key); }
+  catch { throw new VaultAccountRepairBlocked('local-data'); }
+  return { record: remote.vaultRecord, key };
+}
 
 // ==========================================
 // 8. PASSWORT ÄNDERN (changeVaultPassword)
