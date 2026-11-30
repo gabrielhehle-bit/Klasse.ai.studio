@@ -21,7 +21,7 @@ import { validatePhotoSharePermission } from "./src/server/photoSharePolicy.ts";
 import { createEncryptedAttachmentStore, AttachmentStorageError } from "./src/server/encryptedAttachmentStore.ts";
 import { createAccountSyncStore } from "./src/server/accountSyncStore.ts";
 import { createAiUsageStore, type AiUsageSnapshot } from "./src/server/aiUsageStore.ts";
-import { AccessSessionStore } from './src/server/accessSessionStore.ts';
+import { AccessSessionStore, coarseDeviceKind } from './src/server/accessSessionStore.ts';
 import { isAllowedApiOrigin } from './src/server/apiOrigin.ts';
 import { INITIAL_VERIFIED_AUSTRIAN_SCHOOLS } from "./src/data/austrianSchoolRegistry.seed.ts";
 
@@ -582,7 +582,7 @@ export async function createApp(options: { isTest?: boolean } = {}) {
   function setAccessSession(req: express.Request, res: express.Response, userId?: string): string {
     const token = createAccessToken();
     // Only issue a cookie after the server-side allowlist was persisted.
-    accessSessions.issue(token, Date.now() + SESSION_MAX_AGE_SECONDS * 1000, userId);
+    accessSessions.issue(token, Date.now() + SESSION_MAX_AGE_SECONDS * 1000, userId, coarseDeviceKind(req.get('user-agent') || ''));
     res.setHeader(
       'Set-Cookie',
       'lehrerapp_access_token=' + token + '; Max-Age=' + SESSION_MAX_AGE_SECONDS + '; Path=/; HttpOnly; SameSite=Lax' + secureCookieSuffix(req)
@@ -873,6 +873,41 @@ export async function createApp(options: { isTest?: boolean } = {}) {
 
   const getEmailAccount = (req: express.Request): EmailAccountIdentity =>
     (req as AccountRequest).klassioAccount as EmailAccountIdentity;
+
+  // Account-scoped session metadata, not a remote vault key or device fingerprint.
+  app.get('/api/access/devices', requireEmailAccount, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const token = parseCookies(req).lehrerapp_access_token || '';
+    const devices = accessSessions.listDevices(token, getEmailAccount(req).userId);
+    if (!devices) return res.status(403).json({ error: 'Geräteübersicht für diese Sitzung nicht verfügbar. Bitte erneut anmelden.' });
+    res.json({ devices });
+  });
+  app.post('/api/access/devices/report', requireEmailAccount, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const token = parseCookies(req).lehrerapp_access_token || '';
+    const userId = getEmailAccount(req).userId;
+    if (!accessSessions.owns(token, userId)) return res.status(403).json({ error: 'Sitzung nicht verfügbar.' });
+    const revision = req.body?.revision;
+    const vaultId = req.body?.vaultId;
+    const trustUntil = req.body?.trustUntil;
+    if (typeof vaultId !== 'string' || (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 1))
+      || (trustUntil !== undefined && trustUntil !== null && !Number.isSafeInteger(trustUntil))) {
+      return res.status(400).json({ error: 'Ungültige Geräteinformation.' });
+    }
+    try {
+      const snapshot = await accountSyncStore.get(userId);
+      if (!snapshot || snapshot.vaultRecord.id !== vaultId || (revision !== undefined && revision > snapshot.revision)) {
+        return res.status(409).json({ error: 'Gerätestatus gehört nicht zum aktuellen Konto-Tresor.' });
+      }
+      // A client acknowledgment is informational. Never grants access or marks the account itself synced.
+      if (!accessSessions.reportDevice(token, userId, coarseDeviceKind(req.get('user-agent') || ''), revision !== undefined, trustUntil)) {
+        return res.status(403).json({ error: 'Sitzung nicht verfügbar.' });
+      }
+      res.json({ success: true });
+    } catch {
+      res.status(503).json({ error: 'Geräteinformation konnte nicht gespeichert werden.' });
+    }
+  });
 
   // User-initiated revocation for all devices; always revoke the current device too.
   app.post('/api/access/logout-all', requireEmailAccount, (req, res) => {

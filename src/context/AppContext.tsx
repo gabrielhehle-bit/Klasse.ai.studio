@@ -56,6 +56,7 @@ import {
   setAccountSyncHealthy,
   type AccountSyncStatus,
 } from '../lib/accountSyncService';
+import { reportAccountDevice } from '../lib/accountDevices';
 import { registerActiveAppStateGetter } from '../services/aiService';
 import { ensureRegisteredTeamTeachingDevice, pullSharedClass, pullSharedClassRevision, pushSharedClass } from '../lib/teamTeachingService';
 import { classRoomFingerprint } from '../lib/teamTeachingCrypto';
@@ -166,6 +167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const latest = currentAppRef.current;
     const latestOnDisk = locallySavedStateRef.current === latest;
     if (isLatestAccountSnapshotConfirmed(latest, locallySavedStateRef.current, state)) {
+      void reportAccountDevice(snapshot.vaultRecord.id, snapshot.revision);
       cloudConfirmedStateRef.current = latest;
       setAccountSyncHealthy(true);
       setAccountSyncMessage(null);
