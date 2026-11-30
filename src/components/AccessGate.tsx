@@ -13,6 +13,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import EntrySupport from './EntrySupport';
+import { ENTRY_STAGES, type EntryStage } from '../lib/entryDiagnostics';
 import { notifyAccountSessionChanged } from '../lib/accountSyncService';
 
 interface AccessGateProps {
@@ -34,6 +36,8 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   const [checkingAvailability, setCheckingAvailability] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [statusCheckFailed, setStatusCheckFailed] = useState(false);
+  const entryStage: EntryStage = checkingAvailability || (statusCheckFailed && !loading && !error) ? 'login-status' : mode === 'access-code' ? 'login-access' : emailStep === 'code' ? 'login-verify' : 'login-email';
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +55,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
       })
       .catch(() => {
         if (cancelled) return;
+        setStatusCheckFailed(true);
         setEmailLoginEnabled(false);
         setMode('access-code');
       })
@@ -189,7 +194,8 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary"><ShieldCheck size={15} className="text-accent" aria-hidden="true" />Geschützter Zugang</span>
           </div>
-          <h1 className="pt-3 text-2xl font-bold tracking-tight">Bei KLASSIO anmelden</h1>
+          <p className="pt-2 text-xs font-semibold text-accent-ink">Schritt 1: Anmeldung</p>
+          <h1 className="text-2xl font-bold tracking-tight">Bei KLASSIO anmelden</h1>
 
           <p className="text-sm leading-relaxed text-text-secondary">
             {checkingAvailability
@@ -202,6 +208,8 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
           </p>
         </div>
 
+        {statusCheckFailed && <p role="alert" className="rounded-xl border border-border bg-warning-soft p-3 text-xs text-warning-text">Die Anmeldemöglichkeiten konnten nicht geprüft werden. Prüfe deine Verbindung und lade die Seite erneut, wenn du dein E-Mail-Konto verwenden möchtest.</p>}
+        {loading && <p role="status" aria-live="polite" className="rounded-xl bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[entryStage]}</p>}
         {checkingAvailability ? (
           <div className="py-12 flex flex-col items-center gap-3 text-text-secondary">
             <Loader2 size={24} className="animate-spin text-accent" />
@@ -395,6 +403,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
             </div>
           </>
         )}
+        <EntrySupport stage={entryStage} failed={Boolean(error) || statusCheckFailed} />
       </motion.div>
     </div>
   );

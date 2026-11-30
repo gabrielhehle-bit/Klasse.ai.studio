@@ -412,7 +412,7 @@ async function loginExistingVault(client, startedFirstLoginAt, recoveryCode) {
   await setInputByLabel(client, '6-stelliger Anmeldecode', await waitForMailCode(SYNC_EMAIL));
   await clickButton(client, 'Anmelden & Daten laden');
   await waitFor(client, 'existing encrypted cloud vault detected before setup',
-    'document.body?.innerText.includes("Deine Daten sind da.") && document.body?.innerText.includes("Tresor-Passwort")', 30000);
+    'Boolean(document.querySelector("[data-testid=vault-account-record-found]")) && Boolean(document.querySelector("#vault-unlock-password")) && !document.querySelector("#vault-new-password")', 30000);
   // A teacher must be able to back out of BOTH locked-vault entry modes
   // without wiping local storage or the account's encrypted cloud snapshot.
   await waitFor(client, 'return to login visible at vault password',

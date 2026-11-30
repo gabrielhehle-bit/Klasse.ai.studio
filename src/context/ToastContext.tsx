@@ -35,43 +35,35 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[2000] flex flex-col gap-3.5 items-center pointer-events-none w-full max-w-md px-4">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[2000] flex flex-col gap-2 items-center pointer-events-none w-full max-w-md px-3">
         <AnimatePresence>
           {toasts.map(toast => (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, y: 30, scale: 0.92 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92, y: 20, transition: { duration: 0.18, ease: 'easeIn' } }}
-              transition={{ type: "spring", stiffness: 380, damping: 26 }}
-              className={`pointer-events-auto flex items-center gap-4 px-5 py-4 bg-white/95 backdrop-blur-xl border rounded-[22px] shadow-2xl shadow-slate-900/10 min-w-[320px] max-w-full overflow-hidden relative ${
-                toast.type === 'success' ? 'border-emerald-100/80 shadow-emerald-950/5' :
-                toast.type === 'error' ? 'border-rose-100/80 shadow-rose-950/5' :
-                'border-blue-100/80 shadow-blue-950/5'
-              }`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              role={toast.type === 'error' ? 'alert' : 'status'}
+              className="pointer-events-auto flex items-center gap-3 px-3 py-2 bg-surface-card border border-border rounded-xl shadow-sm w-full max-w-full text-text-primary"
             >
-              {/* Left edge accent bar */}
-              <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                toast.type === 'success' ? 'bg-emerald-500' :
-                toast.type === 'error' ? 'bg-rose-500' :
-                'bg-blue-500'
-              }`} />
-
-              <div className={`p-2.5 rounded-xl ml-1 shrink-0 ${
-                toast.type === 'success' ? 'bg-emerald-50 text-emerald-600' :
-                toast.type === 'error' ? 'bg-rose-50 text-rose-600' :
-                'bg-blue-50 text-blue-600'
+              <div className={`p-2 rounded-lg shrink-0 ${
+                toast.type === 'success' ? 'bg-success-soft text-success-text' :
+                toast.type === 'error' ? 'bg-danger-soft text-danger-text' :
+                'bg-surface-subtle text-accent-ink'
               }`}>
                 {toast.type === 'success' ? <CheckCircle size={18} className="stroke-[2.5]" /> :
                  toast.type === 'error' ? <AlertCircle size={18} className="stroke-[2.5]" /> :
                  <Info size={18} className="stroke-[2.5]" />}
               </div>
-              <p className="flex-1 text-[12px] font-extrabold text-slate-800 leading-snug tracking-tight">
+              <p className="flex-1 min-w-0 text-sm font-medium text-text-primary leading-snug break-words">
                 {toast.message}
               </p>
               <button 
                 onClick={() => removeToast(toast.id)}
-                className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-350 hover:text-slate-650 transition-colors shrink-0"
+                type="button"
+                aria-label="Hinweis schließen"
+                className="size-11 sm:size-8 flex items-center justify-center hover:bg-surface-subtle rounded-lg text-text-secondary transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-focus-ring"
               >
                 <X size={14} className="stroke-[2.5]" />
               </button>
