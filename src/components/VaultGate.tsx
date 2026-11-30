@@ -30,6 +30,8 @@ import {
 import { decryptAccountSyncSnapshot, fetchAccountSyncSnapshot, hasEmailAccountSession } from '../lib/accountSyncService';
 import { assertRestorableAppState } from '../lib/backupRestore';
 import { buildRecoveryMailto } from '../lib/emailRecoveryService';
+import EntrySupport from './EntrySupport';
+import { ENTRY_STAGES, type EntryStage } from '../lib/entryDiagnostics';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Shield,
@@ -84,6 +86,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [checkingTimedOut, setCheckingTimedOut] = useState(false);
+  const [stage, setStage] = useState<EntryStage>('vault-record');
 
   // A slow network or a blocked local storage request must never look like a
   // frozen app. Keep the secure fail-closed behavior, but give the teacher a
@@ -103,9 +106,11 @@ export default function VaultGate({ children }: VaultGateProps) {
     let isMounted = true;
     async function checkVaultStatus() {
       try {
+        if (isMounted) setStage('vault-record');
         const activeKey = getActiveVaultKey();
         if (activeKey) {
           if (!isVaultUnlocked || !isAppHydrated) {
+            if (isMounted) setStage('vault-data');
             const loaded = await unlockAppVault(activeKey);
             if (!loaded) {
               // A valid RAM key is NOT proof that the encrypted local/cloud
@@ -138,6 +143,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         if (!record) {
           // Auf einem neuen Gerät zuerst prüfen, ob zum angemeldeten E-Mail-Konto
           // bereits ein verschlüsselter Tresor auf dem Klassio-Server liegt.
+          if (isMounted) setStage('vault-account');
           const hasAccount = await hasEmailAccountSession();
           if (hasAccount) {
             try {
@@ -173,9 +179,11 @@ export default function VaultGate({ children }: VaultGateProps) {
           return;
         }
 
+        if (isMounted) setStage('vault-trusted');
         const trustedKey = await tryUnlockTrustedDevice(record);
         if (trustedKey) {
           setActiveVaultSession(trustedKey, record);
+          if (isMounted) setStage('vault-data');
           const success = await unlockAppVault(trustedKey);
           if (success) {
             if (isMounted) setGateState('unlocked');
@@ -212,6 +220,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   // 1. SETUP: Tresor erstellen (Schritt 1: Passwort prüfen & Schlüssel generieren)
   const handleGenerateVault = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStage('vault-create');
     setErrorMessage(null);
 
     if (password.trim().length < MIN_PASSWORD_LENGTH) {
@@ -245,6 +254,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   // 1b. SETUP: Recovery-Code bestätigen & Daten atomar migrieren/speichern
   const handleFinalizeSetup = async () => {
     if (!tempVaultRecord || !tempVaultKey) return;
+    setStage('vault-save');
     if (!codeConfirmed) {
       setErrorMessage('Bitte bestätige, dass du den Wiederherstellungscode gesichert hast.');
       triggerShake();
@@ -283,6 +293,7 @@ export default function VaultGate({ children }: VaultGateProps) {
       // 4. AppState im React-Kontext entsperren und laden
       // Only the explicitly confirmed first-time vault setup may start
       // without a previous classroom. Ordinary re-login must fail closed.
+      setStage('vault-data');
       const loaded = await unlockAppVault(activeVaultKey, true);
       if (!loaded) {
         throw new Error('Der Datentresor wurde eingerichtet, aber die vorhandenen Daten konnten nicht geladen werden. Bitte nicht neu einrichten; Verbindung prüfen und erneut versuchen.');
@@ -301,6 +312,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   // 2. UNLOCK: Tresor mit Passwort entsperren
   const handleUnlockWithPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStage('vault-password');
     setErrorMessage(null);
 
     if (!unlockPassword) {
@@ -321,8 +333,12 @@ export default function VaultGate({ children }: VaultGateProps) {
         localRecord,
         unlockPassword,
         trustThisDevice,
-        async () => (await hasEmailAccountSession()) ? fetchAccountSyncSnapshot() : null,
+        async () => {
+          setStage('vault-account');
+          return (await hasEmailAccountSession()) ? fetchAccountSyncSnapshot() : null;
+        },
         async (snapshot, key) => {
+          setStage('vault-data');
           assertRestorableAppState(await decryptAccountSyncSnapshot(snapshot, key));
           // If local encrypted data exists, the same key must decrypt it.
           const localState = await loadEncryptedAppState(key);
@@ -350,6 +366,7 @@ export default function VaultGate({ children }: VaultGateProps) {
       setActiveVaultSession(vaultKey, record);
 
       // Lokalen verschlüsselten AppState laden & entschlüsseln
+      setStage('vault-data');
       const success = await unlockAppVault(vaultKey);
       if (!success) {
         throw new Error('Die lokalen Daten konnten nicht entschlüsselt werden.');
@@ -388,6 +405,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   // 3. RECOVERY: Tresor mit 128-Bit Recovery-Code entsperren
   const handleUnlockWithRecoveryCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStage('vault-recovery');
     setErrorMessage(null);
 
     if (!recoveryCodeInput.trim()) {
@@ -420,6 +438,7 @@ export default function VaultGate({ children }: VaultGateProps) {
       }
       setActiveVaultSession(vaultKey, record);
 
+      setStage('vault-data');
       const success = await unlockAppVault(vaultKey);
       if (!success) {
         throw new Error('Der verschlüsselte Klassenstand konnte nicht geladen werden.');
@@ -458,6 +477,7 @@ export default function VaultGate({ children }: VaultGateProps) {
   const handleReturnToLogin = async () => {
     if (isProcessing || returningToLogin) return;
     setReturningToLogin(true);
+    setStage('login-status');
     setErrorMessage(null);
     try {
       const response = await fetch('/api/access/logout', {
@@ -499,61 +519,64 @@ export default function VaultGate({ children }: VaultGateProps) {
   // Ladezustand
   if (gateState === 'checking') {
     return (
-      <div className="min-h-screen w-full bg-[var(--surface-bg,var(--surface))] flex flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-primary)]" role="status" aria-live="polite">
+      <div data-style="classic_light" className="min-h-screen w-full bg-app-bg flex flex-col items-center justify-center gap-4 px-6 py-12 text-center text-text-primary font-sans">
+        <div role="status" aria-live="polite" className="flex flex-col items-center gap-4">
         {!errorMessage && !checkingTimedOut && <div className="w-10 h-10 border-4 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />}
         <div className="flex items-center gap-2 text-[var(--text-primary)] font-semibold">
           <ShieldCheck className="w-5 h-5 text-[var(--accent)]" />
-          <span>{errorMessage ? 'Verbindung zum Datenstand fehlt' : checkingTimedOut ? 'Der Start dauert länger als erwartet' : 'KLASSIO wird sicher gestartet'}</span>
+          <span>{errorMessage ? 'Datenstand konnte nicht geladen werden' : checkingTimedOut ? 'Der Start dauert länger als erwartet' : ENTRY_STAGES[stage]}</span>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
-          {errorMessage || 'Lokalen Tresor und verschlüsselten Datenstand werden geprüft. Deine Daten werden dabei nicht verändert.'}
+          {errorMessage || 'KLASSIO prüft den Zugang zu deinen verschlüsselten Daten.'}
         </p>
+        </div>
         {(errorMessage || checkingTimedOut) && (
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--accent)]/20"
+            className="min-h-11 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-accent-hover"
           >
             Erneut versuchen
           </button>
         )}
+        <div className="w-full max-w-md text-left"><EntrySupport stage={stage} failed={Boolean(errorMessage) || checkingTimedOut} /></div>
       </div>
     );
   }
 
   const flowStepLabel = gateState === 'needs_setup'
     ? setupStep === 'password' ? 'Schritt 1 von 2' : 'Schritt 2 von 2'
-    : 'Sicherer Datenzugang';
+    : useRecoveryMode ? 'Wiederherstellung' : 'Schritt 2: Datentresor';
 
   return (
-    <div className="min-h-screen w-full bg-[var(--surface-bg,var(--surface))] flex items-center justify-center p-4">
+    <div data-style="classic_light" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 py-10 sm:py-16 font-sans">
       <motion.div
         animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md bg-[var(--surface-card,var(--surface))] border border-[var(--border,var(--border-subtle))] backdrop-blur-xl rounded-2xl shadow-2xl p-6 md:p-8 text-[var(--text-primary)]"
+        className="w-full max-w-md bg-surface-card border border-border rounded-2xl shadow-sm p-5 sm:p-8 text-text-primary"
       >
         <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle,var(--surface))] px-3.5 py-2.5 text-[11px]">
-          <span className="font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">Sicherer Datenzugang</span>
+          <span className="font-semibold text-text-secondary">KLASSIO</span>
           <span className="font-semibold text-[var(--accent)]">{flowStepLabel}</span>
         </div>
 
         {/* Header-Bereich */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent)]/30 flex items-center justify-center text-[var(--accent)] mb-4 shadow-inner">
+        <div className="flex flex-col items-start mb-6">
+          <div className="size-10 rounded-xl bg-accent-soft flex items-center justify-center text-accent mb-3">
             {gateState === 'needs_setup' ? (
-              <ShieldCheck className="w-7 h-7 text-[var(--accent)]" />
+              <ShieldCheck className="size-5 text-accent" />
             ) : (
-              <Lock className="w-7 h-7 text-[var(--accent)]" />
+              <Lock className="size-5 text-accent" />
             )}
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
             {gateState === 'needs_setup'
               ? 'Tresor auf diesem Gerät einrichten'
               : loadedVaultFromAccount
                 ? 'Willkommen zurück'
-                : 'Tresor entsperren'}
+                : useRecoveryMode ? 'Tresor wiederherstellen' : 'Tresor entsperren'}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs leading-relaxed">
+          <p className="text-sm text-text-secondary mt-2 leading-relaxed">
             {loadedVaultFromAccount
               ? 'Dein verschlüsselter KLASSIO-Datenstand wurde gefunden. Gib einmal dein bestehendes Tresor-Passwort ein – danach werden deine Klassen und Planungen geladen.'
               : gateState === 'needs_setup'
@@ -562,10 +585,17 @@ export default function VaultGate({ children }: VaultGateProps) {
           </p>
         </div>
 
+        {gateState === 'locked' && (
+          <div className="mb-4 rounded-xl border border-border bg-surface-subtle p-3 text-xs leading-relaxed text-text-secondary">
+            <strong className="text-text-primary">Welcher Code gehört wohin?</strong>
+            <p className="mt-1">Der E-Mail-Anmeldecode (6 Ziffern) bestätigt dein Konto. Dein selbst gewähltes Tresor-Passwort öffnet deine Klassendaten. Der lange Wiederherstellungscode ist nur für den Fall gedacht, dass du das Tresor-Passwort vergessen hast.</p>
+          </div>
+        )}
+        {isProcessing && <p role="status" aria-live="polite" className="mb-4 rounded-xl bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[stage]}</p>}
         {/* Fehlermeldung */}
         {errorMessage && (
-          <div className="mb-5 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-3 text-rose-500 dark:text-rose-300 text-xs" role="alert">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-500" />
+          <div className="mb-5 p-3.5 bg-danger-soft border border-border rounded-xl flex items-start gap-3 text-danger-text text-sm" role="alert">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-danger" />
             <div className="flex-1 leading-snug">{errorMessage}</div>
           </div>
         )}
@@ -585,13 +615,15 @@ export default function VaultGate({ children }: VaultGateProps) {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="vault-new-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Eigenes Tresor-Passwort
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  id="vault-new-password"
                   value={password}
+                  autoComplete="new-password"
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
                   required
@@ -600,6 +632,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -608,12 +641,14 @@ export default function VaultGate({ children }: VaultGateProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="vault-confirm-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Passwort bestätigen
               </label>
               <input
                 type={showPassword ? 'text' : 'password'}
-                value={passwordConfirm}
+                id="vault-confirm-password"
+                  value={passwordConfirm}
+                  autoComplete="new-password"
                 onChange={(e) => setPasswordConfirm(e.target.value)}
                 placeholder="Passwort wiederholen"
                 required
@@ -637,7 +672,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full mt-2 bg-[var(--accent)] hover:brightness-110 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[var(--accent)]/20 disabled:opacity-50"
+              className="w-full mt-2 bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -714,7 +749,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                 type="button"
                 onClick={handleFinalizeSetup}
                 disabled={!codeConfirmed || isProcessing}
-                className="w-2/3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-medium py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-600/20"
+                className="w-2/3 bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isProcessing ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -735,18 +770,20 @@ export default function VaultGate({ children }: VaultGateProps) {
         {gateState === 'locked' && !useRecoveryMode && (
           <form onSubmit={handleUnlockWithPassword} className="space-y-4">
             {loadedVaultFromAccount && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs leading-relaxed text-emerald-900">
-                <strong>Deine Daten sind da.</strong> Gib auf diesem neuen Gerät einmal dein bestehendes Tresor-Passwort ein. Danach lädt KLASSIO automatisch deine Klassen, Schüler:innen, Planungen, Noten und Einstellungen. Eine Backup-Datei ist dafür nicht nötig.
+              <div className="rounded-xl border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
+                <strong>Dein Tresor wurde gefunden.</strong> Gib auf diesem neuen Gerät dein bestehendes Tresor-Passwort ein. Erst danach kann KLASSIO deinen verschlüsselten Datenstand prüfen und laden.
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="vault-unlock-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Tresor-Passwort
               </label>
               <div className="relative">
                 <input
                   type={showUnlockPassword ? 'text' : 'password'}
+                  id="vault-unlock-password"
                   value={unlockPassword}
+                  autoComplete="current-password"
                   onChange={(e) => setUnlockPassword(e.target.value)}
                   placeholder="Passwort eingeben"
                   autoFocus
@@ -756,6 +793,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                 <button
                   type="button"
                   onClick={() => setShowUnlockPassword(!showUnlockPassword)}
+                  aria-label={showUnlockPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   {showUnlockPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -779,7 +817,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full bg-[var(--accent)] hover:brightness-110 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[var(--accent)]/20 disabled:opacity-50"
+              className="w-full bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -810,7 +848,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         {gateState === 'locked' && useRecoveryMode && (
           <form onSubmit={handleUnlockWithRecoveryCode} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="vault-recovery-code" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Wiederherstellungscode
               </label>
               <p className="mb-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
@@ -818,7 +856,8 @@ export default function VaultGate({ children }: VaultGateProps) {
               </p>
               <input
                 type="text"
-                value={recoveryCodeInput}
+                id="vault-recovery-code"
+                  value={recoveryCodeInput}
                 onChange={(e) => setRecoveryCodeInput(e.target.value)}
                 placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                 autoComplete="off"
@@ -855,7 +894,7 @@ export default function VaultGate({ children }: VaultGateProps) {
               <button
                 type="submit"
                 disabled={isProcessing}
-                className="w-2/3 bg-amber-600 hover:bg-amber-500 text-white font-medium py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-600/20 disabled:opacity-50"
+                className="w-2/3 bg-accent hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isProcessing ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -888,6 +927,7 @@ export default function VaultGate({ children }: VaultGateProps) {
           </div>
         )}
 
+        <div className="mt-5"><EntrySupport stage={errorMessage || isProcessing || returningToLogin ? stage : gateState === 'needs_setup' ? setupStep === 'password' ? 'vault-create' : 'vault-save' : useRecoveryMode ? 'vault-recovery' : 'vault-password'} failed={Boolean(errorMessage)} /></div>
         {/* Footer-Info */}
         <div className="mt-6 pt-4 border-t border-[var(--border)] text-center">
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-medium" title="AES-GCM-256 · Das Passwort verlässt dieses Gerät nicht">
