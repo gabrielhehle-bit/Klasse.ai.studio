@@ -769,7 +769,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         {gateState === 'locked' && !useRecoveryMode && (
           <form onSubmit={handleUnlockWithPassword} className="space-y-4">
             {loadedVaultFromAccount && (
-              <div className="rounded-xl border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
+              <div data-testid="vault-account-record-found" className="rounded-xl border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
                 <strong>Dein Tresor wurde gefunden.</strong> Gib auf diesem neuen Gerät dein bestehendes Tresor-Passwort ein. Erst danach kann KLASSIO deinen verschlüsselten Datenstand prüfen und laden. Eine Backup-Datei ist dafür nicht nötig, sofern dein Konto-Datenstand vollständig verfügbar ist.
               </div>
             )}

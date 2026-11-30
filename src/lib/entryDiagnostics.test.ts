@@ -38,3 +38,13 @@ test('diagnostic report is user initiated and never automatically transferred', 
   assert.match(gate, /setStage\('vault-data'\);\s*const success = await unlockAppVault\(vaultKey\)/);
   assert.match(gate, /gateState === 'unlocked' && isVaultUnlocked && isAppHydrated/);
 });
+
+test('cloud vault browser test depends on existing-record state, not welcome wording', () => {
+  const gate = readFileSync('src/components/VaultGate.tsx', 'utf8');
+  const browserTest = readFileSync('scripts/account-sync-browser-e2e.mjs', 'utf8');
+  assert.match(gate, /\{loadedVaultFromAccount && \(\s*<div data-testid="vault-account-record-found"/);
+  assert.match(browserTest, /querySelector\("\[data-testid=vault-account-record-found\]"\)/);
+  assert.match(browserTest, /querySelector\("#vault-unlock-password"\)/);
+  assert.match(browserTest, /!document\.querySelector\("#vault-new-password"\)/);
+  assert.doesNotMatch(browserTest, /innerText\.includes\("Deine Daten sind da\."\)/);
+});
