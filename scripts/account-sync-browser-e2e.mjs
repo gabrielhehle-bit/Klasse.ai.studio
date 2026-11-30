@@ -505,6 +505,11 @@ async function main() {
     await checkClassNote(school, NOTE_HOME);
     await waitForCloud(school);
     console.log('✓ Real Chrome: incorrect recovery code rejected; correct code restored the original class, weekly plan, homework and note on a fresh school PC.');
+    // Account device reporting is supplementary; verify the real API from both profiles.
+    for (const client of [home, school]) {
+      await waitFor(client, 'account device list identifies both sessions and current confirmed sync',
+        'fetch("/api/access/devices",{cache:"no-store"}).then(r=>r.json()).then(j=>Array.isArray(j.devices)&&j.devices.length>=2&&j.devices.filter(d=>d.current).length===1&&j.devices.some(d=>d.current&&Number.isFinite(d.lastSyncAt))&&j.devices.every(d=>!("userId" in d)&&!("token" in d)&&!("hash" in d)))', 30000);
+    }
     for (const client of [home, school]) {
       await waitFor(client, 'authenticated live connection active',
         'document.querySelector("[data-account-live-status=live]") !== null', 30000);

@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 // An allowlist, not only a signature: logout must invalidate a stolen session.
-// This file contains SHA-256 token hashes only, never session tokens or student data.
+// Registry contains hashed session tokens, account IDs and limited session metadata, never raw tokens or student data.
 // A single Node server owns the store; multi-instance deployments need a shared DB.
 type DeviceKind = 'Windows' | 'macOS' | 'iPad/iPhone' | 'Android' | 'Linux' | 'Browser';
 type SessionRecord = { expiresAt: number; userId?: string; device?: DeviceKind; signedInAt?: number; reportedAt?: number; lastSyncAt?: number; trustUntil?: number | null };

@@ -57,6 +57,6 @@ export default function AccountDevices({ signedIn, refreshKey }: { signedIn: boo
         </li>;
       })}
     </ul>}
-    <p className="text-xs leading-relaxed text-text-secondary">Eine Sitzung ist kein Nachweis, dass ein Gerät gerade online ist. Pro Browserprofil können mehrere Sitzungen erscheinen. Ältere Sitzungen melden ihren Abgleich erst mit der neuen Version. Das Tresor-Vertrauen bleibt lokal und kann aus der Ferne nur als zuletzt gemeldeter Zustand angezeigt werden. Die bestehende Funktion „Alle Geräte abmelden“ beendet Server-Sitzungen, löscht aber keine lokalen Daten.</p>
+    <p className="text-xs leading-relaxed text-text-secondary">Eine Sitzung ist kein Nachweis, dass ein Gerät gerade online ist. Pro Browserprofil können mehrere Sitzungen erscheinen. Abgleichzeiten werden bei bestätigten Änderungen höchstens einmal pro Minute gemeldet. Ältere Sitzungen melden ihren Abgleich erst mit der neuen Version. Das Tresor-Vertrauen bleibt lokal und kann aus der Ferne nur als zuletzt gemeldeter Zustand angezeigt werden. Die bestehende Funktion „Alle Geräte abmelden“ beendet Server-Sitzungen, löscht aber keine lokalen Daten.</p>
   </section>;
 }
