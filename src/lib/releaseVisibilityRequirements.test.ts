@@ -31,3 +31,28 @@ test('PWA prompt compares client and server and never resets encrypted local dat
   assert.doesNotMatch(prompt, /(?:localStorage|indexedDB|localforage)\.(?:clear|delete)/i);
   assert.match(app, /<AccessGuard>\s*<ReleaseUpdateNotice \/>/);
 });
+
+test('login uses classic KLASSIO surfaces, petrol accent tokens and accessible labels', () => {
+  const login = readFileSync('src/components/AccessGate.tsx', 'utf8');
+  assert.match(app, /data-style="classic_light" className="relative min-h-screen bg-app-bg font-sans"/);
+  assert.match(login, /data-klassio-login/);
+  assert.match(login, /bg-surface-card rounded-2xl/);
+  assert.match(login, /bg-accent hover:bg-accent-hover/);
+  assert.doesNotMatch(login, /bg-slate-950|bg-indigo-|blur-3xl|shadow-indigo/);
+  for (const id of ['klassio-login-email', 'klassio-login-code', 'klassio-login-access']) {
+    assert.ok(login.includes('htmlFor="' + id + '"'));
+    assert.ok(login.includes('id="' + id + '"'));
+  }
+  assert.match(login, /requestEmailCode/);
+  assert.match(login, /verifyEmailCode/);
+  assert.match(login, /verifyAccessCode/);
+});
+
+test('release notice stays compact at the bottom right and supports explicit dismissal', () => {
+  assert.match(prompt, /fixed right-3 bottom-/);
+  assert.match(prompt, /max-w-\[340px\]/);
+  assert.doesNotMatch(prompt, /inset-x-3|shadow-2xl|mx-auto/);
+  assert.match(prompt, /aria-label="Update-Hinweis schließen"/);
+  assert.match(prompt, /onClick=\{\(\) => setDismissed\(true\)\}/);
+  assert.match(app, /<AccessGate onSuccess=\{handleLoginSuccess\} \/>\s*<ReleaseUpdateNotice \/>/);
+});

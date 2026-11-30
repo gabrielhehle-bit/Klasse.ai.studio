@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  GraduationCap,
   KeyRound,
   Loader2,
   Lock,
@@ -172,25 +173,25 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 translate-y-1/2 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div data-klassio-login className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 pt-20 pb-24 sm:px-6 sm:py-20 relative font-sans text-text-primary">
 
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-md bg-white rounded-[2.5rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-slate-100 relative z-10 space-y-7"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18 }}
+        className="w-full max-w-md bg-surface-card rounded-2xl p-5 sm:p-8 shadow-sm border border-border relative space-y-6"
       >
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 border border-indigo-100/80 rounded-full text-indigo-700 text-xs font-black uppercase tracking-wider">
-            <ShieldCheck size={14} className="text-indigo-600" />
-            <span>Geschützter Zugang</span>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-text"><GraduationCap size={22} aria-hidden="true" /></span>
+              <span className="text-lg font-bold tracking-tight">KLASSIO</span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary"><ShieldCheck size={15} className="text-accent" aria-hidden="true" />Geschützter Zugang</span>
           </div>
+          <h1 className="pt-3 text-2xl font-bold tracking-tight">Bei KLASSIO anmelden</h1>
 
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Klassio</h1>
-
-          <p className="text-sm font-medium text-slate-500">
+          <p className="text-sm leading-relaxed text-text-secondary">
             {checkingAvailability
               ? 'Anmeldemöglichkeiten werden geprüft …'
               : mode === 'email'
@@ -202,9 +203,9 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
         </div>
 
         {checkingAvailability ? (
-          <div className="py-12 flex flex-col items-center gap-3 text-slate-500">
-            <Loader2 size={24} className="animate-spin text-indigo-600" />
-            <span className="text-xs font-bold uppercase tracking-wider">Prüfe Zugang</span>
+          <div className="py-12 flex flex-col items-center gap-3 text-text-secondary">
+            <Loader2 size={24} className="animate-spin text-accent" />
+            <span className="text-sm font-medium">Prüfe Zugang</span>
           </div>
         ) : (
           <>
@@ -212,14 +213,15 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
               emailStep === 'email' ? (
                 <form onSubmit={requestEmailCode} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                    <label htmlFor="klassio-login-email" className="block text-sm font-semibold text-text-primary">
                       E-Mail
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-text-muted">
                         <Mail size={18} />
                       </div>
                       <input
+                        id="klassio-login-email"
                         type="email"
                         value={email}
                         onChange={event => {
@@ -230,13 +232,13 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                         autoComplete="email"
                         autoFocus
                         required
-                        className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+                        className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-xl text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                       />
                     </div>
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-3 text-[0.7rem] leading-relaxed text-indigo-800 font-semibold">
+                    <div className="rounded-xl border border-border bg-surface-subtle px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
                       <strong>Deine E-Mail ist dein KLASSIO-Konto.</strong> Du brauchst kein eigenes Kontopasswort. Nach dem 6-stelligen Code findet KLASSIO auf einem neuen PC automatisch deinen verschlüsselten Datenstand. Zum Entschlüsseln gibst du dort einmal dein bestehendes Tresor-Passwort ein.
                     </div>
-                    <p className="text-[0.7rem] leading-relaxed text-slate-400 font-medium">
+                    <p className="text-xs leading-relaxed text-text-secondary">
                       Auch private E-Mail-Adressen funktionieren für deinen persönlichen Geräte-Sync. Eine verifizierte Schul-E-Mail schaltet zusätzlich schulinterne Funktionen wie das Lehrerzimmer frei.
                     </p>
                   </div>
@@ -244,7 +246,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                   <button
                     type="submit"
                     disabled={loading || !email.trim()}
-                    className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/25 cursor-pointer"
+                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   >
                     {loading ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
                     <span>{loading ? 'Code wird gesendet …' : 'Anmeldecode senden'}</span>
@@ -253,19 +255,20 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                 </form>
               ) : (
                 <form onSubmit={verifyEmailCode} className="space-y-5">
-                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3">
-                    <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="p-3.5 bg-success-soft border border-border rounded-xl flex items-start gap-3">
+                    <CheckCircle2 size={18} className="text-success shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-xs font-black text-emerald-900">Code versendet</p>
-                      <p className="text-[0.72rem] text-emerald-700 mt-0.5">{maskedEmail}</p>
+                      <p className="text-sm font-semibold text-success-text">Code versendet</p>
+                      <p className="text-xs text-success-text mt-0.5">{maskedEmail}</p>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                    <label htmlFor="klassio-login-code" className="block text-sm font-semibold text-text-primary">
                       6-stelliger Anmeldecode
                     </label>
                     <input
+                      id="klassio-login-code"
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]{6}"
@@ -279,14 +282,14 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                       autoComplete="one-time-code"
                       autoFocus
                       required
-                      className="w-full py-4 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-center text-2xl tracking-[0.35em] font-black tabular-nums text-slate-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+                      className="w-full py-3 px-4 bg-surface-subtle border border-border-default rounded-xl text-center text-2xl tracking-[0.35em] font-semibold tabular-nums text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading || !/^\d{6}$/.test(emailCode)}
-                    className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/25 cursor-pointer"
+                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   >
                     {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
                     <span>{loading ? 'Code wird geprüft …' : 'Anmelden & Daten laden'}</span>
@@ -301,14 +304,14 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                         setEmailStep('email');
                         setEmailCode('');
                       }}
-                      className="text-[0.7rem] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+                      className="min-h-11 text-xs font-semibold text-text-secondary hover:text-text-primary flex items-center gap-1"
                     >
                       <ArrowLeft size={13} /> E-Mail ändern
                     </button>
                     <button
                       type="button"
                       onClick={resendEmailCode}
-                      className="text-[0.7rem] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                      className="min-h-11 text-xs font-semibold text-accent-ink hover:underline flex items-center gap-1"
                     >
                       <RefreshCw size={13} /> Neuen Code
                     </button>
@@ -317,18 +320,19 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
               )
             ) : (
               <form onSubmit={verifyAccessCode} className="space-y-5">
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[0.7rem] font-semibold leading-relaxed text-amber-900">
+                <div className="rounded-xl border border-amber-200 bg-warning-soft px-3.5 py-3 text-xs leading-relaxed text-warning-text">
                   Der Zugangscode öffnet KLASSIO ohne persönliches E-Mail-Konto. Daten von anderen PCs werden damit nicht automatisch geladen oder synchronisiert.
                 </div>
                 <div className="space-y-2">
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                  <label htmlFor="klassio-login-access" className="block text-sm font-semibold text-text-primary">
                     Zugangscode
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-text-muted">
                       <Lock size={18} />
                     </div>
                     <input
+                      id="klassio-login-access"
                       type="password"
                       value={accessCode}
                       onChange={event => {
@@ -339,7 +343,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                       autoComplete="current-password"
                       autoFocus
                       required
-                      className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+                      className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-xl text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                     />
                   </div>
                 </div>
@@ -347,7 +351,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                 <button
                   type="submit"
                   disabled={loading || !accessCode.trim()}
-                  className="w-full py-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
                   <span>{loading ? 'Prüfe Zugang …' : 'Klassio öffnen'}</span>
@@ -360,30 +364,31 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-bold flex items-start gap-2.5"
+                role="alert"
+                className="p-3.5 bg-danger-soft border border-border rounded-xl text-danger-text text-sm font-medium flex items-start gap-2.5"
               >
-                <AlertCircle size={16} className="shrink-0 text-rose-500 mt-0.5" />
+                <AlertCircle size={16} className="shrink-0 text-danger mt-0.5" />
                 <span>{error}</span>
               </motion.div>
             )}
 
             {notice && !error && (
-              <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-2xl text-indigo-700 text-[0.72rem] font-semibold">
+              <div className="p-3 bg-surface-subtle border border-border rounded-xl text-text-secondary text-xs font-medium">
                 {notice}
               </div>
             )}
 
-            <div className="pt-4 border-t border-slate-100 space-y-3 text-center">
+            <div className="pt-4 border-t border-border space-y-2">
               {emailLoginEnabled && (
                 <button
                   type="button"
                   onClick={() => switchMode(mode === 'email' ? 'access-code' : 'email')}
-                  className="text-[0.72rem] font-bold text-indigo-600 hover:text-indigo-800"
+                  className="min-h-11 text-xs font-semibold text-accent-ink hover:underline text-left"
                 >
                   {mode === 'email' ? 'Nur Zugangscode verwenden (ohne Geräte-Sync)' : 'Mit E-Mail & Geräte-Sync anmelden'}
                 </button>
               )}
-              <p className="text-[0.7rem] leading-relaxed font-medium text-slate-400">
+              <p className="text-xs leading-relaxed text-text-secondary">
                 Die E-Mail-Anmeldung bestätigt dein Konto und bleibt auf diesem Gerät bis zu 30 Tage aktiv.
                 Dein Tresor-Passwort wird nicht an den Server übertragen und schützt weiterhin die verschlüsselten Klassendaten.
               </p>
