@@ -419,9 +419,9 @@ test('verified repair accepts equal-date server wrapping for password and recove
   const original = await createVault('TestPasswort-A-2026!');
   const remotePassword = await changeVaultPassword(original.vaultRecord, 'TestPasswort-A-2026!', 'TestPasswort-B-2026!');
   const rotated = await rotateRecoveryCode(remotePassword, 'TestPasswort-B-2026!');
-  const remote = { ...rotated.vaultRecord, updatedAt: original.vaultRecord.updatedAt };
+  const remote = { ...rotated.updatedRecord, updatedAt: original.vaultRecord.updatedAt };
   const encrypted = await encryptData({ synthetic: true }, original.vaultKey);
-  for (const [mode, credential] of [['password','TestPasswort-B-2026!'],['recovery',rotated.recoveryCode]] as const) {
+  for (const [mode, credential] of [['password','TestPasswort-B-2026!'],['recovery',rotated.newRecoveryCode]] as const) {
     const result = await unlockVerifiedAccountVault(original.vaultRecord, credential, mode, false,
       async () => ({ vaultRecord: remote }),
       async (_, key) => { assert.deepEqual(await decryptData(encrypted, key), { synthetic: true }); },
@@ -440,4 +440,17 @@ test('verified repair reports different vault only after authenticating the acco
   await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord, 'TestPasswort-B-2026!', 'password', false,
     async () => ({ vaultRecord: same }), async () => {}, async () => { throw Error('unreadable'); }),
     (e: unknown) => e instanceof VaultAccountRepairBlocked && e.reason === 'local-data');
+});
+
+test('verified repair refuses older account metadata, failed server verification and invalid recovery format', async () => {
+  const local = await createVault('TestPasswort-A-2026!');
+  const remote = { ...await changeVaultPassword(local.vaultRecord,'TestPasswort-A-2026!','TestPasswort-B-2026!'), updatedAt: '2020-01-01T00:00:00Z' };
+  const fetchRemote = async () => ({ vaultRecord: remote });
+  await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord,'TestPasswort-B-2026!','password',false,fetchRemote,async () => {},async () => assert.fail('older record')),
+    (e: unknown) => e instanceof VaultAccountRepairBlocked && e.reason === 'older-record');
+  await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord,'TestPasswort-B-2026!','password',false,fetchRemote,async () => { throw Error('server data damaged'); },async () => assert.fail('server data not verified')),
+    (e: unknown) => e instanceof VaultAccountRepairBlocked && e.reason === 'server-data');
+  await assert.rejects(unlockVerifiedAccountVault(local.vaultRecord,'bad-code','recovery',false,async () => { assert.fail('invalid format must not fetch'); },async () => {},async () => {}),
+    (e: unknown) => e instanceof CryptoError && e.code === 'INVALID_PAYLOAD');
+  assert.equal(await loadVaultRecord(), null);
 });
