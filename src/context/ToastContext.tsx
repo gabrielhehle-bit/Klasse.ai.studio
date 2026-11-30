@@ -47,12 +47,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               role={toast.type === 'error' ? 'alert' : 'status'}
               className="pointer-events-auto flex items-center gap-3 px-3 py-2 bg-surface-card border border-border rounded-xl shadow-sm w-full max-w-full text-text-primary"
             >
-              <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                toast.type === 'success' ? 'bg-emerald-500' :
-                toast.type === 'error' ? 'bg-rose-500' :
-                'bg-blue-500'
-              }`} />
-
               <div className={`p-2 rounded-lg shrink-0 ${
                 toast.type === 'success' ? 'bg-success-soft text-success-text' :
                 toast.type === 'error' ? 'bg-danger-soft text-danger-text' :

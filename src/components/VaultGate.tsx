@@ -572,16 +572,15 @@ export default function VaultGate({ children }: VaultGateProps) {
           <h1 className="text-2xl font-bold tracking-tight text-text-primary">
             {gateState === 'needs_setup'
               ? 'Tresor auf diesem Gerät einrichten'
-              : loadedVaultFromAccount
-                ? 'Willkommen zurück'
-                : useRecoveryMode ? 'Tresor wiederherstellen' : 'Tresor entsperren'}
+              : useRecoveryMode ? 'Tresor wiederherstellen'
+                : loadedVaultFromAccount ? 'Willkommen zurück' : 'Tresor entsperren'}
           </h1>
           <p className="text-sm text-text-secondary mt-2 leading-relaxed">
-            {loadedVaultFromAccount
-              ? 'Dein verschlüsselter KLASSIO-Datenstand wurde gefunden. Gib einmal dein bestehendes Tresor-Passwort ein – danach werden deine Klassen und Planungen geladen.'
-              : gateState === 'needs_setup'
-                ? 'Lege jetzt das Passwort fest, mit dem deine Klassendaten auf diesem Gerät geschützt werden.'
-                : 'Deine Klassendaten sind verschlüsselt. Zum Öffnen wird nur dein Tresor-Passwort auf diesem Gerät benötigt.'}
+            {gateState === 'needs_setup'
+              ? 'Lege jetzt das Passwort fest, mit dem deine Klassendaten auf diesem Gerät geschützt werden.'
+              : useRecoveryMode ? 'Nutze deinen zuvor gesicherten Wiederherstellungscode, um deinen Tresor zu öffnen.'
+                : loadedVaultFromAccount ? 'Dein verschlüsselter Tresor wurde gefunden. Gib dein bisheriges Tresor-Passwort ein.'
+                  : 'Deine Klassendaten sind verschlüsselt. Öffne sie mit deinem selbst gewählten Tresor-Passwort.'}
           </p>
         </div>
 
@@ -771,7 +770,7 @@ export default function VaultGate({ children }: VaultGateProps) {
           <form onSubmit={handleUnlockWithPassword} className="space-y-4">
             {loadedVaultFromAccount && (
               <div className="rounded-xl border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
-                <strong>Dein Tresor wurde gefunden.</strong> Gib auf diesem neuen Gerät dein bestehendes Tresor-Passwort ein. Erst danach kann KLASSIO deinen verschlüsselten Datenstand prüfen und laden.
+                <strong>Dein Tresor wurde gefunden.</strong> Gib auf diesem neuen Gerät dein bestehendes Tresor-Passwort ein. Erst danach kann KLASSIO deinen verschlüsselten Datenstand prüfen und laden. Eine Backup-Datei ist dafür nicht nötig, sofern dein Konto-Datenstand vollständig verfügbar ist.
               </div>
             )}
             <div>

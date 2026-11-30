@@ -37,7 +37,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [statusCheckFailed, setStatusCheckFailed] = useState(false);
-  const entryStage: EntryStage = checkingAvailability || statusCheckFailed ? 'login-status' : mode === 'access-code' ? 'login-access' : emailStep === 'code' ? 'login-verify' : 'login-email';
+  const entryStage: EntryStage = checkingAvailability || (statusCheckFailed && !loading && !error) ? 'login-status' : mode === 'access-code' ? 'login-access' : emailStep === 'code' ? 'login-verify' : 'login-email';
 
   useEffect(() => {
     let cancelled = false;
