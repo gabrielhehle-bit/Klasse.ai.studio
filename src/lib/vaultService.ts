@@ -180,7 +180,9 @@ async function unwrapVaultKey(
   let data: KeyWrappingPayload;
   try {
     data = await decryptData<KeyWrappingPayload>(payload, wrappingKey);
-  } catch {
+  } catch (error) {
+    // Invalid metadata and unavailable crypto are not incorrect credentials.
+    if (!(error instanceof CryptoError) || error.code !== 'DECRYPTION_FAILED') throw error;
     throw new CryptoError(
       'DECRYPTION_FAILED',
       'Tresor konnte nicht entsperrt werden. Authentifizierung fehlgeschlagen.'
@@ -189,7 +191,7 @@ async function unwrapVaultKey(
 
   if (data.purpose !== expectedPurpose) {
     throw new CryptoError(
-      'DECRYPTION_FAILED',
+      'INVALID_PAYLOAD',
       'Kryptographische Domain-Verletzung: Unerwarteter Schlüssel-Verwendungszweck.'
     );
   }
@@ -322,16 +324,13 @@ export async function unlockVault(
   }
 
   const saltBytes = base64ToUint8Array(vaultRecord.passwordSalt);
-  let passwordKey: CryptoKey;
-  try {
-    passwordKey = await deriveKeyFromPassword(
-      password,
-      saltBytes,
-      vaultRecord.passwordKdfIterations
-    );
-  } catch {
-    throw new CryptoError('DECRYPTION_FAILED', 'Tresor konnte nicht entsperrt werden.');
-  }
+  // Preserve validation and Web Crypto errors instead of claiming the
+  // password was wrong before authentication has even been attempted.
+  const passwordKey = await deriveKeyFromPassword(
+    password,
+    saltBytes,
+    vaultRecord.passwordKdfIterations
+  );
 
   const rawKeyBytes = await unwrapVaultKey(
     vaultRecord.encryptedVaultKey,
@@ -343,6 +342,49 @@ export async function unlockVault(
   rawKeyBytes.fill(0); // Speicherhygiene
 
   return vaultKey;
+}
+
+
+/** Password authentication succeeded, but existing data could not be verified. */
+export class VaultUnlockDataError extends Error {
+  constructor() {
+    super('Das Tresor-Passwort wurde akzeptiert, aber die verschlüsselten Daten konnten nicht geprüft werden.');
+    this.name = 'VaultUnlockDataError';
+  }
+}
+
+/**
+ * Local-first unlock. If the password was changed on another device, the
+ * locally cached wrapping may be older than the account's wrapping.
+ * Never adopt another vault or an older record. Only return replacement
+ * metadata after authenticating the new wrapping AND verifying existing data.
+ * This function does not persist records, keys or passwords.
+ */
+export async function unlockVaultWithAccountFallback<T extends { vaultRecord: VaultRecordV1 }>(
+  localRecord: VaultRecordV1,
+  password: string,
+  extractable: boolean,
+  fetchLatest: () => Promise<T | null>,
+  verifyExistingData: (snapshot: T, key: CryptoKey) => Promise<void>,
+): Promise<{ record: VaultRecordV1; key: CryptoKey }> {
+  try {
+    return { record: localRecord, key: await unlockVault(localRecord, password, extractable) };
+  } catch (error) {
+    if (!(error instanceof CryptoError) || error.code !== 'DECRYPTION_FAILED') throw error;
+    const remote = await fetchLatest();
+    if (!remote || !isVaultRecord(remote.vaultRecord)
+      || remote.vaultRecord.id !== localRecord.id
+      || !(Date.parse(remote.vaultRecord.updatedAt) > Date.parse(localRecord.updatedAt))) {
+      throw error;
+    }
+    const key = await unlockVault(remote.vaultRecord, password, extractable);
+    try {
+      await verifyExistingData(remote, key);
+    } catch {
+      throw new VaultUnlockDataError();
+    }
+    return { record: remote.vaultRecord, key };
+  }
 }
 
 // ==========================================

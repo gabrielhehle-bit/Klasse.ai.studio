@@ -4,6 +4,8 @@ import { useToast } from '../context/ToastContext';
 import {
   createVault,
   unlockVault,
+  unlockVaultWithAccountFallback,
+  VaultUnlockDataError,
   unlockVaultWithRecoveryCode,
   MIN_PASSWORD_LENGTH,
   type VaultRecordV1,
@@ -21,10 +23,12 @@ import {
 } from '../lib/trustedDeviceVault';
 import {
   hasLegacyPlaintextData,
+  loadEncryptedAppState,
   migrateLegacyStorageToEncrypted,
   isEncryptedLocalState,
 } from '../lib/secureStorageService';
-import { fetchAccountSyncSnapshot, hasEmailAccountSession } from '../lib/accountSyncService';
+import { decryptAccountSyncSnapshot, fetchAccountSyncSnapshot, hasEmailAccountSession } from '../lib/accountSyncService';
+import { assertRestorableAppState } from '../lib/backupRestore';
 import { buildRecoveryMailto } from '../lib/emailRecoveryService';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -306,14 +310,32 @@ export default function VaultGate({ children }: VaultGateProps) {
     }
 
     setIsProcessing(true);
+    let passwordAccepted = false;
     try {
-      const record = await loadVaultRecord();
-      if (!record) {
+      const localRecord = await loadVaultRecord();
+      if (!localRecord) {
         throw new Error('Kein gespeicherter Datentresor gefunden.');
       }
 
-      // Entsperren & Schlüssel ableiten (PBKDF2-SHA-256)
-      let vaultKey = await unlockVault(record, unlockPassword, trustThisDevice);
+      const unlocked = await unlockVaultWithAccountFallback(
+        localRecord,
+        unlockPassword,
+        trustThisDevice,
+        async () => (await hasEmailAccountSession()) ? fetchAccountSyncSnapshot() : null,
+        async (snapshot, key) => {
+          assertRestorableAppState(await decryptAccountSyncSnapshot(snapshot, key));
+          // If local encrypted data exists, the same key must decrypt it.
+          const localState = await loadEncryptedAppState(key);
+          if (localState) assertRestorableAppState(localState);
+        },
+      );
+      passwordAccepted = true;
+      const record = unlocked.record;
+      let vaultKey = unlocked.key;
+      if (record !== localRecord) {
+        // Only a newer, authenticated wrapping for this very same vault.
+        await saveVaultRecord(record);
+      }
       if (trustThisDevice) {
         try {
           vaultKey = await rememberTrustedDevice(record, vaultKey);
@@ -337,10 +359,25 @@ export default function VaultGate({ children }: VaultGateProps) {
       showToast('Datentresor entsperrt.', 'info');
     } catch (err: any) {
       console.warn('Unlock fehlgeschlagen:', err);
-      if (err?.code === 'DECRYPTION_FAILED' || err?.message?.includes('Passwort')) {
-        setErrorMessage('Tresor-Passwort ist nicht korrekt. Bitte erneut versuchen.');
+      if (passwordAccepted || err instanceof VaultUnlockDataError) {
+        clearActiveVaultSession();
+        setErrorMessage(
+          'Dein Tresor-Passwort wurde akzeptiert, aber die verschlüsselten Klassendaten konnten nicht geladen werden. ' +
+          'Bitte Internetverbindung und Anmeldung mit derselben E-Mail-Adresse prüfen und erneut versuchen. ' +
+          'Bitte keinen neuen Tresor einrichten.'
+        );
+      } else if (err?.code === 'DECRYPTION_FAILED') {
+        setErrorMessage(
+          'Das Tresor-Passwort passt nicht zum geladenen Datentresor oder dessen verschlüsselte Schlüsseldaten sind beschädigt. ' +
+          'Bitte das richtige E-Mail-Konto prüfen und gegebenenfalls den Wiederherstellungscode verwenden.'
+        );
+      } else if (err?.message === 'Kein gespeicherter Datentresor gefunden.') {
+        setErrorMessage('Auf diesem Gerät wurde kein Datentresor gefunden. Bitte mit deinem bestehenden KLASSIO-E-Mail-Konto anmelden. Keinen neuen Tresor anlegen.');
       } else {
-        setErrorMessage(err?.message || 'Entsperren fehlgeschlagen.');
+        setErrorMessage(
+          'Das Tresor-Passwort konnte wegen eines technischen Fehlers nicht geprüft werden. ' +
+          'Bitte Verbindung, Browser und E-Mail-Anmeldung prüfen und erneut versuchen.'
+        );
       }
       triggerShake();
     } finally {

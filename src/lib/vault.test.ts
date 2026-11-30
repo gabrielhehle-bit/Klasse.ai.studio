@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   createVault,
   unlockVault,
+  unlockVaultWithAccountFallback,
+  VaultUnlockDataError,
   recoverVault,
   changeVaultPassword,
   resetVaultPasswordWithRecovery,
@@ -68,6 +70,68 @@ describe('B3: Vault & Schlüsselverwaltung der LehrerAPP', () => {
         return true;
       }
     );
+  });
+
+  it('Ungültiger Passwort-Salt wird nicht als falsches Passwort eingestuft', async () => {
+    const { vaultRecord } = await createVault(TEST_PW_A);
+    await assert.rejects(
+      unlockVault({ ...vaultRecord, passwordSalt: 'AA==' }, TEST_PW_A),
+      (error: any) => error.code === 'INVALID_SALT_LENGTH',
+    );
+  });
+
+  it('Ein lokal gültiges Passwort benötigt keinen Kontoabruf', async () => {
+    const { vaultRecord } = await createVault(TEST_PW_A);
+    const result = await unlockVaultWithAccountFallback(vaultRecord, TEST_PW_A, false,
+      async () => { throw new Error('Kein Netz'); },
+      async () => { assert.fail('Unnötige Prüfung'); });
+    assert.equal(result.record, vaultRecord);
+    assert.equal(result.key.extractable, false);
+  });
+
+  it('Neues Passwort entsperrt mit neuerem Konto-Wrapping denselben Tresor', async () => {
+    const { vaultRecord, vaultKey } = await createVault(TEST_PW_A);
+    const local = { ...vaultRecord, updatedAt: '2026-01-01T00:00:00.000Z' };
+    const remote = { ...await changeVaultPassword(local, TEST_PW_A, TEST_PW_B), updatedAt: '2026-01-02T00:00:00.000Z' };
+    const data = { klasse: 'synthetischer Test' };
+    const encryptedState = await encryptData(data, vaultKey);
+    const result = await unlockVaultWithAccountFallback(local, TEST_PW_B, false,
+      async () => ({ vaultRecord: remote, encryptedState }),
+      async (snapshot, key) => { assert.deepEqual(await decryptData(snapshot.encryptedState, key), data); });
+    assert.equal(result.record, remote);
+    assert.deepEqual(await decryptData(encryptedState, result.key), data);
+    // The helper must never persist anything or change the old record.
+    assert.equal(await loadVaultRecord(), null);
+    assert.equal(local.passwordSalt, vaultRecord.passwordSalt);
+  });
+
+  it('Fremde und ältere Tresore werden nicht übernommen', async () => {
+    const { vaultRecord } = await createVault(TEST_PW_A);
+    const other = await createVault(TEST_PW_B);
+    const local = { ...vaultRecord, updatedAt: '2026-01-02T00:00:00.000Z' };
+    const older = { ...await changeVaultPassword(local, TEST_PW_A, TEST_PW_B), updatedAt: '2026-01-01T00:00:00.000Z' };
+    for (const candidate of [other.vaultRecord, older]) {
+      await assert.rejects(
+        unlockVaultWithAccountFallback(local, TEST_PW_B, false,
+          async () => ({ vaultRecord: candidate }),
+          async () => { assert.fail('Unzulässiger Tresor'); }),
+        (error: any) => error.code === 'DECRYPTION_FAILED',
+      );
+    }
+    assert.equal(await loadVaultRecord(), null);
+  });
+
+  it('Ein gültiges neues Passwort mit nicht lesbaren Daten ist ein Datenfehler', async () => {
+    const { vaultRecord } = await createVault(TEST_PW_A);
+    const local = { ...vaultRecord, updatedAt: '2026-01-01T00:00:00.000Z' };
+    const remote = { ...await changeVaultPassword(local, TEST_PW_A, TEST_PW_B), updatedAt: '2026-01-02T00:00:00.000Z' };
+    await assert.rejects(
+      unlockVaultWithAccountFallback(local, TEST_PW_B, false,
+        async () => ({ vaultRecord: remote }),
+        async () => { throw new CryptoError('DECRYPTION_FAILED', 'Beschädigte Daten'); }),
+      VaultUnlockDataError,
+    );
+    assert.equal(await loadVaultRecord(), null);
   });
 
   // Test 3: Recovery-Code entsperrt denselben VaultKey
