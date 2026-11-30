@@ -461,6 +461,21 @@ async function localRecoveryRaw(source: LocalRecoverySource): Promise<string | n
   }
 }
 
+/** Strict, read-only key check for a metadata repair. A failed read or
+ * unreadable generation blocks repair. No automatic fallback promotion. */
+export async function verifyLocalGenerationsForVaultRepair(vaultKey: CryptoKey): Promise<void> {
+  for (const source of LOCAL_RECOVERY_SOURCES) {
+    const raw = await localRecoveryRaw(source.id);
+    if (raw === null) continue;
+    const record: unknown = JSON.parse(raw);
+    if (!isEncryptedLocalState(record)) throw new Error('Lokaler Datenstand nicht verifizierbar.');
+    const data = await decryptData<AppState>(record.encryptedState, vaultKey);
+    if (!data || typeof data !== 'object' || !Array.isArray(data.classes) || !Array.isArray(data.schueler)) {
+      throw new Error('Lokaler Datenstand nicht verifizierbar.');
+    }
+  }
+}
+
 export async function inspectLocalRecoveryPoints(vaultKey: CryptoKey): Promise<LocalRecoveryPoint[]> {
   if (!vaultKey) throw new Error('Bitte den Tresor zuerst entsperren.');
   const points: LocalRecoveryPoint[] = [];

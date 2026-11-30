@@ -106,6 +106,18 @@ export async function loadVaultRecord(): Promise<VaultRecordV1 | null> {
 /**
  * Löscht den gespeicherten VaultRecord vollständig (z. B. bei vollständigem App-Reset).
  */
+/** A repair must be durable. Do not silently fall back to RAM. */
+export async function replaceVerifiedVaultRecord(expected: VaultRecordV1, next: VaultRecordV1): Promise<void> {
+  if (!isVaultRecord(next) || expected.id !== next.id) throw new Error('Unzulässige Tresor-Reparatur.');
+  const storage = getStorage();
+  if (!storage) throw new Error('Tresor-Metadaten können nicht dauerhaft gespeichert werden.');
+  const current = await storage.getItem<VaultRecordV1>(VAULT_STORAGE_KEY);
+  if (JSON.stringify(current) !== JSON.stringify(expected)) throw new Error('Tresor wurde inzwischen geändert. Bitte erneut prüfen.');
+  await storage.setItem(VAULT_STORAGE_KEY, next);
+  const confirmed = await storage.getItem<VaultRecordV1>(VAULT_STORAGE_KEY);
+  if (JSON.stringify(confirmed) !== JSON.stringify(next)) throw new Error('Tresor-Reparatur konnte nicht bestätigt werden.');
+}
+
 export async function deleteVaultRecord(): Promise<void> {
   const storage = getStorage();
   if (storage) {

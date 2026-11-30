@@ -4,8 +4,8 @@ import { useToast } from '../context/ToastContext';
 import {
   createVault,
   unlockVault,
-  unlockVaultWithAccountFallback,
-  VaultUnlockDataError,
+  unlockVerifiedAccountVault,
+  VaultAccountRepairBlocked,
   unlockVaultWithRecoveryCode,
   MIN_PASSWORD_LENGTH,
   type VaultRecordV1,
@@ -13,6 +13,7 @@ import {
 import {
   saveVaultRecord,
   loadVaultRecord,
+  replaceVerifiedVaultRecord,
   setActiveVaultSession,
   getActiveVaultKey,
   clearActiveVaultSession,
@@ -23,7 +24,7 @@ import {
 } from '../lib/trustedDeviceVault';
 import {
   hasLegacyPlaintextData,
-  loadEncryptedAppState,
+  verifyLocalGenerationsForVaultRepair,
   migrateLegacyStorageToEncrypted,
   isEncryptedLocalState,
 } from '../lib/secureStorageService';
@@ -50,6 +51,16 @@ import {
   FileCheck2,
   Mail,
 } from 'lucide-react';
+
+function repairBlockedMessage(error: VaultAccountRepairBlocked): string {
+  const prefix = 'Deine Zugangsdaten passen zum Konto-Tresor. ';
+  switch (error.reason) {
+    case 'different-vault': return prefix + 'Auf diesem Browser liegt jedoch ein anderer Tresor. KLASSIO überschreibt ihn nicht. Nutze vorerst ein separates Browserprofil (oder Inkognito) mit demselben Konto und sichere dort deine Daten. Bitte keine Browserdaten löschen.';
+    case 'older-record': return prefix + 'Dieses Gerät hat neuere oder nicht eindeutig datierbare Tresor-Metadaten. Sie werden nicht automatisch ersetzt. Bitte ein anderes Browserprofil verwenden und die Daten sichern.';
+    case 'local-data': return prefix + 'Mindestens eine lokale Sicherung konnte nicht mit diesem Schlüssel gelesen werden. Sie bleibt unverändert. Öffne das Konto vorerst in einem separaten Browserprofil und sichere deine Daten. Bitte nichts zurücksetzen.';
+    case 'server-data': return prefix + 'Die verschlüsselten Kontodaten konnten aber nicht vollständig geprüft werden. Es wurde nichts überschrieben.';
+  }
+}
 
 interface VaultGateProps {
   children: React.ReactNode;
@@ -329,9 +340,10 @@ export default function VaultGate({ children }: VaultGateProps) {
         throw new Error('Kein gespeicherter Datentresor gefunden.');
       }
 
-      const unlocked = await unlockVaultWithAccountFallback(
+      const unlocked = await unlockVerifiedAccountVault(
         localRecord,
         unlockPassword,
+        'password',
         trustThisDevice,
         async () => {
           setStage('vault-account');
@@ -340,17 +352,15 @@ export default function VaultGate({ children }: VaultGateProps) {
         async (snapshot, key) => {
           setStage('vault-data');
           assertRestorableAppState(await decryptAccountSyncSnapshot(snapshot, key));
-          // If local encrypted data exists, the same key must decrypt it.
-          const localState = await loadEncryptedAppState(key);
-          if (localState) assertRestorableAppState(localState);
         },
+        verifyLocalGenerationsForVaultRepair,
       );
       passwordAccepted = true;
       const record = unlocked.record;
       let vaultKey = unlocked.key;
       if (record !== localRecord) {
-        // Only a newer, authenticated wrapping for this very same vault.
-        await saveVaultRecord(record);
+        // A verified, same-vault account wrapping; no local class data changed.
+        await replaceVerifiedVaultRecord(localRecord, record);
       }
       if (trustThisDevice) {
         try {
@@ -376,7 +386,9 @@ export default function VaultGate({ children }: VaultGateProps) {
       showToast('Datentresor entsperrt.', 'info');
     } catch (err: any) {
       console.warn('Unlock fehlgeschlagen:', err);
-      if (passwordAccepted || err instanceof VaultUnlockDataError) {
+      if (err instanceof VaultAccountRepairBlocked) {
+        setErrorMessage(repairBlockedMessage(err));
+      } else if (passwordAccepted) {
         clearActiveVaultSession();
         setErrorMessage(
           'Dein Tresor-Passwort wurde akzeptiert, aber die verschlüsselten Klassendaten konnten nicht geladen werden. ' +
@@ -425,18 +437,31 @@ export default function VaultGate({ children }: VaultGateProps) {
       // Schlüsselprüfung und Datenladen sind zwei unterschiedliche Schritte:
       // Ein gültiger Code darf bei einem Netzwerk-/Sync-Fehler nicht als falsch
       // gemeldet werden. Das ist wichtig beim Wiederherstellen auf neuen Geräten.
-      let vaultKey = await unlockVaultWithRecoveryCode(record, recoveryCodeInput.trim(), trustThisDevice);
+      const unlocked = await unlockVerifiedAccountVault(
+        record, recoveryCodeInput.trim(), 'recovery', trustThisDevice,
+        async () => {
+          setStage('vault-account');
+          return (await hasEmailAccountSession()) ? fetchAccountSyncSnapshot() : null;
+        },
+        async (snapshot, key) => {
+          setStage('vault-data');
+          assertRestorableAppState(await decryptAccountSyncSnapshot(snapshot, key));
+        },
+        verifyLocalGenerationsForVaultRepair,
+      );
       codeAccepted = true;
+      if (unlocked.record !== record) await replaceVerifiedVaultRecord(record, unlocked.record);
+      let vaultKey = unlocked.key;
       if (trustThisDevice) {
         try {
-          vaultKey = await rememberTrustedDevice(record, vaultKey);
+          vaultKey = await rememberTrustedDevice(unlocked.record, vaultKey);
         } catch (error) {
           console.warn('[Datenschutz] Gerätevertrauen konnte nicht gespeichert werden:', error);
-          vaultKey = await unlockVaultWithRecoveryCode(record, recoveryCodeInput.trim(), false);
+          vaultKey = await unlockVaultWithRecoveryCode(unlocked.record, recoveryCodeInput.trim(), false);
           showToast('Wiederhergestellt, aber dieses Gerät konnte nicht dauerhaft als vertrauenswürdig gespeichert werden.', 'info');
         }
       }
-      setActiveVaultSession(vaultKey, record);
+      setActiveVaultSession(vaultKey, unlocked.record);
 
       setStage('vault-data');
       const success = await unlockAppVault(vaultKey);
@@ -448,7 +473,9 @@ export default function VaultGate({ children }: VaultGateProps) {
       showToast('Tresor mit Wiederherstellungscode entsperrt.', 'success');
     } catch (err: any) {
       console.warn('Recovery fehlgeschlagen:', err);
-      if (codeAccepted) {
+      if (err instanceof VaultAccountRepairBlocked) {
+        setErrorMessage(repairBlockedMessage(err));
+      } else if (codeAccepted) {
         // Kein halb entsperrter Zustand, wenn die Daten nicht geladen werden konnten.
         clearActiveVaultSession();
         setErrorMessage(
@@ -460,11 +487,13 @@ export default function VaultGate({ children }: VaultGateProps) {
         setErrorMessage(
           'Auf diesem Gerät wurde kein Datentresor gefunden. Bitte zuerst mit deinem bestehenden KLASSIO-E-Mail-Konto anmelden, damit der verschlüsselte Tresor geladen wird. Keinen neuen Tresor anlegen.'
         );
-      } else {
+      } else if (err?.code === 'DECRYPTION_FAILED') {
         setErrorMessage(
           'Dieser Wiederherstellungscode passt nicht zum geladenen Datentresor. ' +
           'Prüfe alle acht Viererblöcke, das richtige E-Mail-Konto und ob inzwischen ein neuer Code aktiviert wurde.'
         );
+      } else {
+        setErrorMessage('Der Wiederherstellungscode konnte nicht geprüft werden. Prüfe das Format (acht Viererblöcke), die E-Mail-Anmeldung und die Verbindung. Es wurde nichts zurückgesetzt.');
       }
       triggerShake();
     } finally {
