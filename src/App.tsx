@@ -207,11 +207,11 @@ function AccessGuard({ children }: { children: React.ReactNode }) {
 
   if (isAuthenticated === null) {
     return (
-      <div className="min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center gap-4">
+      <div data-style="classic_light" className="min-h-screen w-full bg-app-bg flex flex-col items-center justify-center gap-4 font-sans">
         <div className="relative">
-          <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
         </div>
-        <div className="text-slate-400 font-mono text-[10px] uppercase tracking-widest font-bold">
+        <div className="text-text-secondary text-sm font-medium">
           Prüfe Zugang...
         </div>
       </div>
@@ -221,15 +221,16 @@ function AccessGuard({ children }: { children: React.ReactNode }) {
   if (!isAuthenticated) {
     if (publicMode === 'login') {
       return (
-        <div className="relative min-h-screen">
+        <div data-style="classic_light" className="relative min-h-screen bg-app-bg font-sans">
           <button
             type="button"
             onClick={() => navigatePublic('landing')}
-            className="fixed left-4 top-4 z-[200] rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-xs font-black text-white/75 shadow-lg backdrop-blur-md transition-colors hover:bg-slate-900 hover:text-white"
+            className="absolute left-4 top-4 z-[200] min-h-11 rounded-xl border border-border bg-surface-card px-3 py-2 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             ← Startseite
           </button>
           <AccessGate onSuccess={handleLoginSuccess} />
+          <ReleaseUpdateNotice />
         </div>
       );
     }

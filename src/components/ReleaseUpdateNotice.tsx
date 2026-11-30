@@ -1,4 +1,5 @@
 import React from 'react';
+import { Download, X } from 'lucide-react';
 
 /** Show an explicit reload prompt instead of claiming an old PWA session
  * already displays the latest deployed widgets. Never clear IndexedDB,
@@ -33,8 +34,7 @@ export default function ReleaseUpdateNotice() {
       return;
     }
     setDismissed(false);
-    const hideTimer = window.setTimeout(() => setDismissed(true), 10_000);
-    return () => window.clearTimeout(hideTimer);
+    // Keep the compact action available until the user dismisses or loads it.
   }, [serverCommit, localCommit]);
 
   if (!serverCommit || serverCommit === localCommit || dismissed) return null;
@@ -51,16 +51,21 @@ export default function ReleaseUpdateNotice() {
     url.searchParams.set('klassio-release', serverCommit.slice(0, 12));
     window.location.assign(url.toString());
   };
-  return <aside role="status" aria-label="KLASSIO-Aktualisierung verfügbar"
-    className="fixed inset-x-3 bottom-3 z-[999999] mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-white p-4 text-slate-900 shadow-2xl">
-    <div className="min-w-0 flex-1">
-      <p className="text-sm font-black">Eine neue KLASSIO-Version ist verfügbar.</p>
-      <p className="mt-1 text-xs">Bitte offene Eingaben speichern. Danach kannst du die neuen Widgets laden – deine Klassen und lokalen Daten werden nicht gelöscht.</p>
-      <p className="mt-1 font-mono text-[10px] text-slate-500" title={serverCommit}>
-        Diese Ansicht: {localCommit.slice(0, 12)} · Server: {serverCommit.slice(0, 12)}
-      </p>
+  return <aside aria-label="KLASSIO-Aktualisierung verfügbar"
+    data-klassio-update-notice
+    className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[999999] w-[calc(100%-1.5rem)] max-w-[340px] rounded-xl border border-border bg-surface-card px-3 py-2 text-text-primary shadow-sm font-sans">
+    <div className="flex items-center gap-2">
+      <Download size={16} className="shrink-0 text-accent" aria-hidden="true" />
+      <p role="status" className="min-w-0 flex-1 text-xs font-semibold">Neue KLASSIO-Version verfügbar</p>
+      <button type="button" aria-label="Update-Hinweis schließen" onClick={() => setDismissed(true)}
+        className="inline-flex size-11 sm:size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <X size={16} aria-hidden="true" />
+      </button>
     </div>
-    <button type="button" onClick={() => { void reload(); }}
-      className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white">Neue Version laden</button>
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pl-6">
+      <p className="text-xs text-text-secondary flex-1 min-w-0">Offene Eingaben vorher speichern.</p>
+      <button type="button" onClick={() => { void reload(); }}
+        className="min-h-11 sm:min-h-8 rounded-lg bg-accent px-2.5 text-xs font-semibold text-accent-text hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Neue Version laden</button>
+    </div>
   </aside>;
 }
