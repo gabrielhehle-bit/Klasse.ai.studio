@@ -45,3 +45,15 @@ test('device classification does not retain raw user agent; notes are bundled', 
   assert.match(fs.readFileSync('src/components/LehrerProfilView.tsx','utf8'), /<WhatsNew \/>/);
   assert.match(fs.readFileSync('src/components/settings/AccountSettings.tsx','utf8'), /<AccountDevices signedIn=/);
 });
+
+test('trust-only report does not imply a sync; expired sessions are excluded', () => {
+  const store = new AccessSessionStore(null);
+  store.issue('a', Date.now()+600000, 'teacher', 'Windows');
+  store.issue('expired', Date.now()-1, 'teacher', 'Linux');
+  assert.equal(store.reportDevice('a','teacher','Windows',false,null), true);
+  const rows = store.listDevices('a','teacher')!;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].lastSyncAt, null);
+  assert.equal(rows[0].trustKnown, true);
+  assert.equal(rows[0].trustUntil, null);
+});

@@ -166,8 +166,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAccountSyncConflictResolvable(false);
     const latest = currentAppRef.current;
     const latestOnDisk = locallySavedStateRef.current === latest;
+    // Record the accepted server revision, even if a newer local edit still needs saving.
+    // This is a historical receipt, not the current green sync indicator.
+    void reportAccountDevice(snapshot.vaultRecord.id, snapshot.revision);
     if (isLatestAccountSnapshotConfirmed(latest, locallySavedStateRef.current, state)) {
-      void reportAccountDevice(snapshot.vaultRecord.id, snapshot.revision);
       cloudConfirmedStateRef.current = latest;
       setAccountSyncHealthy(true);
       setAccountSyncMessage(null);
