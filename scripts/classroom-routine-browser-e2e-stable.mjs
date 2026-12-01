@@ -114,6 +114,14 @@ if (!source.includes(archiveAnchor)) {
 }
 source = source.replace(archiveAnchor, () => archiveFixture);
 
+// Archived widgets use the same sizing controls, but have no teaching dock.
+// Keep the full clearance assertion against the stage and every visible lower overlay.
+const resizeClearanceOld = "      const dock = document.querySelector('.klassio-widget-dock').getBoundingClientRect();\n      return frame.bottom + 12 <= dock.top;";
+const resizeClearanceNew = "      const stage = document.querySelector('#widget-board-stage');\n      if (!stage) return false;\n      const stageRect = stage.getBoundingClientRect();\n      const shell = stage.closest('.klassio-cockpit-shell');\n      if (!shell || stageRect.height <= 0) return false;\n      const overlays = Array.from(shell.querySelectorAll('.klassio-widget-dock, .klassio-minimized-strip'))\n        .map(el => el.getBoundingClientRect())\n        .filter(rect => rect.height > 0 && rect.top > stageRect.top);\n      const bottom = Math.min(stageRect.bottom, ...overlays.map(rect => rect.top));\n      return frame.bottom + 12 <= bottom;";
+if (source.split(resizeClearanceOld).length !== 2) throw new Error('Classroom E2E compatibility patch: resize clearance assertion not found.');
+source = source.replace(resizeClearanceOld, () => resizeClearanceNew);
+source = source.replace('board-size preset leaves room for its lower grips above the dock', 'board-size preset leaves room for lower grips within the available board');
+
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
 try {
