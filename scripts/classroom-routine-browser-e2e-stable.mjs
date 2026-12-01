@@ -83,6 +83,37 @@ if (!source.includes(compactOld)) {
 source = source.replace(compactOld, compactNew);
 source = source.replace("'whole class fits compact sidebar'", "'compact student sidebar remains usable'");
 
+// The November teaching picker intentionally excludes retired widgets. The long
+// regression still exercises these tools as a returning teacher with historical pins.
+// Seed only the isolated E2E classroom, using the same persisted pin callback as
+// cockpit-visual-browser-e2e.mjs. Never reopen the retired catalogue in production.
+const { COCKPIT_ARCHIVED_WIDGETS } = await import('../src/lib/cockpitRegularCatalog.ts');
+const archivedFixtureTypes = COCKPIT_ARCHIVED_WIDGETS.map(item => item.type);
+const archiveAnchor = `    await openArchiveCatalog();
+    const archivedTypes = new Set(await evaluate(client, \`Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)\`));`;
+const archiveFixture = `    const expectedArchivedTypes = ${JSON.stringify(archivedFixtureTypes)};
+    await evaluate(client, \`(() => {
+      const dock = document.querySelector('.klassio-widget-dock');
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
+      for (let fiber = dock?.[key]; fiber; fiber = fiber.return) {
+        if (typeof fiber.memoizedProps?.onOpenWidget !== 'function' || typeof fiber.memoizedProps?.onChange !== 'function') continue;
+        fiber.memoizedProps.onChange(settings => ({ ...settings, itemIds: [...new Set([...settings.itemIds, ...\${q(expectedArchivedTypes)}])] }));
+        return;
+      }
+      throw Error('Could not seed historical widget pins for the synthetic classroom');
+    })()\`);
+    await openArchiveCatalog();
+    await waitFor(client, 'historical widget pins appear only in the archive', \`(() => {
+      const ids = new Set(Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget));
+      const expected = \${q(expectedArchivedTypes)};
+      return expected.every(id => ids.has(id)) && expected.every(id => !document.querySelector('[data-dock-favorite-id="'+id+'"]'));
+    })()\`);
+    const archivedTypes = new Set(await evaluate(client, \`Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)\`));`;
+if (!source.includes(archiveAnchor)) {
+  throw new Error('Classroom E2E compatibility patch: archive fixture anchor not found.');
+}
+source = source.replace(archiveAnchor, () => archiveFixture);
+
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
 try {
