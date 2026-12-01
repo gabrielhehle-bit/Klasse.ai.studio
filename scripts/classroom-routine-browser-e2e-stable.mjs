@@ -122,6 +122,17 @@ if (source.split(resizeClearanceOld).length !== 2) throw new Error('Classroom E2
 source = source.replace(resizeClearanceOld, () => resizeClearanceNew);
 source = source.replace('board-size preset leaves room for its lower grips above the dock', 'board-size preset leaves room for lower grips within the available board');
 
+// The compass now uses four grade-specific prompts. Assert the real selected mode,
+// exercise every level, and derive the correct answer from the first-grade arrow.
+const compassPromptOld = "    await clickButton(client, 'Üben', true);\n    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);";
+const compassPromptNew = "    await evaluate(client, `Array.from(document.querySelectorAll('[data-widget-type=\"compass\"] [aria-label=\"Lernmodus\"] button')).find(b=>b.textContent.trim()==='Üben').click()`);\n    await waitFor(client, 'compass practice task', `(() => {const root=document.querySelector('[data-widget-type=\"compass\"]');const mode=root.querySelector('[aria-label=\"Lernmodus\"] button[aria-pressed=\"true\"]');const task=root.querySelector('[data-compass-explanation] h3');return mode?.textContent.trim()==='Üben' && /^(Stelle die Nadel|Norden ist oben|Du blickst|Du gehst von der Schule)/.test(task?.textContent.trim() || '')})()`);";
+const compassAnswerOld = "    await clickMathText(compassRoot,'Üben');\n    await sleep(100); // Let the mode effect finish preparing its new round.\n    const compassTarget=await evaluate(client,`document.querySelector(${q(compassRoot+' h3')}).textContent.match(/Stelle (.+) ein/)[1]`);\n    const directionNames=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];\n    const directionLabels=['N','NO','O','SO','S','SW','W','NW'];\n    const expectedDirection=directionLabels[directionNames.indexOf(compassTarget)];";
+const compassAnswerNew = "    await clickMathText(compassRoot,'Üben');\n    await waitFor(client,'compass practice level selector is available',`Boolean(document.querySelector(${q(compassRoot+' label select')}))`);\n    for(const [level,prefix] of [[2,'Norden ist oben.'],[3,'Du blickst nach'],[4,'Du gehst von der Schule'],[1,'Stelle die Nadel wie den Pfeil ein:']]) {\n      await evaluate(client,`(() => {const select=document.querySelector(${q(compassRoot+' label select')}); const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; setter.call(select,${q(String(level))});select.dispatchEvent(new Event('change',{bubbles:true}));})()`);\n      await waitFor(client,'compass practice at school level '+level,`document.querySelector(${q(compassRoot+' h3')})?.textContent.trim().startsWith(${q(prefix)})`);\n    }\n    const compassTarget=await evaluate(client,`document.querySelector(${q(compassRoot+' h3')}).textContent.trim().split(':').at(-1).trim()`);\n    const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];\n    const directionLabels=['N','NO','O','SO','S','SW','W','NW'];\n    const expectedDirection=directionLabels[directionArrows.indexOf(compassTarget)];";
+for (const [before, after] of [[compassPromptOld, compassPromptNew], [compassAnswerOld, compassAnswerNew]]) {
+  if (source.split(before).length !== 2) throw new Error('Classroom E2E compatibility patch: compass exercise not found.');
+  source = source.replace(before, () => after);
+}
+
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
 try {
