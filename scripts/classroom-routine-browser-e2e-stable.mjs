@@ -133,6 +133,27 @@ for (const [before, after] of [[compassPromptOld, compassPromptNew], [compassAns
   source = source.replace(before, () => after);
 }
 
+// The personal archive and teaching board are separate views. Return to the board
+// before opening the normal library; test retired goal visuals via their historical pin.
+const archiveNavigationCases = [
+  [
+    "    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');",
+    "    if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {\n      await clickButton(client, 'Zurück zur Tafel', true);\n      await waitFor(client, 'teaching dock returns before library search', `Boolean(document.querySelector('.klassio-widget-dock')) && !document.querySelector('#open-cockpit-widget-archive')`);\n    }\n    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');"
+  ],
+  [
+    "    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');\n    await waitFor(client, 'goal variants are one integrated entry', `document.querySelectorAll('[data-testid^=\"cockpit-core-group-\"]').length===1 && !document.querySelector('[data-testid=\"cockpit-core-group-klassenglas\"] [data-widget-card-action=\"variants\"]')`);\n    await clickSelector(client, '[data-testid=\"cockpit-core-group-klassenglas\"] [data-widget-card-action=\"primary\"]');",
+    "    if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {\n      await clickButton(client, 'Zurück zur Tafel', true);\n      await waitFor(client, 'teaching dock returns before library search', `Boolean(document.querySelector('.klassio-widget-dock')) && !document.querySelector('#open-cockpit-widget-archive')`);\n    }\n    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');\n    await waitFor(client, 'retired class goal is not offered in the teaching picker', `document.querySelector('.klassio-widget-library-content [role=\"status\"]')?.textContent.includes('Keine passenden Widgets') && !document.querySelector('[data-testid=\"cockpit-core-group-klassenglas\"]')`);\n    await clickSelector(client, 'button[aria-label=\"Widget-Bibliothek schließen\"]');\n    await waitFor(client, 'teaching picker closes before opening the historical goal', `!document.querySelector('[role=\"dialog\"][aria-label=\"Widget-Bibliothek\"]')`);\n    await openAuditWidget('klassenglas','Klassenziel');"
+  ],
+  [
+    "    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Glücksrad');",
+    "    if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {\n      await clickButton(client, 'Zurück zur Tafel', true);\n      await waitFor(client, 'teaching dock returns before library search', `Boolean(document.querySelector('.klassio-widget-dock')) && !document.querySelector('#open-cockpit-widget-archive')`);\n    }\n    await clickButton(client, 'Widget hinzufügen');\n    await clickButton(client, 'Kernwidgets');\n    await setInputByLabel(client, 'Widget suchen', 'Glücksrad');"
+  ]
+];
+for (const [before, after] of archiveNavigationCases) {
+  if (source.split(before).length !== 2) throw new Error('Classroom E2E compatibility patch: teaching picker navigation not found.');
+  source = source.replace(before, () => after);
+}
+
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
 try {
