@@ -94,14 +94,7 @@ const archiveAnchor = `    await openArchiveCatalog();
 const archiveFixture = `    const expectedArchivedTypes = ${JSON.stringify(archivedFixtureTypes)};
     await evaluate(client, \`(() => {
       const dock = document.querySelector('.klassio-widget-dock');
-      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber
-await fs.writeFile(tempPath, source, 'utf8');
-try {
-  await import(pathToFileURL(tempPath).href + `?v=${Date.now()}`);
-} finally {
-  await fs.rm(tempPath, { force: true });
-}
-));
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
       for (let fiber = dock?.[key]; fiber; fiber = fiber.return) {
         if (typeof fiber.memoizedProps?.onOpenWidget !== 'function' || typeof fiber.memoizedProps?.onChange !== 'function') continue;
         fiber.memoizedProps.onChange(settings => ({ ...settings, itemIds: [...new Set([...settings.itemIds, ...\${q(expectedArchivedTypes)}])] }));
@@ -119,7 +112,7 @@ try {
 if (!source.includes(archiveAnchor)) {
   throw new Error('Classroom E2E compatibility patch: archive fixture anchor not found.');
 }
-source = source.replace(archiveAnchor, archiveFixture);
+source = source.replace(archiveAnchor, () => archiveFixture);
 
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
