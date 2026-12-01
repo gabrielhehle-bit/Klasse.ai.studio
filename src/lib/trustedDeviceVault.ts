@@ -216,3 +216,16 @@ export async function hasTrustedDeviceUnlock(vaultId?: string): Promise<boolean>
     return false;
   }
 }
+
+/** Read-only metadata; neither exports nor decrypts a vault key. Unknown on a storage error. */
+export async function readLocalDeviceTrust(vaultId: string): Promise<number | null | undefined> {
+  if (!hasIndexedDb()) return undefined;
+  try {
+    const [key, record] = await Promise.all([
+      idbGet<CryptoKey>(DEVICE_KEY_ID), idbGet<TrustedDeviceWrap>(WRAP_RECORD_ID),
+    ]);
+    if (!key || !record || record.version !== 1 || record.vaultId !== vaultId
+      || !Number.isSafeInteger(record.expiresAt) || record.expiresAt <= Date.now()) return null;
+    return record.expiresAt;
+  } catch { return undefined; }
+}

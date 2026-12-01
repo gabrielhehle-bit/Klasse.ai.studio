@@ -7,6 +7,7 @@ import TeacherAvatar, { safeProfileImage } from './TeacherAvatar';
 import PlanungsStatistik from './PlanungsStatistik';
 import TeacherSelfCare from './TeacherSelfCare';
 import PersonalTimetable from './PersonalTimetable';
+import WhatsNew from './WhatsNew';
 
 type TeacherProfileTab = 'profile' | 'timetable' | 'planning' | 'selfcare';
 type ProfileDraft = {
@@ -111,6 +112,7 @@ export default function LehrerProfilView() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 pb-1">
+          <WhatsNew />
           <button type="button" onClick={() => { setActiveTab('profile'); setDraft(createDraft()); setIsEditing(true); }}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-text,var(--btn-text,#ffffff))]">
             <Pencil size={16} /> Profil bearbeiten

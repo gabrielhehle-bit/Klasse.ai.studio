@@ -56,6 +56,7 @@ import {
   setAccountSyncHealthy,
   type AccountSyncStatus,
 } from '../lib/accountSyncService';
+import { reportAccountDevice } from '../lib/accountDevices';
 import { registerActiveAppStateGetter } from '../services/aiService';
 import { ensureRegisteredTeamTeachingDevice, pullSharedClass, pullSharedClassRevision, pushSharedClass } from '../lib/teamTeachingService';
 import { classRoomFingerprint } from '../lib/teamTeachingCrypto';
@@ -165,6 +166,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAccountSyncConflictResolvable(false);
     const latest = currentAppRef.current;
     const latestOnDisk = locallySavedStateRef.current === latest;
+    // Record the accepted server revision, even if a newer local edit still needs saving.
+    // This is a historical receipt, not the current green sync indicator.
+    void reportAccountDevice(snapshot.vaultRecord.id, snapshot.revision);
     if (isLatestAccountSnapshotConfirmed(latest, locallySavedStateRef.current, state)) {
       cloudConfirmedStateRef.current = latest;
       setAccountSyncHealthy(true);

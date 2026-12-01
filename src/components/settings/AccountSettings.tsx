@@ -1,4 +1,5 @@
 import AccountServerLoadButton from '../AccountServerLoadButton';
+import AccountDevices from './AccountDevices';
 import AccountSyncReadOnlyCheck from '../AccountSyncReadOnlyCheck';
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Cloud, Copy, Database, Eye, EyeOff, KeyRound, Loader2, Mail, RefreshCw, Users } from 'lucide-react';
@@ -210,6 +211,7 @@ export default function AccountSettings() {
           </div>
         </div>
         <EmailAccountLogin onSuccess={() => setRefreshKey(value => value + 1)} />
+        <AccountDevices signedIn={Boolean(signedInEmail)} refreshKey={refreshKey} />
         <div data-testid="account-open-teamteaching" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-900">Eine Klasse mit einer zweiten Lehrperson führen?</p>

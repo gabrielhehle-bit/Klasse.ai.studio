@@ -32,6 +32,7 @@ import { decryptAccountSyncSnapshot, fetchAccountSyncSnapshot, hasEmailAccountSe
 import { assertRestorableAppState } from '../lib/backupRestore';
 import { buildRecoveryMailto } from '../lib/emailRecoveryService';
 import EntrySupport from './EntrySupport';
+import EntryProgress from './EntryProgress';
 import { ENTRY_STAGES, type EntryStage } from '../lib/entryDiagnostics';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -383,7 +384,7 @@ export default function VaultGate({ children }: VaultGateProps) {
       }
 
       setGateState('unlocked');
-      showToast('Datentresor entsperrt.', 'info');
+      showToast('Tresor entsperrt – KLASSIO ist bereit.', 'info');
     } catch (err: any) {
       console.warn('Unlock fehlgeschlagen:', err);
       if (err instanceof VaultAccountRepairBlocked) {
@@ -568,6 +569,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             Erneut versuchen
           </button>
         )}
+        {!errorMessage && !checkingTimedOut && <div className="w-full max-w-md text-left"><EntryProgress stage={stage} /></div>}
         <div className="w-full max-w-md text-left"><EntrySupport stage={stage} failed={Boolean(errorMessage) || checkingTimedOut} /></div>
       </div>
     );
@@ -619,7 +621,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             <p className="mt-1">Der E-Mail-Anmeldecode (6 Ziffern) bestätigt dein Konto. Dein selbst gewähltes Tresor-Passwort öffnet deine Klassendaten. Der lange Wiederherstellungscode ist nur für den Fall gedacht, dass du das Tresor-Passwort vergessen hast.</p>
           </div>
         )}
-        {isProcessing && <p role="status" aria-live="polite" className="mb-4 rounded-xl bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[stage]}</p>}
+        {isProcessing && <div className="mb-4"><EntryProgress stage={stage} /></div>}
         {/* Fehlermeldung */}
         {errorMessage && (
           <div className="mb-5 p-3.5 bg-danger-soft border border-border rounded-xl flex items-start gap-3 text-danger-text text-sm" role="alert">
