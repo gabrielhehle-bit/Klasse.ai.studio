@@ -154,6 +154,27 @@ for (const [before, after] of archiveNavigationCases) {
   source = source.replace(before, () => after);
 }
 
+// Synchronize with the actual archive menu; compare individual attendance records
+// through the teacher dialog rather than layout-dependent concatenated text.
+const attendanceRoundTripCases = [
+  [
+    "      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {\n        await clickSelector(client, '#open-cockpit-widget-archive');\n      } else {\n        await clickSelector(client, 'button[aria-label=\"Cockpit-Einstellungen\"]');\n        await clickButton(client, 'Widget-Archiv', true);\n      }",
+    "      if (await evaluate(client, `Boolean(document.querySelector(${q(archiveDialog)}))`)) return;\n      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {\n        await clickSelector(client, '#open-cockpit-widget-archive');\n      } else {\n        if (!await evaluate(client, `Boolean(document.querySelector('#klassio-cockpit-settings'))`)) {\n          await clickSelector(client, 'button[aria-label=\"Cockpit-Einstellungen\"]');\n        }\n        await waitFor(client, 'cockpit settings menu is open', `Boolean(document.querySelector('#klassio-cockpit-settings'))`);\n        await evaluate(client, `Array.from(document.querySelectorAll('#klassio-cockpit-settings button')).find(b=>b.textContent.trim()==='Widget-Archiv').click()`);\n      }"
+  ],
+  [
+    "    const checkInContent = `${checkInRoot}?.querySelector('[data-widget-content]')?.textContent`;\n    const checkInBefore = await evaluate(client, checkInContent);",
+    "    // Read every child's actual selected attendance status in the teacher dialog,\n    // not the responsive summary or paged presentation. Do not write any records.\n    const attendanceDialog = '[role=\"dialog\"][aria-label=\"Lehrer-Anwesenheitskorrektur\"]';\n    const readCheckInRecords = async () => {\n      await evaluate(client, `${checkInRoot}.querySelector('button[aria-label=\"Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt\"]').click()`);\n      const rows = await waitFor(client, 'attendance correction shows all recorded child statuses', `(() => {const dialog=document.querySelector(${q(attendanceDialog)});if(!dialog)return false;const rows=Array.from(dialog.querySelectorAll('[role=\"group\"][aria-label^=\"Anwesenheit von \"]'));return rows.length>0 && rows.every(row=>row.querySelectorAll('button[aria-pressed]').length===4) && rows.map(row=>({name:row.getAttribute('aria-label'),status:Array.from(row.querySelectorAll('button[aria-pressed]')).map(b=>[b.getAttribute('aria-label'),b.getAttribute('aria-pressed')]),delay:row.parentElement.firstElementChild.textContent.trim()}));})()`);\n      await evaluate(client, `Array.from(document.querySelectorAll(${q(attendanceDialog+' button')})).find(b=>b.textContent.trim()==='Schließen').click()`);\n      await waitFor(client, 'attendance correction closes without writes', `!document.querySelector(${q(attendanceDialog)})`);\n      return JSON.stringify(rows);\n    };\n    const checkInBefore = await readCheckInRecords();"
+  ],
+  [
+    "      await waitFor(client, 'check-in attendance survives statistics round trip', `!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && ${checkInContent} === ${q(checkInBefore)}`);",
+    "      await waitFor(client, 'check-in returns to attendance view', `!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && Boolean(${checkInRoot}?.querySelector('button[aria-label=\"Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt\"]'))`);\n      if (await readCheckInRecords() !== checkInBefore) throw new Error('Individual attendance records changed during statistics round trip.');\n      console.log('✓ check-in attendance survives statistics round trip');"
+  ]
+];
+for (const [before, after] of attendanceRoundTripCases) {
+  if (source.split(before).length !== 2) throw new Error('Classroom E2E compatibility patch: attendance or archive anchor not found.');
+  source = source.replace(before, () => after);
+}
+
 const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
 await fs.writeFile(tempPath, source, 'utf8');
 try {
