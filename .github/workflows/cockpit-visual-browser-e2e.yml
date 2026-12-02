@@ -22,7 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [1600, 1280]
+        include:
+          - width: 1600
+            focus: full
+          - width: 1280
+            focus: full
+          - width: 1280
+            focus: lernarena
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,6 +53,7 @@ jobs:
           KLASSIO_E2E_ACCESS_CODE: ci-cockpit-visual-access-2026
           KLASSIO_E2E_FAKE_MIC: "1"
           KLASSIO_E2E_WIDTH: ${{ matrix.width }}
+          KLASSIO_E2E_WIDGET_FOCUS: ${{ matrix.focus }}
           KLASSIO_CHROME_DEBUG_URL: http://127.0.0.1:9292
         run: |
           set -euo pipefail
@@ -90,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: klassio-cockpit-visual-${{ matrix.width }}-${{ github.sha }}
+          name: klassio-cockpit-visual-${{ matrix.width }}-${{ matrix.focus }}-${{ github.sha }}
           path: |
             /tmp/klassio-cockpit-visual-*.png
             /tmp/klassio-cockpit-visual-server.log
