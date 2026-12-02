@@ -1139,12 +1139,15 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
   }, [app, activeFach, sem, includeSpecialNeedsInStats, assessmentMode]);
 
   const childrenWithEntries = useMemo(() => app.schueler.filter(student => {
+    const participation = app.mitarbeit?.[student.id]?.[activeFach]?.[sem];
+    if (!isAssessmentValueMissing(participation)) return true;
     const data = app.noten?.[student.id]?.[activeFach]?.[sem];
     if (!data) return false;
     return !isAssessmentValueMissing(data.miDirekt) ||
+      data.hueErfasst === true || (data.hue || 0) > 0 || (data.hueAnm || []).length > 0 ||
       [data.sa, data.wp, data.aufgaben].some(values => values?.some(value => !isAssessmentValueMissing(value))) ||
       data.lzk?.some((value, index) => data.lzkParticipation?.[index] !== false && !isAssessmentValueMissing(value));
-  }).length, [app.schueler, app.noten, activeFach, sem]);
+  }).length, [app.schueler, app.noten, app.mitarbeit, activeFach, sem]);
 
   const openWeights = (newArea = false) => {
     setStartWithNewArea(newArea);
@@ -3612,7 +3615,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
             {activeView === 'noten' && (
               <div data-gradebook-compact-toolbar className="relative z-[80] border-b border-slate-200 bg-white px-2.5 py-2 print:hidden" hidden={Boolean(isolatedCol)}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div data-gradebook-assessment-filters className="flex min-w-0 items-center gap-1 overflow-x-auto" role="group" aria-label="Bewertungen filtern">
+                  <div data-gradebook-assessment-filters className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="Bewertungen filtern">
                     {([{ id: 'all', label: 'Alle' }, ...(cfg.lzk ? [{ id: 'lzk', label: 'Lernzielkontrollen' }] : []),
                       ...(cfg.wp ? [{ id: 'wp', label: 'Wochenpläne' }] : []),
                       ...(cfg.sa ? [{ id: 'sa', label: 'Schularbeiten' }] : []),
@@ -3672,7 +3675,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                       <span className="min-w-0 break-words">{selectedLzkArea ? `LZK für ${selectedLzkArea.area} anlegen` : 'LZK anlegen'}</span>
                     </button>}
                     {!cfg.miOnly && <button ref={configureAreaRef} type="button" onClick={() => openWeights(true)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
                       <Plus size={16} aria-hidden="true" /> Teilbereich anlegen
                     </button>}
                     {selectedLzkArea && visibleColumns.lzk.length === 0 && <p className="text-sm text-slate-600">Hier gibt es noch keine LZK.</p>}
