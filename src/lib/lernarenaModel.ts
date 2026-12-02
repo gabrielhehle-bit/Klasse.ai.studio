@@ -62,8 +62,8 @@ const spelling: Record<2 | 3 | 4, TextTask[][]> = {
 };
 // Curated additional spelling sets: each distractor is a misspelling of the intended word.
 const extraSpelling: Record<2 | 3 | 4, [string,string,string][][]> = {
-  2: [[['Hund','Hunt','Hundd'],['Tisch','Tich','Tiesch'],['Apfel','Affel','Apfell'],['Nase','Nasse','Nahse']], [['Puppe','Pupe','Puphe'],['Sonne','Sone','Sohnne'],['Zimmer','Zimer','Zihmmer'],['Tasse','Tase','Tahse']], [['Löffel','Löfel','Löhffel'],['Sommer','Somer','Sohmmer'],['Koffer','Kofer','Kohffer'],['Brille','Brile','Brielle']]],
-  3: [[['Biene','Bine','Biehne'],['Wiese','Wise','Wiehse'],['Riese','Rise','Riehse'],['Liebe','Libe','Liehbe']], [['Mädchen','Mädchenn','Mätchen'],['Bäume','Beume','Bäuhme'],['Häuser','Heuser','Häuhser'],['träumen','treumen','träuhmen']], [['Geburtstag','Geburztag','Geburtstak'],['Fahrrad','Farad','Fahrad'],['Bäckerei','Bäkerei','Beckerei'],['Schulklasse','Schulklase','Schulklahsse']]],
+  2: [[['Hund','Hunt','Hundd'],['Tisch','Tich','Tiesch'],['Apfel','Affel','Apfell'],['Nase','Naase','Nahse']], [['Puppe','Pupe','Puphe'],['Sonne','Sone','Sohnne'],['Zimmer','Zimer','Zihmmer'],['Tasse','Tase','Tahse']], [['Löffel','Löfel','Löhffel'],['Sommer','Somer','Sohmmer'],['Koffer','Kofer','Kohffer'],['Brille','Brile','Brielle']]],
+  3: [[['Biene','Bienee','Biehne'],['Wiese','Wiiese','Wiehse'],['Riese','Rise','Riehse'],['Liebe','Libe','Liehbe']], [['Mädchen','Mädchenn','Mätchen'],['Bäume','Beume','Bäuhme'],['Häuser','Heuser','Häuhser'],['träumen','treumen','träuhmen']], [['Geburtstag','Geburztag','Geburtstak'],['Fahrrad','Farrad','Fahrad'],['Bäckerei','Bäkerei','Beckerei'],['Schulklasse','Schulklase','Schulklahsse']]],
   4: [[['Bibliothek','Bibiothek','Bibliotheck'],['Erlebnis','Erlebniss','Erlebbnis'],['Gedächtnis','Gedächtniss','Gedächnis'],['Gewitter','Gewiter','Gewihter']], [['Verständnis','Verständniss','Ferständnis'],['Entscheidung','Entscheitdung','Entschiedung'],['Geheimnis','Geheimniss','Gehaimnis'],['Begeisterung','Begeissterung','Begeisterrung']], [['interessant','interesant','interressant'],['Verantwortung','Ferantwortung','Verantwordung'],['Organisation','Organisazion','Organisatsion'],['Gelegenheit','Gelegenhait','Gelegenheid']]],
 };
 const grammarWords = [
@@ -136,6 +136,12 @@ export function enabledArenaGames(settings: LernarenaSettings, subject: ArenaSub
 export function questionKey(q: ArenaQuestion): string { return JSON.stringify([q.prompt,q.display,q.answer]); }
 export function nextArenaQuestion(game: ArenaGame, level: ArenaLevel, settings: LernarenaSettings, seen: readonly string[], random = Math.random): ArenaQuestion {
   let q = makeArenaQuestion(game,level,settings,random);
-  for(let i=0;i<60 && seen.includes(questionKey(q));i++) q=makeArenaQuestion(game,level,settings,random);
-  return q;
+  let alternative = q;
+  const last = seen[seen.length-1];
+  for(let i=0;i<60;i++) {
+    if(!seen.includes(questionKey(q))) return q;
+    if(questionKey(q)!==last) alternative=q;
+    q=makeArenaQuestion(game,level,settings,random);
+  }
+  return !seen.includes(questionKey(q)) || questionKey(q)!==last ? q : alternative;
 }

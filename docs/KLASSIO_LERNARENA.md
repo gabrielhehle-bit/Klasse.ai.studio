@@ -16,3 +16,5 @@
 - CI des vorherigen Commits: zwei konkrete Katalogtest-Fehler (Inventar und Reihenfolge) und Browser-Timeout bei der erwarteten Anzahl der Favoriten. Katalogreihenfolge wiederhergestellt, Inventar-/Favoritenprüfung gezielt aktualisiert; erneute Ausführung erforderlich.
 - Echte visuelle Zahlenhäuser und strukturierte Plättchenhilfe bis 10; zusätzliche Rechtschreibvarianten für Klasse 2–4. Zahlenfolgen als gleichmäßige Folge formuliert.
 - Separat noch offen: Browser-Routine-Timeout beim bestehenden Widget dienste; Ursache nicht belegt. Keine Freigabe ohne weitere Abnahme.
+
+- Gezielter Chrome-Ablauf für Lernarena ergänzt: Einrichtung, Fachwahl, Zahlenhaus, eindeutige Lösung, Fehlversuch, Sterne, Geometrie, Schließen/Wiederöffnen. Noch kein erfolgreicher Ausführungsnachweis. Wiederholungslogik auch bei erschöpfter Aufgabenbank verbessert.
