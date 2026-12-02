@@ -437,6 +437,48 @@ async function checkLinkedNumbers(client) {
   await waitFor(client, 'the header close button dismisses the widget', `!${widget}`);
 }
 
+async function checkLernarena(client) {
+  const widget = 'document.querySelector(\'#widget-board-stage [data-widget-type="lernarena"]\')';
+  const arena = widget + '?.querySelector(\'[data-practice-root="lernarena"]\')';
+  const setup = widget + '?.querySelector(\'[data-arena-setup]\')';
+  const entry = 'document.querySelector(\'[data-testid="cockpit-core-group-lernarena"] [data-widget-card-action="primary"]\')';
+  const open = async () => {
+    await searchWidget(client, 'Lernarena');
+    await waitFor(client, 'Lernarena is present in the regular catalog', 'Boolean('+entry+')');
+    await evaluate(client, entry+'.click()');
+    await waitFor(client, 'Lernarena opens', 'Boolean('+widget+')');
+  };
+  await clickLabel(client, 'Neue Tafelseite hinzufügen');
+  await open();
+  await waitFor(client, 'Lernarena shows first setup', 'Boolean('+setup+')');
+  await fill(client,'Schulstufe','1');
+  await fill(client,'Aufgaben pro Runde','5');
+  await fill(client,'Zahlenraum bis','10');
+  await fill(client,'Bereits gelernte Buchstaben','AMISTOU');
+  await clickButton(client,'Speichern & starten');
+  await waitFor(client,'Lernarena stores first grade and shows subject choices',arena+'?.querySelector("[data-arena-grade]")?.textContent === "1. Klasse"');
+  await clickButton(client,'Mathematik');
+  await clickLabel(client,'Zahlen zerlegen – Leicht');
+  await waitFor(client,'Lernarena renders a real number house','Boolean('+arena+'?.querySelector("[data-arena-house]"))');
+  const round = await evaluate(client,'(() => { const root='+arena+'; const parts=Array.from(root.querySelectorAll("[data-arena-house] text"),e=>e.textContent); const correct=String(Number(parts[0])-Number(parts[1])); const buttons=Array.from(root.querySelectorAll("[data-arena-choice]")); const bounds=root.getBoundingClientRect(); const visible=buttons.every(b=>{const r=b.getBoundingClientRect(); return r.width>=44&&r.height>=44&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1&&r.left>=bounds.left-1&&r.right<=bounds.right+1;}); return {correct,wrong:buttons.find(b=>b.dataset.arenaChoice!==correct)?.dataset.arenaChoice,visible,overflow:root.scrollHeight>root.clientHeight+1||root.scrollWidth>root.clientWidth+1,hasCorrect:buttons.some(b=>b.dataset.arenaChoice===correct)}; })()');
+  if(!round.visible||round.overflow||!round.hasCorrect||!round.wrong) throw Error('Lernarena geometry or options invalid: '+JSON.stringify(round));
+  const select = value => evaluate(client,arena+'.querySelector("[data-arena-choice=\\\""+'+q(value)+'+"\\\"]").click()');
+  await select(round.wrong);
+  await waitFor(client,'Wrong choice permits a retry',arena+'.querySelector("[data-arena-feedback]").textContent.includes("Versuche es noch einmal")');
+  await select(round.correct);
+  await waitFor(client,'Correct retry earns exactly one star',arena+'.querySelector("[data-arena-stars]").textContent.trim()==="1"');
+  await screenshot(client,'lernarena-zahlenhaus');
+  await evaluate(client,widget+'.querySelector(\'button[aria-label="Widget-Menü öffnen"]\').click()');
+  await clickButton(client,'Widget schließen');
+  await waitFor(client,'Lernarena closes','!'+widget);
+  await open();
+  await waitFor(client,'Lernarena reopens without a settings dialog','Boolean('+arena+') && !'+setup+' && '+arena+'.textContent.includes("1. Klasse")');
+  await screenshot(client,'lernarena-fachauswahl');
+  await evaluate(client,widget+'.querySelector(\'button[aria-label="Widget-Menü öffnen"]\').click()');
+  await clickButton(client,'Widget schließen');
+  await waitFor(client,'Lernarena closes after reopening','!'+widget);
+}
+
 async function checkSubjectWidgets(client) {
   await clickLabel(client, 'Neue Tafelseite hinzufügen');
   const widget = type => `document.querySelector('#widget-board-stage [data-widget-type="${type}"]')`;
@@ -1452,6 +1494,10 @@ async function main() {
       await checkReadingWorkshop(client);
       return;
     }
+    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'lernarena') {
+      await checkLernarena(client);
+      return;
+    }
     const toggleCount = await evaluate(client, `document.querySelectorAll('.klassio-cockpit-shell button[aria-label="Schülerliste einblenden"]').length`);
     if (toggleCount !== 1) throw Error('Expected exactly one student list entry');
     await clickLabel(client,'Schülerliste einblenden',true);
@@ -1485,8 +1531,9 @@ async function main() {
       `Boolean(document.querySelector('[role="dialog"][aria-label="Widget-Leiste anpassen"]')) && !document.querySelector('${cockpitSettings}')`);
     const dockAdd = `document.querySelector('[aria-labelledby="dock-available-heading"]')`;
     await evaluate(client, `document.querySelector('[aria-label="Widget-Leiste anpassen"] [role="tab"]:last-child').click()`);
-    await waitFor(client, 'the dock offers only the fifteen unpinned teaching tools, grouped by use',
-      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 15
+    await waitFor(client, 'the dock offers only the thirteen unpinned teaching tools, including Lernarena, grouped by use',
+      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 13
+        && ${dockAdd}.textContent.includes('Lernarena')
         && Array.from(${dockAdd}.querySelectorAll('h4')).map(heading => heading.textContent).join(',') === 'Kernwidgets,Klassenalltag,Mathe,Deutsch,Sachunterricht,Musik,Spiele'`);
     await fill(client, 'Widgets für die Leiste suchen', 'Zahnputz');
     await waitFor(client, 'retired tools cannot be newly pinned', `${dockAdd}.textContent.includes('Keine weiteren Widgets passen zur Suche.')`);
@@ -1701,7 +1748,7 @@ async function main() {
       ['Deutsch', 'vocabulary,wortsatzwerkstatt'],
       ['Sachunterricht', 'compass,watercycle'],
       ['Musik', 'sounds'],
-      ['Spiele', 'dice'],
+      ['Spiele', 'lernarena,dice'],
     ]) {
       await evaluate(client, `Array.from(${picker}.querySelectorAll('[aria-label="Widget-Kategorien"] button'))
         .find(button => button.lastElementChild.textContent === ${q(category)}).click()`);
@@ -1923,6 +1970,7 @@ async function main() {
     await checkAssignmentReference(client);
     await checkLinkedNumbers(client);
     await checkReadingWorkshop(client);
+    await checkLernarena(client);
 
     console.log('✓ Cockpit visual QA passed for '+WIDTH+'×'+HEIGHT+'. Board primary, students restorable, award modes distinct.');
   } catch(error) {

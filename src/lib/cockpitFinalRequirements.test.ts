@@ -58,8 +58,8 @@ test("Cockpit: alle erhaltenen Standard-Widgettypen kommen aus einem gemeinsamen
   const defaults = widgetTypes(teachingSurface.slice(defaultStart, defaultEnd));
   const catalog = widgetTypes(widgetCatalog);
 
-  assert.equal(defaults.length, 114, "Standardlayout muss alle Bibliothekswidgets und die historische Schülerliste enthalten");
-  assert.equal(catalog.length, 113, "Gemeinsamer Widget-Katalog bietet alle Standardwidgets außer der doppelten Schülerliste");
+  assert.equal(defaults.length, 115, "Standardlayout muss alle Bibliothekswidgets und die historische Schülerliste enthalten");
+  assert.equal(catalog.length, 114, "Gemeinsamer Widget-Katalog bietet alle Standardwidgets außer der doppelten Schülerliste");
   assert.match(teachingSurface, /getCockpitWidgetLibraryItem\(group\.id\)/);
 
   // Historic studentlist remains in the layout/backup schema but

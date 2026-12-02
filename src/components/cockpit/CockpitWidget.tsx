@@ -143,6 +143,7 @@ const OPTIMAL_WIDGET_SIZES: Record<string, { w: number; h: number }> = {
   multitrainer: { w: 38, h: 48 },
   moneycalc: { w: 40, h: 50 },
   anschauung: { w: 42, h: 52 },
+  lernarena: { w: 100, h: 100 },
   zahlenraum: { w: 46, h: 48 },
   kopfrechnen: { w: 38, h: 48 },
   storyemojis: { w: 42, h: 48 },

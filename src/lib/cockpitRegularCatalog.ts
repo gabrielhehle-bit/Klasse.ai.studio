@@ -27,7 +27,7 @@ export const COCKPIT_TEACHING_WIDGET_SECTIONS = [
   { id: 'deutsch', label: 'Deutsch', icon: '📖', widgets: ['vocabulary', 'wortsatzwerkstatt'] },
   { id: 'sachunterricht', label: 'Sachunterricht', icon: '🌍', widgets: ['compass', 'watercycle'] },
   { id: 'musik', label: 'Musik', icon: '🎵', widgets: ['sounds'] },
-  { id: 'play', label: 'Spiele', icon: '🎲', widgets: ['dice'] },
+  { id: 'play', label: 'Spiele', icon: '🎲', widgets: ['lernarena', 'dice'] },
 ] as const satisfies readonly { id: string; label: string; icon: string; widgets: readonly CockpitWidgetLibraryId[] }[];
 
 const integratedWidgetIds = new Set<CockpitWidgetLibraryId>(['timer', 'zahlenraum', 'sounds']);

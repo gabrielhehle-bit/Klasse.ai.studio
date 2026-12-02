@@ -100,6 +100,7 @@ export const WIDGET_MIN_SIZES: Record<string, WidgetMinSizeConfig> = {
   emotions: { minW: 640, minH: 560, prefW: 640, prefH: 560 },
   breathing: { minW: 360, minH: 500, prefW: 460, prefH: 540 },
   soundmachine: { minW: 760, minH: 560, prefW: 760, prefH: 560 },
+  lernarena: { minW: 600, minH: 440, prefW: 900, prefH: 600 },
   zahlenraum: { minW: 760, minH: 560, prefW: 800, prefH: 560 },
   anschauung: { minW: 760, minH: 560, prefW: 800, prefH: 560 },
   numberline: { minW: 760, minH: 560, prefW: 800, prefH: 560 },

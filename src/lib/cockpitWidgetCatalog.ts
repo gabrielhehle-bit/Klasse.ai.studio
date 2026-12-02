@@ -587,6 +587,8 @@ export const COCKPIT_WIDGET_LIBRARY_ITEMS = [
                                       { type: "multitrainer", label: "🧠 Multi-Trainer", desc: "Einmaleins und Umkehraufgaben trainieren", category: "mathe" },
                                       { type: "abcorder", label: "🔤 ABC-Sortierer", desc: "Wörter alphabetisch ordnen", category: "deutsch" },
                                       { type: "anschauung", label: "🔢 Zahlenraum-Studio", desc: "Zahlenräume anschaulich darstellen", category: "mathe" },
+  { type: "lernarena", label: "🎮 Lernarena", desc: "Interaktive Lernspiele für alle vier Schulstufen", category: "play" },
+
                                     ] as const;
 
 export type CockpitWidgetLibraryItem = (typeof COCKPIT_WIDGET_LIBRARY_ITEMS)[number];
@@ -598,6 +600,7 @@ export type CockpitWidgetLibraryId = CockpitWidgetLibraryItem["type"];
  * beside the catalog so the classroom surface does not maintain a second UX map.
  */
 const COCKPIT_WIDGET_SETTINGS_IDS = new Set<string>([
+  "lernarena",
   "clockpuzzle",
   "trafficlight",
   "clock",

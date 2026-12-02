@@ -350,6 +350,7 @@ import { TodoWidgetContent } from "./cockpit/TodoWidgetContent";
 import { RandomNameWidgetContent } from "./cockpit/RandomNameWidgetContent";
 import { AnschauungWidgetContent } from "./cockpit/AnschauungWidgetContent";
 import { KidAttendanceWidgetContent } from "./cockpit/KidAttendanceWidgetContent";
+import LernarenaWidgetContent from "./cockpit/LernarenaWidgetContent";
 import { ZahlenraumStudioContent } from "./cockpit/ZahlenraumStudioContent";
 import { KopfrechenStudioContent } from "./cockpit/KopfrechenStudioContent";
 import { FractionVisualizerContent } from "./cockpit/FractionVisualizerContent";
@@ -2662,6 +2663,7 @@ const DEFAULT_COCKPIT_LAYOUT: CockpitWidgetConfig[] = [
     h: 48,
     visible: false,
   },
+  { id: "widget-lernarena", type: "lernarena", x: 0, y: 0, w: 100, h: 100, visible: false },
   { id: "widget-starsreview", type: "starsreview", x: 32, y: 25, w: 55, h: 65, visible: false },
 ];
 
@@ -2782,6 +2784,7 @@ const loadAndSanitizeLayout = (layout: any): CockpitWidgetConfig[] => {
     "hangman",
     "timeline",
     "kopfrechnen",
+    "lernarena",
     "zahlenraum",
   ];
   if (!Array.isArray(layout) || layout.length === 0) {
@@ -4286,7 +4289,7 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
       : { w: 100, h: 100 };
 
     const isMaxWidget =
-      type === "wheel" ||
+      type === "lernarena" || type === "wheel" ||
       (type === "classweeklyplan" && weeklyPreset.startSize === "large");
     const isWhiteboard = type === "drawing";
     const isFreeMascot = type === "pet";
@@ -11352,6 +11355,8 @@ ${content}
                                         />
                                       );
 
+                                    case "lernarena":
+                                      return <LernarenaWidgetContent key={boardTextClassKey} profile={app.boardSettings?.cockpitLernarenaByClass?.[boardTextClassKey]} classGrade={app.stufe} showSettings={widgetSettingsOpenId === widget.id} onCloseSettings={() => setWidgetSettingsOpenId(null)} onSave={(profile) => setApp(previous => ({ ...previous, boardSettings: { ...previous.boardSettings, cockpitLernarenaByClass: { ...previous.boardSettings?.cockpitLernarenaByClass, [boardTextClassKey]: profile } } }))} />;
                                     case "wortsatzwerkstatt":
                                       return (
                                         <WortSatzWerkstattWidgetContent
