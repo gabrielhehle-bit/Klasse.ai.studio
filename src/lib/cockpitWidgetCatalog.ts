@@ -5,6 +5,7 @@ import { getCockpitWidgetCanonicalEntry } from "./cockpitWidgetCanonical";
  * cockpitRegularCatalog.ts defines which tools can be added to the board today.
  */
 export const COCKPIT_WIDGET_LIBRARY_ITEMS = [
+  { type: "lernarena", label: "🎮 Lernarena", desc: "Interaktive Lernspiele für alle vier Schulstufen", category: "play" },
                                       {
                                         type: "timeline",
                                         label: "🛤 Tagesablauf",
@@ -598,6 +599,7 @@ export type CockpitWidgetLibraryId = CockpitWidgetLibraryItem["type"];
  * beside the catalog so the classroom surface does not maintain a second UX map.
  */
 const COCKPIT_WIDGET_SETTINGS_IDS = new Set<string>([
+  "lernarena",
   "clockpuzzle",
   "trafficlight",
   "clock",

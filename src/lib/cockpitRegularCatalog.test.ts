@@ -11,7 +11,7 @@ test('favorites and history group supported variants once and omit retired tools
 
 test('grouped variants and uncurated widgets keep their original library entries', () => {
   assert.equal(new Set(COCKPIT_REGULAR_WIDGETS.map(group => group.id)).size, COCKPIT_REGULAR_WIDGETS.length);
-  assert.equal(COCKPIT_WIDGET_LIBRARY_ITEMS.length, 113);
+  assert.equal(COCKPIT_WIDGET_LIBRARY_ITEMS.length, 114);
   for (const group of COCKPIT_REGULAR_WIDGETS) {
     assert.ok(COCKPIT_WIDGET_LIBRARY_ITEMS.some(item => item.type === group.id));
     for (const type of group.sources) {
@@ -77,7 +77,7 @@ test('classroom and subject categories show a short, distinct teaching selection
   const categories = COCKPIT_TEACHING_WIDGET_SECTIONS.map(section => section.id);
   assert.deepEqual(categories, ['core', 'classroom', 'mathe', 'deutsch', 'sachunterricht', 'musik', 'play']);
   const groups = categories.flatMap(category => getRegularCockpitGroups(category));
-  assert.equal(groups.length, 17);
+  assert.equal(groups.length, 18);
   assert.equal(new Set(groups.map(group => group.id)).size, groups.length);
   assert.deepEqual(getRegularCockpitGroups('classroom').map(group => group.id), [
     'tischcheck', 'classweeklyplan',
@@ -86,7 +86,7 @@ test('classroom and subject categories show a short, distinct teaching selection
   assert.deepEqual(getRegularCockpitGroups('deutsch').map(group => group.id), ['vocabulary', 'wortsatzwerkstatt']);
   assert.deepEqual(getRegularCockpitGroups('sachunterricht').map(group => group.id), ['compass', 'watercycle']);
   assert.deepEqual(getRegularCockpitGroups('musik').map(group => group.id), ['sounds']);
-  assert.deepEqual(getRegularCockpitGroups('play').map(group => group.id), ['dice']);
+  assert.deepEqual(getRegularCockpitGroups('play').map(group => group.id), ['lernarena', 'dice']);
   assert.ok(groups.every(group => group.sources.every(type => COCKPIT_WIDGET_LIBRARY_ITEMS.some(item => item.type === type))));
   assert.deepEqual(getRegularCockpitGroups('mathe', 'Hausübungen').map(group => group.id), []);
 });
