@@ -13,14 +13,14 @@ test('gradebook offers one subject picker and uses one school-year period', () =
   assert.match(gradebook, /const sem: '1' \| '2' = '1';/);
   assert.match(gradebook, /Ganzes Schuljahr/);
   assert.doesNotMatch(gradebook, /<select id="gradebook-semester"/);
-  assert.match(gradebook, /gradebookDataStatus\.studentsWithEntries/);
+  assert.match(gradebook, /\{childrenWithEntries\} von \{app\.schueler\.length\} Kindern mit Einträgen/);
   assert.match(gradebook, /setShowAddAssessmentModal\(true\)/);
 });
 
 test('simple view is an actual visual toggle and does not alter grade calculations', () => {
   assert.match(gradebook, /setSimpleDashboardMode\(prev => !prev\)/);
-  assert.match(gradebook, /!simpleDashboardMode && <span/);
-  assert.match(gradebook, /!simpleDashboardMode && <>/);
+  assert.match(gradebook, /!simpleDashboardMode && !isolatedCol && <div/);
+  assert.match(gradebook, /expanded: !simpleDashboardMode \|\| isolatedCol\?\.typ === typ/);
   assert.match(gradebook, /onClick=\{\(\) => setShowStats\(!showStats\)\}/);
   assert.match(gradebook, /<GradeCalculatorModal/);
   assert.match(gradebook, /berechne\(app, s\.id, activeFach, sem\)/);
