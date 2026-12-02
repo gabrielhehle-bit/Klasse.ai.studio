@@ -1492,7 +1492,10 @@ async function main() {
     }
     if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'leseanfang') {
       await checkReadingWorkshop(client);
-    await checkLernarena(client);
+      return;
+    }
+    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'lernarena') {
+      await checkLernarena(client);
       return;
     }
     const toggleCount = await evaluate(client, `document.querySelectorAll('.klassio-cockpit-shell button[aria-label="Schülerliste einblenden"]').length`);
@@ -1528,8 +1531,8 @@ async function main() {
       `Boolean(document.querySelector('[role="dialog"][aria-label="Widget-Leiste anpassen"]')) && !document.querySelector('${cockpitSettings}')`);
     const dockAdd = `document.querySelector('[aria-labelledby="dock-available-heading"]')`;
     await evaluate(client, `document.querySelector('[aria-label="Widget-Leiste anpassen"] [role="tab"]:last-child').click()`);
-    await waitFor(client, 'the dock offers only the sixteen unpinned teaching tools, including Lernarena, grouped by use',
-      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 16
+    await waitFor(client, 'the dock offers only the thirteen unpinned teaching tools, including Lernarena, grouped by use',
+      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 13
         && ${dockAdd}.textContent.includes('Lernarena')
         && Array.from(${dockAdd}.querySelectorAll('h4')).map(heading => heading.textContent).join(',') === 'Kernwidgets,Klassenalltag,Mathe,Deutsch,Sachunterricht,Musik,Spiele'`);
     await fill(client, 'Widgets für die Leiste suchen', 'Zahnputz');
@@ -1967,6 +1970,7 @@ async function main() {
     await checkAssignmentReference(client);
     await checkLinkedNumbers(client);
     await checkReadingWorkshop(client);
+    await checkLernarena(client);
 
     console.log('✓ Cockpit visual QA passed for '+WIDTH+'×'+HEIGHT+'. Board primary, students restorable, award modes distinct.');
   } catch(error) {
