@@ -1485,8 +1485,9 @@ async function main() {
       `Boolean(document.querySelector('[role="dialog"][aria-label="Widget-Leiste anpassen"]')) && !document.querySelector('${cockpitSettings}')`);
     const dockAdd = `document.querySelector('[aria-labelledby="dock-available-heading"]')`;
     await evaluate(client, `document.querySelector('[aria-label="Widget-Leiste anpassen"] [role="tab"]:last-child').click()`);
-    await waitFor(client, 'the dock offers only the fifteen unpinned teaching tools, grouped by use',
-      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 15
+    await waitFor(client, 'the dock offers only the sixteen unpinned teaching tools, including Lernarena, grouped by use',
+      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 16
+        && ${dockAdd}.textContent.includes('Lernarena')
         && Array.from(${dockAdd}.querySelectorAll('h4')).map(heading => heading.textContent).join(',') === 'Kernwidgets,Klassenalltag,Mathe,Deutsch,Sachunterricht,Musik,Spiele'`);
     await fill(client, 'Widgets für die Leiste suchen', 'Zahnputz');
     await waitFor(client, 'retired tools cannot be newly pinned', `${dockAdd}.textContent.includes('Keine weiteren Widgets passen zur Suche.')`);

@@ -58,3 +58,14 @@ test('next question avoids a recently seen question when a different one can be 
  const next=nextArenaQuestion('calculate',2,p,[questionKey(q)],rng);
  assert.notEqual(questionKey(q),questionKey(next));
 });
+
+test('visual aids represent the actual numeric question',()=> {
+ for(const level of ARENA_LEVELS) for(let i=0;i<100;i++){
+  const p=normalizeArenaSettings({grade:1,numberLimit:10});
+  const q=makeArenaQuestion('parts',level,p);
+  assert.equal(q.visual?.kind,'house');
+  if(q.visual?.kind==='house') assert.equal(q.visual.total-q.visual.part,Number(q.answer));
+  const calc=makeArenaQuestion('calculate',level,p);
+  if(calc.visual?.kind==='dots') {const v=calc.visual;assert.ok(v.total<=10&&v.part<=v.total);assert.equal(Number(calc.answer),v.operation==='plus'?v.total:v.total-v.part);}
+ }
+});

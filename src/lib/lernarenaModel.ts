@@ -3,7 +3,7 @@ export type ArenaLevel = 1 | 2 | 3;
 export type ArenaSubject = 'mathe' | 'deutsch';
 export type ArenaGame = 'number' | 'calculate' | 'parts' | 'multiply' | 'letters' | 'syllables' | 'words' | 'grammar' | 'spelling' | 'sentences';
 export interface LernarenaSettings { grade: ArenaGrade; rounds: 5 | 10 | 15; letters: string; celebration: boolean; numberLimit: number; enabledGames: ArenaGame[] }
-export interface ArenaQuestion { prompt: string; display: string; choices: string[]; answer: string; hint: string }
+export interface ArenaQuestion { prompt: string; display: string; choices: string[]; answer: string; hint: string; visual?: { kind: 'house'; total: number; part: number } | { kind: 'dots'; total: number; part: number; operation: 'plus' | 'minus' } }
 export const ARENA_LEVELS = [1, 2, 3] as const;
 export const ARENA_LEVEL_LABELS = ['Leicht', 'Mittel', 'Schwer'] as const;
 export const ARENA_GAMES: Record<ArenaGame, { title: string; icon: string; subject: ArenaSubject }> = {
@@ -60,6 +60,12 @@ const spelling: Record<2 | 3 | 4, TextTask[][]> = {
   3: [[['Welches Wort ist richtig geschrieben?', '', 'Blume', 'Bluhme', 'Blumme'], ['Welches Wort ist richtig geschrieben?', '', 'kommen', 'komen', 'kohmen']], [['Welches Wort ist richtig geschrieben?', '', 'fahren', 'faren', 'fahrren'], ['Welches Wort ist richtig geschrieben?', '', 'spielen', 'spilen', 'spihlen']], [['Welches Wort ist richtig geschrieben?', '', 'Schmetterling', 'Schmeterling', 'Schmetterlieng'], ['Welches Wort ist richtig geschrieben?', '', 'Frühstück', 'Früstük', 'Frühstük']]],
   4: [[['Welches Wort ist richtig geschrieben?', '', 'Schlüssel', 'Schlüsel', 'Schlüßel'], ['Welches Wort ist richtig geschrieben?', '', 'Straße', 'Strase', 'Strahße']], [['Welches Wort ist richtig geschrieben?', '', 'plötzlich', 'plözlich', 'plötzlig'], ['Welches Wort ist richtig geschrieben?', '', 'nämlich', 'nähmlich', 'nämlichh']], [['Welches Wort ist richtig geschrieben?', '', 'Rhythmus', 'Rythmus', 'Rhytmus'], ['Welches Wort ist richtig geschrieben?', '', 'wahrscheinlich', 'warscheinlich', 'wahr scheinlich']]],
 };
+// Curated additional spelling sets: each distractor is a misspelling of the intended word.
+const extraSpelling: Record<2 | 3 | 4, [string,string,string][][]> = {
+  2: [[['Hund','Hunt','Hundd'],['Tisch','Tich','Tiesch'],['Apfel','Affel','Apfell'],['Nase','Nasse','Nahse']], [['Puppe','Pupe','Puphe'],['Sonne','Sone','Sohnne'],['Zimmer','Zimer','Zihmmer'],['Tasse','Tase','Tahse']], [['Löffel','Löfel','Löhffel'],['Sommer','Somer','Sohmmer'],['Koffer','Kofer','Kohffer'],['Brille','Brile','Brielle']]],
+  3: [[['Biene','Bine','Biehne'],['Wiese','Wise','Wiehse'],['Riese','Rise','Riehse'],['Liebe','Libe','Liehbe']], [['Mädchen','Mädchenn','Mätchen'],['Bäume','Beume','Bäuhme'],['Häuser','Heuser','Häuhser'],['träumen','treumen','träuhmen']], [['Geburtstag','Geburztag','Geburtstak'],['Fahrrad','Farad','Fahrad'],['Bäckerei','Bäkerei','Beckerei'],['Schulklasse','Schulklase','Schulklahsse']]],
+  4: [[['Bibliothek','Bibiothek','Bibliotheck'],['Erlebnis','Erlebniss','Erlebbnis'],['Gedächtnis','Gedächtniss','Gedächnis'],['Gewitter','Gewiter','Gewihter']], [['Verständnis','Verständniss','Ferständnis'],['Entscheidung','Entscheitdung','Entschiedung'],['Geheimnis','Geheimniss','Gehaimnis'],['Begeisterung','Begeissterung','Begeisterrung']], [['interessant','interesant','interressant'],['Verantwortung','Ferantwortung','Verantwordung'],['Organisation','Organisazion','Organisatsion'],['Gelegenheit','Gelegenhait','Gelegenheid']]],
+};
 const grammarWords = [
   [['Hund', 'Baum', 'Haus'], ['laufen', 'malen', 'singen'], ['klein', 'rot', 'laut']],
   [['Freundschaft', 'Schule', 'Wasser'], ['springen', 'schreiben', 'denken'], ['freundlich', 'schnell', 'leise']],
@@ -81,15 +87,16 @@ export function makeArenaQuestion(game: ArenaGame, level: ArenaLevel, settings: 
   if (game === 'number') {
     const step = level === 1 ? 1 : pick([1, ...[2,5,10,100].filter(s => s * 3 <= max && (level === 3 || s <= 2))]);
     const n = int(0, max - 2 * step), values = [n, n + step, n + 2 * step], hide = int(0, 2);
-    return numeric('Welche Zahl fehlt?', values.map((v, i) => i === hide ? '?' : v).join('   ·   '), values[hide], 'Achte auf den Abstand zwischen den Zahlen.');
+    return numeric('Welche Zahl fehlt in der gleichmäßigen Zahlenfolge?', values.map((v, i) => i === hide ? '?' : v).join('   ·   '), values[hide], 'Achte auf den Abstand zwischen den Zahlen.');
   }
   if (game === 'calculate') {
     const total = int(2, max), part = int(0, total), plus = random() < 0.5;
-    return numeric('Rechne aus!', plus ? part + ' + ' + (total - part) + ' = ?' : total + ' − ' + part + ' = ?', plus ? total : total - part, plus ? 'Zähle beide Teile zusammen.' : 'Ziehe den zweiten Teil ab.');
+    const q = numeric('Rechne aus!', plus ? part + ' + ' + (total - part) + ' = ?' : total + ' − ' + part + ' = ?', plus ? total : total - part, plus ? 'Zähle beide Teile zusammen.' : 'Ziehe den zweiten Teil ab.');
+    return grade === 1 && level < 3 && total <= 10 ? { ...q, visual: {kind:'dots', total, part, operation:plus?'plus':'minus'} } : q;
   }
   if (game === 'parts') {
     const total = int(2, max), part = int(0, total);
-    return numeric('Welche Zahl fehlt?', part + ' + ? = ' + total, total - part, 'Beide Teile ergeben die ganze Zahl.');
+    return { ...numeric('Welche Zahl fehlt?', part + ' + ? = ' + total, total - part, 'Beide Teile ergeben die ganze Zahl.'), visual: {kind:'house',total,part} };
   }
   if (game === 'multiply') {
     const a = int(2, Math.min(level === 1 ? 5 : 10, max)), b = int(1, Math.min(level === 3 && grade >= 3 ? 20 : 10, Math.floor(max / a))), div = level > 1 && random() < .5;
@@ -117,7 +124,9 @@ export function makeArenaQuestion(game: ArenaGame, level: ArenaLevel, settings: 
     return question('Welches Wort ist ein ' + ['Nomen', 'Verb', 'Adjektiv'][kind] + '?', '', pick<string>(sets[kind]), sets.flatMap((words, i) => i === kind ? [] : [...words]), 'Denke an die Bedeutung des Wortes.', random);
   }
   const bank = game === 'spelling' ? spelling : sentences;
-  const [prompt, display, answer, wrong1, wrong2] = pick(bank[grade as 2 | 3 | 4][level - 1]);
+  const items = bank[grade as 2 | 3 | 4][level - 1];
+  const extra: TextTask[] = game === 'spelling' ? extraSpelling[grade as 2 | 3 | 4][level - 1].map(([a,b,c])=>['Welches Wort ist richtig geschrieben?', '', a,b,c]) : [];
+  const [prompt, display, answer, wrong1, wrong2] = pick([...items,...extra]);
   return question(prompt, display, answer, [wrong1, wrong2], 'Lies noch einmal genau.', random);
 }
 

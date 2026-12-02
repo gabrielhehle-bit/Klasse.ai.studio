@@ -5,7 +5,6 @@ import { getCockpitWidgetCanonicalEntry } from "./cockpitWidgetCanonical";
  * cockpitRegularCatalog.ts defines which tools can be added to the board today.
  */
 export const COCKPIT_WIDGET_LIBRARY_ITEMS = [
-  { type: "lernarena", label: "🎮 Lernarena", desc: "Interaktive Lernspiele für alle vier Schulstufen", category: "play" },
                                       {
                                         type: "timeline",
                                         label: "🛤 Tagesablauf",
@@ -588,6 +587,8 @@ export const COCKPIT_WIDGET_LIBRARY_ITEMS = [
                                       { type: "multitrainer", label: "🧠 Multi-Trainer", desc: "Einmaleins und Umkehraufgaben trainieren", category: "mathe" },
                                       { type: "abcorder", label: "🔤 ABC-Sortierer", desc: "Wörter alphabetisch ordnen", category: "deutsch" },
                                       { type: "anschauung", label: "🔢 Zahlenraum-Studio", desc: "Zahlenräume anschaulich darstellen", category: "mathe" },
+  { type: "lernarena", label: "🎮 Lernarena", desc: "Interaktive Lernspiele für alle vier Schulstufen", category: "play" },
+
                                     ] as const;
 
 export type CockpitWidgetLibraryItem = (typeof COCKPIT_WIDGET_LIBRARY_ITEMS)[number];
