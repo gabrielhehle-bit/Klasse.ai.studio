@@ -1,6 +1,7 @@
 
 import { AppState, AssessmentMode, GradeData } from '../types';
 import { FAECHER_ALLE, DEFAULT_GEWICHTUNG } from '../constants';
+import { lzkAreaKey, readLzkAreaWeights } from './lzkAreas';
 
 export function getAssessmentMode(app: AppState, fach: string): AssessmentMode {
   const mode = app.notenMeta?.[fach]?.assessmentMode;
@@ -386,7 +387,9 @@ export function getFachCfg(app: AppState, fach: string) {
   const cfg = {
     ...base,
     sa: base.saCount > 0 && g.sa > 0,
-    lzk: base.lzk && g.lzk > 0,
+    supportsLzk: Boolean(base.lzk),
+    lzk: base.lzk && (g.lzk > 0 || readLzkAreaWeights(gw.lzkAreas).length > 0 ||
+      Object.values(app.notenMeta?.[fach]?.colAreas?.lzk || {}).some(lzkAreaKey)),
     wp: base.wp && g.wp > 0,
     // The generic "Sonstige Leistung" area may be visible even at 0% weighting.
     // It only influences berechne() once a positive obj weighting is configured.
@@ -436,11 +439,67 @@ export function miZuNote(striche: number, settings: any, allMitarbeit?: any, fac
   return 5;
 }
 
+function getCategoryPercent(app: AppState, fach: string, arr: GradeData['lzk'], typ: 'sa' | 'lzk' | 'wp' | 'obj') {
+  const validItems = (arr || [])
+    .map((val, idx) => {
+      const maxP = getMaxPoints(app, fach, typ, idx);
+      return getNormalizedAssessmentPercent(val, getAssessmentItemMode(app, fach, typ, idx), maxP);
+    })
+    .filter((v): v is number => v !== null && !isNaN(v));
+
+  return validItems.length ? validItems.reduce((a, b) => a + b, 0) / validItems.length : null;
+}
+
+function getCategoryGrade(app: AppState, fach: string, arr: GradeData['lzk'], typ: 'sa' | 'lzk' | 'wp' | 'obj') {
+  const hasMixedItems = (arr || []).some((_value, idx) =>
+    getAssessmentItemMode(app, fach, typ, idx) !== 'grades'
+  );
+  if (hasMixedItems) {
+    const values = (arr || []).map((value, idx) =>
+      getMixedAssessmentGrade(
+        value, getAssessmentItemMode(app, fach, typ, idx), getMaxPoints(app, fach, typ, idx)
+      )
+    ).filter((value): value is number => value !== null);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  }
+  const vals = (arr || []).map(x => {
+    if (typeof x === 'number') return x;
+    if (typeof x === 'string') {
+      const n = parseFloat(x.replace(',', '.'));
+      if (!isNaN(n) && n >= 1 && n <= 5) return n;
+      const match = x.match(/(?:^|\D)([1-5])(?:\D|$)/);
+      if (match) return parseInt(match[1], 10);
+    }
+    return null;
+  }).filter((x): x is number =>
+    typeof x === 'number' && !isNaN(x) && x >= 1 && x <= 5
+  );
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+
+export function getLzkWeightResults(app: AppState, fach: string, data?: GradeData, cfg = getFachCfg(app, fach)) {
+  if (!cfg.lzk || cfg.miOnly) return [];
+  const groups = readLzkAreaWeights(getGewichtung(app, fach).lzkAreas).filter(row => row.weight > 0);
+  const values = (data?.lzk || []).map((value, index) => data?.lzkParticipation?.[index] === false ? null : value);
+  const areas = app.notenMeta?.[fach]?.colAreas?.lzk;
+  const keys = new Set(groups.map(row => lzkAreaKey(row.area)));
+  const average = getAssessmentMode(app, fach) === 'grades' ? getCategoryGrade : getCategoryPercent;
+
+  return [{ area: '', weight: cfg.g.lzk * 100 }, ...groups].map(({ area, weight }) => {
+    const key = lzkAreaKey(area);
+    // Keep original column indices for per-item scales and maximum points.
+    const selected = keys.size === 0 ? values : values.map((value, index) => {
+      const columnKey = lzkAreaKey(areas?.[index]);
+      return (key ? columnKey === key : !keys.has(columnKey)) ? value : null;
+    });
+    return { area, gw: weight, avg: weight > 0 ? average(app, fach, selected, 'lzk') : null };
+  });
+}
+
 export function berechne(app: AppState, sid: string, fach: string, sem: string): number | null {
   const isFachConfigured = !app.faecher || app.faecher.includes(fach) || fach === 'Unterricht';
   const hasNotenmappe = app.fachConfig?.[fach]?.unterrichtet !== false;
-  const rawNd = app.noten?.[sid]?.[fach]?.[sem] || { sa: [], lzk: [], wp: [], aufgaben: [], hue: 0, hueAnm: [] };
-  const nd = { ...rawNd, lzk: (rawNd.lzk || []).map((value, index) => rawNd.lzkParticipation?.[index] === false ? null : value) };
+  const nd = app.noten?.[sid]?.[fach]?.[sem] || { sa: [], lzk: [], wp: [], aufgaben: [], hue: 0, hueAnm: [] };
 
   if (!isFachConfigured || !hasNotenmappe) {
     if (nd.endnote) {
@@ -476,23 +535,13 @@ export function berechne(app: AppState, sid: string, fach: string, sem: string):
     }
   }
 
+  const lzkResults = getLzkWeightResults(app, fach, nd, cfg);
+
   // --- PERCENT OR POINTS ASSESSMENT MODE ---
   if (assessmentMode === 'percent' || assessmentMode === 'points') {
-    const calcCategoryPercent = (arr: (number | string | null)[], typ: 'sa' | 'lzk' | 'wp' | 'obj') => {
-      const validItems = (arr || [])
-        .map((val, idx) => {
-          const maxP = getMaxPoints(app, fach, typ, idx);
-          return getNormalizedAssessmentPercent(val, getAssessmentItemMode(app, fach, typ, idx), maxP);
-        })
-        .filter((v): v is number => v !== null && !isNaN(v));
-
-      return validItems.length ? validItems.reduce((a, b) => a + b, 0) / validItems.length : null;
-    };
-
-    const saPercent = cfg.sa ? calcCategoryPercent(nd.sa, 'sa') : null;
-    const lzkPercent = cfg.lzk ? calcCategoryPercent(nd.lzk, 'lzk') : null;
-    const wpPercent = cfg.wp ? calcCategoryPercent(nd.wp, 'wp') : null;
-    const objPercent = cfg.obj ? calcCategoryPercent(nd.aufgaben, 'obj') : null;
+    const saPercent = cfg.sa ? getCategoryPercent(app, fach, nd.sa, 'sa') : null;
+    const wpPercent = cfg.wp ? getCategoryPercent(app, fach, nd.wp, 'wp') : null;
+    const objPercent = cfg.obj ? getCategoryPercent(app, fach, nd.aufgaben, 'obj') : null;
 
     let miPercent: number | null = null;
     if (cfg.g.mi > 0) {
@@ -531,7 +580,7 @@ export function berechne(app: AppState, sid: string, fach: string, sem: string):
 
     const bereiche = [
       { avg: saPercent, gw: cfg.g.sa * 100 },
-      { avg: lzkPercent, gw: cfg.g.lzk * 100 },
+      ...lzkResults,
       { avg: wpPercent, gw: cfg.g.wp * 100 },
       { avg: objPercent, gw: cfg.g.obj * 100 },
       { avg: miPercent, gw: cfg.g.mi * 100 },
@@ -559,42 +608,14 @@ export function berechne(app: AppState, sid: string, fach: string, sem: string):
     return miNote !== null ? Math.round(miNote * 100) / 100 : null;
   }
 
-  function avg(arr: (number | string | null)[], typ: 'sa' | 'lzk' | 'wp' | 'obj') {
-    const hasMixedItems = (arr || []).some((_value, idx) =>
-      getAssessmentItemMode(app, fach, typ, idx) !== 'grades'
-    );
-    if (hasMixedItems) {
-      const values = (arr || []).map((value, idx) =>
-        getMixedAssessmentGrade(
-          value, getAssessmentItemMode(app, fach, typ, idx), getMaxPoints(app, fach, typ, idx)
-        )
-      ).filter((value): value is number => value !== null);
-      return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-    }
-    const vals = (arr || []).map(x => {
-      if (typeof x === 'number') return x;
-      if (typeof x === 'string') {
-        const n = parseFloat(x.replace(',', '.'));
-        if (!isNaN(n) && n >= 1 && n <= 5) return n;
-        const match = x.match(/(?:^|\D)([1-5])(?:\D|$)/);
-        if (match) return parseInt(match[1], 10);
-      }
-      return null;
-    }).filter((x): x is number => 
-      typeof x === 'number' && !isNaN(x) && x >= 1 && x <= 5
-    );
-    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-  }
-
-  const saAvg = (cfg.sa) ? avg(nd.sa, 'sa') : null;
-  const lzkAvg = (cfg.lzk) ? avg(nd.lzk, 'lzk') : null;
-  const wpAvg = (cfg.wp) ? avg(nd.wp, 'wp') : null;
-  const objAvg = (cfg.obj) ? avg(nd.aufgaben, 'obj') : null;
+  const saAvg = (cfg.sa) ? getCategoryGrade(app, fach, nd.sa, 'sa') : null;
+  const wpAvg = (cfg.wp) ? getCategoryGrade(app, fach, nd.wp, 'wp') : null;
+  const objAvg = (cfg.obj) ? getCategoryGrade(app, fach, nd.aufgaben, 'obj') : null;
   const miAvg = (cfg.g.mi > 0) ? miNote : null;
 
   const bereiche = [
     { avg: saAvg, gw: cfg.g.sa * 100 },
-    { avg: lzkAvg, gw: cfg.g.lzk * 100 },
+    ...lzkResults,
     { avg: wpAvg, gw: cfg.g.wp * 100 },
     { avg: objAvg, gw: cfg.g.obj * 100 },
     { avg: miAvg, gw: cfg.g.mi * 100 },

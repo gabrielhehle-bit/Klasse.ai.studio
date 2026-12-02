@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { LERNZIELE_BY_STUFE } from '../LernzielTracker';
 import { formatLocalDateKey } from '../../lib/utils';
 import { getLearningAreaGroups } from '../../lib/learningAreaAssessmentOptions';
+import { cleanLzkArea, lzkAreaKey } from '../../lib/lzkAreas';
 import { 
   X, 
   Calendar, 
@@ -26,6 +27,7 @@ interface AssessmentItemModalProps {
   typ: 'sa' | 'lzk' | 'wp' | 'obj';
   idx: number;
   initialArea?: string;
+  configuredAreas?: string[];
   initialLabel: string;
   initialDate: string;
   initialMaxPoints: number;
@@ -44,6 +46,7 @@ export const AssessmentItemModal: React.FC<AssessmentItemModalProps> = ({
   typ,
   idx,
   initialArea = '',
+  configuredAreas = [],
   initialLabel,
   initialDate,
   initialMaxPoints,
@@ -55,8 +58,9 @@ export const AssessmentItemModal: React.FC<AssessmentItemModalProps> = ({
 }) => {
   const [area, setArea] = useState(initialArea);
   const areaGroups = getLearningAreaGroups(subject);
-  const presets = areaGroups.map(group => group.area);
-  const cleanArea = area.trim();
+  const presets = [...new Map([...areaGroups.map(group => group.area), ...configuredAreas]
+    .map(name => [lzkAreaKey(name), name])).values()];
+  const cleanArea = cleanLzkArea(area);
   const selectedArea = areaGroups.find(group => group.area.toLocaleLowerCase('de-AT') === cleanArea.toLocaleLowerCase('de-AT'));
   const areas = [...new Set([...presets, ...Object.values(LERNZIELE_BY_STUFE).flatMap(level =>
     (level[subject] || []).map(goal => goal.text.split(':')[0].trim())
@@ -127,7 +131,7 @@ export const AssessmentItemModal: React.FC<AssessmentItemModalProps> = ({
     if (learningAreaQuickEntry && !cleanArea) return;
     const finalLabel = label.trim() || (learningAreaQuickEntry ? cleanArea : currentTypeInfo.defaultName);
     const finalMaxP = entryMode === 'points' ? Math.max(1, maxPoints || 20) : undefined;
-    const saved = onSave(finalLabel, date, finalMaxP, selectedArea?.area ?? cleanArea, entryMode);
+    const saved = onSave(finalLabel, date, finalMaxP, presets.find(name => lzkAreaKey(name) === lzkAreaKey(cleanArea)) ?? cleanArea, entryMode);
     // Keep the editor open when changing a points scale would invalidate existing results.
     if (saved !== false) onClose();
   };
@@ -144,8 +148,8 @@ export const AssessmentItemModal: React.FC<AssessmentItemModalProps> = ({
       <datalist id="assessment-area-options">{areas.map(name => <option key={name} value={name} />)}</datalist>
       {presets.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lernbereiche">
         {presets.map(name => <button key={name} type="button" onClick={() => setArea(name)}
-          aria-pressed={selectedArea?.area === name}
-          className={`min-h-11 rounded-lg border px-3 text-xs font-semibold ${selectedArea?.area === name ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+          aria-pressed={lzkAreaKey(cleanArea) === lzkAreaKey(name)}
+          className={`min-h-11 rounded-lg border px-3 text-xs font-semibold ${lzkAreaKey(cleanArea) === lzkAreaKey(name) ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
           {name}
         </button>)}
       </div>}

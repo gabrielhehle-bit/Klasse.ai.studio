@@ -1,12 +1,15 @@
+import { readLzkAreaWeights, type LzkAreaWeight } from './lzkAreas';
+
 /** Safe one-click completion for a teacher's *draft* weighting.
  * Never touches stored marks or changes any other category.
  */
 export const WEIGHT_KEYS = ['sa', 'lzk', 'wp', 'obj', 'mi', 'hue'] as const;
 export type WeightKey = typeof WEIGHT_KEYS[number];
-export type WeightDraft = Partial<Record<WeightKey, number>>;
+export type WeightDraft = Partial<Record<WeightKey, number>> & { lzkAreas?: LzkAreaWeight[] };
 
 export function getWeightDraftSum(weights: WeightDraft): number {
-  return WEIGHT_KEYS.reduce((sum, key) => sum + (weights[key] ?? 0), 0);
+  return WEIGHT_KEYS.reduce((sum, key) => sum + (weights[key] ?? 0), 0) +
+    readLzkAreaWeights(weights.lzkAreas).reduce((sum, row) => sum + row.weight, 0);
 }
 
 /** Returns null rather than altering invalid or already complete drafts. */

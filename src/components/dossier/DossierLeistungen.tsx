@@ -10,6 +10,7 @@ import {
 import { berechne, getNotenLabel, getFachCfg, getShowPointsPercent, getMaxPoints, getAssessmentMode, getAssessmentItemMode } from '../../lib/GradeUtils';
 import { FAECHER_ALLE } from '../../constants';
 import LzkAreaResults from './LzkAreaResults';
+import { getLzkAreas } from '../../lib/lzkAreas';
 import AssessmentDomainDonuts from './AssessmentDomainDonuts';
 import DossierAssessmentChart from './DossierAssessmentChart';
 import { getDossierAssessmentChart } from '../../lib/dossierAssessmentChart';
@@ -267,7 +268,12 @@ export default function DossierLeistungen({
 
       // Weights text
       const g = getFachCfg(app, fach).g;
-      const weightsSummary = (['sa', 'lzk', 'wp', 'obj', 'mi', 'hue'] as const).filter(key => g[key] > 0).map(key => `${getNotenLabel(app, fach, key)}: ${Math.round(g[key] * 100)} %`).join(' · ') || 'Keine Gewichtung hinterlegt';
+      const areaWeights = getLzkAreas(app, fach).filter(row => row.weight > 0);
+      const weightsSummary = [
+        ...(['sa', 'lzk', 'wp', 'obj', 'mi', 'hue'] as const).filter(key => g[key] > 0).map(key =>
+          `${key === 'lzk' && areaWeights.length ? 'Übrige LZK' : getNotenLabel(app, fach, key)}: ${Math.round(g[key] * 100)} %`),
+        ...areaWeights.map(row => `${row.area}: ${row.weight} %`),
+      ].join(' · ') || 'Keine Gewichtung hinterlegt';
 
       return {
         fach,
@@ -508,8 +514,11 @@ export default function DossierLeistungen({
           </details>
         </section>
 
-        <AssessmentDomainDonuts studentId={student.id} subject={s.fach} semester={semester} />
         <LzkAreaResults studentId={student.id} subject={s.fach} semester={semester} />
+        <details className="rounded-2xl border border-slate-200 bg-white">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-800">Alle Leistungsnachweise nach Teilbereich</summary>
+          <AssessmentDomainDonuts studentId={student.id} subject={s.fach} semester={semester} />
+        </details>
         {s.items.some(item => item.mode !== s.mode)
           ? <p data-dossier-mixed-assessment-scales className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
               Gemischte Noten-, Punkte- und Prozentbewertungen: Ein einfacher Verlauf
