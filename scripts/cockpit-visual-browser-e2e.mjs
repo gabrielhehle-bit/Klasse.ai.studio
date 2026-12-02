@@ -1748,7 +1748,7 @@ async function main() {
       ['Deutsch', 'vocabulary,wortsatzwerkstatt'],
       ['Sachunterricht', 'compass,watercycle'],
       ['Musik', 'sounds'],
-      ['Spiele', 'dice'],
+      ['Spiele', 'lernarena,dice'],
     ]) {
       await evaluate(client, `Array.from(${picker}.querySelectorAll('[aria-label="Widget-Kategorien"] button'))
         .find(button => button.lastElementChild.textContent === ${q(category)}).click()`);
