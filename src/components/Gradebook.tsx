@@ -2,6 +2,8 @@ import { visibleAssessmentIndices, hasMissingVisibleAssessment } from '../lib/gr
 import { summarizeAssessmentColumnCoverage } from '../lib/gradebookColumnCoverage';
 import { countsInClassAverage } from '../lib/classAveragePolicy';
 import { getPositiveBehaviorRate } from '../lib/gradebookBehaviorRate';
+import { getLzkAreas, lzkAreaKey } from '../lib/lzkAreas';
+import { getLearningAreaGroups } from '../lib/learningAreaAssessmentOptions';
 import { getSubjectColumnRemovalBlockReason, removeSubjectColumn, updateSubjectColumn } from '../lib/classroomEdits';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -233,6 +235,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     idx: number;
     isNew?: boolean;
     learningAreaQuickEntry?: boolean;
+    area?: string;
   } | null>(null);
   const [editingColLabel, setEditingColLabel] = useState<{typ: 'sa'|'lzk'|'wp'|'obj', idx: number} | null>(null);
   const [tempColLabel, setTempColLabel] = useState('');
@@ -249,6 +252,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
   const gradebookScrollRef = useRef<HTMLDivElement | null>(null);
   const [gradebookScrollEdges, setGradebookScrollEdges] = useState({ left: false, right: false });
   const [assessmentFilter, setAssessmentFilter] = useState<'all' | 'lzk' | 'wp' | 'sa' | 'obj'>('all');
+  const [lzkAreaFilter, setLzkAreaFilter] = useState('');
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const moreMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const moreMenuCloseRef = useRef<HTMLButtonElement | null>(null);
@@ -728,12 +732,17 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     miZuNote(points, mitarbeitSettings, app.mitarbeit, activeFach, sem, app.schueler);
 
   const colCounts = { lzk: 4, wp: 4, obj: 4, ...app.notenMeta?.[activeFach]?.colCounts };
-  useEffect(() => { setAssessmentFilter('all'); setIsolatedCol(null); setFilterMissing(false); }, [activeFach, app.activeClassId]);
+  const lzkAreas = getLzkAreas(app, activeFach);
+  const selectedLzkArea = lzkAreas.find(row => lzkAreaKey(row.area) === lzkAreaFilter);
+  useEffect(() => {
+    setAssessmentFilter('all'); setLzkAreaFilter(''); setIsolatedCol(null); setFilterMissing(false);
+    setEditingAssessmentModal(null);
+  }, [activeFach, app.activeClassId]);
 
   const visibleColumns = Object.fromEntries((['sa', 'lzk', 'wp', 'obj'] as const).map(typ => {
     const meta = app.notenMeta?.[activeFach];
     const dataKey = typ === 'obj' ? 'aufgaben' : typ;
-    return [typ, visibleAssessmentIndices({
+    const indices = visibleAssessmentIndices({
       visible: (assessmentFilter === 'all' || assessmentFilter === typ) && (!isolatedCol || isolatedCol.typ === typ),
       focusedIndex: isolatedCol?.typ === typ ? isolatedCol.idx : undefined,
       count: typ === 'sa' ? getFachCfg(app, activeFach).saCount : colCounts[typ],
@@ -744,7 +753,10 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
         values: app.noten?.[child.id]?.[activeFach]?.[period]?.[dataKey],
         participation: typ === 'lzk' ? app.noten?.[child.id]?.[activeFach]?.[period]?.lzkParticipation : undefined,
       }))),
-    })];
+    });
+    return [typ, typ === 'lzk' && selectedLzkArea && !isolatedCol
+      ? indices.filter(index => lzkAreaKey(meta?.colAreas?.lzk?.[index]) === lzkAreaFilter)
+      : indices];
   })) as Record<'sa' | 'lzk' | 'wp' | 'obj', number[]>;
   const [pendingDelete, setPendingDelete] = useState<{typ: 'lzk' | 'wp' | 'obj', label: string} | null>(null);
 
@@ -809,7 +821,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     });
 
     return count;
-  }, [app, activeFach, sem, colCounts, mitarbeitSettings.mode, simpleDashboardMode, assessmentFilter, isolatedCol]);
+  }, [app, activeFach, sem, colCounts, mitarbeitSettings.mode, simpleDashboardMode, assessmentFilter, lzkAreaFilter, isolatedCol]);
 
   const hasAnyAssessment = useMemo(() => {
     return (app.schueler || []).some((student) => {
@@ -864,7 +876,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     }));
   };
 
-  const addColumn = (e: React.MouseEvent, typ: 'sa' | 'lzk' | 'wp' | 'obj', learningAreaQuickEntry = false) => {
+  const addColumn = (e: React.MouseEvent, typ: 'sa' | 'lzk' | 'wp' | 'obj', learningAreaQuickEntry = false, area?: string) => {
     e.stopPropagation();
     setActiveView('noten'); setShowWeights(false); setShowGradeCalculator(false);
     const dataKey: 'sa' | 'lzk' | 'wp' | 'aufgaben' = typ === 'obj' ? 'aufgaben' : typ;
@@ -873,18 +885,18 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
       count: typ === 'sa' ? getFachCfg(app, activeFach).saCount : colCounts[typ],
       expanded: true, labels: meta?.colLabels?.[typ], dates: meta?.colDates?.[typ],
       areas: meta?.colAreas?.[typ], maxPoints: meta?.maxPoints?.[typ],
-      records: app.schueler.flatMap(student => (['1', '2'] as const).map(period => ({
-        values: app.noten?.[student.id]?.[activeFach]?.[period]?.[dataKey],
-        participation: typ === 'lzk' ? app.noten?.[student.id]?.[activeFach]?.[period]?.lzkParticipation : undefined,
+      records: Object.values(app.noten || {}).flatMap(student => (['1', '2'] as const).map(period => ({
+        values: student?.[activeFach]?.[period]?.[dataKey],
+        participation: typ === 'lzk' ? student?.[activeFach]?.[period]?.lzkParticipation : undefined,
       }))),
     }).length;
 
     // Reuse the first genuinely empty visible slot before creating another column.
     let reusableIndex = -1;
     for (let idx = 0; idx < currentCount; idx++) {
-      const hasStudentValue = (app.schueler || []).some((student) => {
+      const hasStudentValue = Object.values(app.noten || {}).some(student => {
         return (['1', '2'] as const).some(period => {
-          const record = app.noten?.[student.id]?.[activeFach]?.[period];
+          const record = student?.[activeFach]?.[period];
           const value = record?.[dataKey]?.[idx];
           return (typ === 'lzk' && record?.lzkParticipation?.[idx] === false) ||
             (value !== undefined && value !== null && value !== '');
@@ -904,7 +916,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     }
 
     const idx = reusableIndex >= 0 ? reusableIndex : currentCount;
-    setEditingAssessmentModal({ typ, idx, isNew: true, learningAreaQuickEntry });
+    setEditingAssessmentModal({ typ, idx, isNew: true, learningAreaQuickEntry, area });
   };
 
   const removeColumn = (e: React.MouseEvent, typ: 'lzk' | 'wp' | 'obj') => {
@@ -1056,7 +1068,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
       }
       return 0;
     });
-  }, [app.schueler, app.noten, activeFach, sem, sortBy, sortOrder, filterMissing, cfg, colCounts, assessmentMode, activeView, mitarbeitSettings.mode, simpleDashboardMode, assessmentFilter, isolatedCol]);
+  }, [app.schueler, app.noten, activeFach, sem, sortBy, sortOrder, filterMissing, cfg, colCounts, assessmentMode, activeView, mitarbeitSettings.mode, simpleDashboardMode, assessmentFilter, lzkAreaFilter, isolatedCol]);
 
   const columnAverages = useMemo(() => {
     const results: Record<string, { avg: number | null }> = {};
@@ -1585,7 +1597,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     if (header) observer?.observe(header);
     if (footer) observer?.observe(footer);
     return () => observer?.disconnect();
-  }, [activeView, activeFach, assessmentFilter, isolatedCol, showClassAverage, simpleDashboardMode, zoomLevel, students.length]);
+  }, [activeView, activeFach, assessmentFilter, lzkAreaFilter, isolatedCol, showClassAverage, simpleDashboardMode, zoomLevel, students.length]);
 
   const renderColHeader = (typ: 'sa'|'lzk'|'wp'|'obj', i: number, baseColorClass: string, isFirst: boolean, defaultName: string) => {
     if (isolatedCol && (isolatedCol.typ !== typ || isolatedCol.idx !== i)) {
@@ -1840,7 +1852,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
         }
       `}} />
 
-      {/* One subject selector and a compact overview; assessment data and calculation remain unchanged. */}
+      {/* Primary gradebook actions sit beside the subject selector. */}
       <header data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm print:hidden" aria-label="Notenmappe – Fach und Werkzeuge">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {activeView === 'verhalten' ? <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">Verhalten · Klassenübersicht</p></div> : <div className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -1875,6 +1887,12 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                   {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
                   <span>{isFullscreen ? 'Vollbild beenden' : 'Vollbild'}</span>
                 </button>
+                {activeView !== 'verhalten' && activeFach && !showOverview && !showFeedback && <button type="button"
+                  onClick={() => { setShowWeights(!showWeights); setShowMoreMenu(false); }}
+                  aria-pressed={showWeights} data-gradebook-weight-trigger
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100">
+                  <Settings size={16} aria-hidden="true" /> Gewichtung
+                </button>}
                 <button
                   id="gradebook-add-assessment-trigger"
                   type="button"
@@ -2025,7 +2043,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
         )}
       </header>
 
-      {app.schueler.length === 0 ? (
+      {app.schueler.length === 0 && !showWeights ? (
         <div className="py-12">
           <EmptyState
             icon="👥"
@@ -3662,9 +3680,9 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                       ...(cfg.obj ? [{ id: 'obj', label: cfg.objLabel || 'Sonstige' }] : [])] as
                       { id: typeof assessmentFilter; label: string }[]).map(filter => (
                       <button key={filter.id} type="button"
-                        aria-pressed={!isolatedCol && assessmentFilter === filter.id}
-                        onClick={() => { setAssessmentFilter(filter.id); setIsolatedCol(null); setFilterMissing(false); }}
-                        className={`min-h-9 shrink-0 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${!isolatedCol && assessmentFilter === filter.id
+                        aria-pressed={!isolatedCol && !selectedLzkArea && assessmentFilter === filter.id}
+                        onClick={() => { setAssessmentFilter(filter.id); setLzkAreaFilter(''); setIsolatedCol(null); setFilterMissing(false); }}
+                        className={`min-h-9 shrink-0 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${!isolatedCol && !selectedLzkArea && assessmentFilter === filter.id
                           ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
                           : 'text-slate-600 hover:bg-slate-100'}`}>
                         {filter.label}
@@ -3678,12 +3696,14 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                         aria-label="Gewichtung und Bewertungsart ansehen">
                         <span className="shrink-0 font-bold">Gewichtung</span>
                         <span className="max-w-[12rem] truncate text-slate-600 sm:max-w-[19rem]"
-                          title={([{ active: cfg.sa, label: 'SA', weight: cfg.g.sa }, { active: cfg.lzk, label: 'LZK', weight: cfg.g.lzk },
+                          title={([{ active: cfg.sa, label: 'SA', weight: cfg.g.sa }, { active: cfg.lzk, label: lzkAreas.some(row => row.weight > 0) ? 'Übrige LZK' : 'LZK', weight: cfg.g.lzk },
+                            ...lzkAreas.map(row => ({ active: true, label: row.area, weight: row.weight / 100 })),
                             { active: cfg.wp, label: 'WOPL', weight: cfg.g.wp }, { active: cfg.obj, label: 'Sonstige', weight: cfg.g.obj },
                             { active: cfg.mi, label: 'MI', weight: cfg.g.mi }, { active: cfg.hue, label: 'HÜ', weight: cfg.g.hue }] as const)
                             .filter(item => item.active && item.weight > 0)
                             .map(item => `${item.label} ${Math.round(item.weight * 100)} %`).join(' · ')}>
-                          {([{ active: cfg.sa, label: 'SA', weight: cfg.g.sa }, { active: cfg.lzk, label: 'LZK', weight: cfg.g.lzk },
+                          {([{ active: cfg.sa, label: 'SA', weight: cfg.g.sa }, { active: cfg.lzk, label: lzkAreas.some(row => row.weight > 0) ? 'Übrige LZK' : 'LZK', weight: cfg.g.lzk },
+                            ...lzkAreas.map(row => ({ active: true, label: row.area, weight: row.weight / 100 })),
                             { active: cfg.wp, label: 'WOPL', weight: cfg.g.wp }, { active: cfg.obj, label: 'Sonstige', weight: cfg.g.obj },
                             { active: cfg.mi, label: 'MI', weight: cfg.g.mi }, { active: cfg.hue, label: 'HÜ', weight: cfg.g.hue }] as const)
                             .filter(item => item.active && item.weight > 0)
@@ -3728,6 +3748,30 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                     </div>
                   )}
                 </div>
+                {cfg.supportsLzk && !isolatedCol && (lzkAreas.length > 0 || getLearningAreaGroups(activeFach).length > 0) && (
+                  <div data-gradebook-lzk-areas className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-emerald-50/60 p-2.5">
+                    <div className="min-w-0">
+                      <label htmlFor="gradebook-lzk-area" className="mb-1 block text-sm font-bold text-slate-800">LZK nach Teilbereich</label>
+                      {lzkAreas.length ? <select id="gradebook-lzk-area" value={selectedLzkArea ? lzkAreaFilter : ''}
+                        onChange={event => {
+                          const key = event.target.value;
+                          setLzkAreaFilter(key); setAssessmentFilter(key ? 'lzk' : 'all');
+                          setIsolatedCol(null); setFilterMissing(false);
+                        }}
+                        className="min-h-11 w-full max-w-[19rem] rounded-lg border border-emerald-200 bg-white px-3 text-sm font-semibold text-slate-800">
+                        <option value="">Teilbereich auswählen</option>
+                        {lzkAreas.map(row => <option key={lzkAreaKey(row.area)} value={lzkAreaKey(row.area)}>
+                          {row.area}{row.weight > 0 ? ` · ${row.weight} % Gewicht` : ''}
+                        </option>)}
+                      </select> : <p id="gradebook-lzk-area" className="text-sm text-slate-700">Lege in der Gewichtung Bereiche wie Lesen oder Rechnen an.</p>}
+                    </div>
+                    {selectedLzkArea && <button type="button" onClick={event => addColumn(event, 'lzk', false, selectedLzkArea.area)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800">
+                      <Plus size={16} aria-hidden="true" /> LZK für {selectedLzkArea.area} anlegen
+                    </button>}
+                    {selectedLzkArea && visibleColumns.lzk.length === 0 && <p className="w-full text-sm text-slate-600">In diesem Teilbereich gibt es noch keine Lernzielkontrolle.</p>}
+                  </div>
+                )}
                 <p id="gradebook-keyboard-hint" className="sr-only">
                   Tabelle scrollen · Namen und Überschriften bleiben sichtbar. Wert direkt eintragen.
                   Enter: nächstes Kind. Spaltenname: ganze Klasse eintragen.
@@ -3747,8 +3791,8 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
               });
               return <div data-column-entry-status className="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
                 <p role="status" className="w-full"><strong>Einzeleingabe · {app.notenMeta?.[activeFach]?.colLabels?.[isolatedCol.typ]?.[isolatedCol.idx] || `${isolatedCol.typ.toUpperCase()} ${isolatedCol.idx + 1}`}</strong> · {recorded}/{participating.length} erfasst · {participating.length - recorded} offen · {students.length - participating.length} nehmen nicht teil</p>
-                <button type="button" onClick={() => { setIsolatedCol(null); setAssessmentFilter('all'); setFilterMissing(false); }}
-                  className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-800">Zur Gesamtübersicht</button>
+                <button type="button" onClick={() => { setIsolatedCol(null); setAssessmentFilter(selectedLzkArea ? 'lzk' : 'all'); setFilterMissing(false); }}
+                  className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-800">{selectedLzkArea ? `Zurück zu ${selectedLzkArea.area}` : 'Zur Gesamtübersicht'}</button>
                 <button type="button" onClick={() => focusColumnEntry(false)} disabled={!hasBlank}
                   className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-800 disabled:opacity-50">Zum ersten leeren Feld</button>
                 <span className="text-xs">Enter: nächstes Kind · Umschalt+Enter: zurück · Esc: Eingabe verwerfen</span>
@@ -4793,7 +4837,8 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                 setEditingColLabel(null);
                 if (isNew) {
                   setActiveView('noten'); setShowWeights(false); setFilterMissing(false);
-                  setAssessmentFilter('all');
+                  setLzkAreaFilter(typ === 'lzk' ? lzkAreaKey(area) : '');
+                  setAssessmentFilter(typ === 'lzk' && lzkAreaKey(area) ? 'lzk' : 'all');
                   setSortBy('name'); setSortOrder('asc');
                   setIsolatedCol({ typ, idx });
                 }
@@ -4811,7 +4856,8 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
               }}
               typ={editingAssessmentModal.typ}
               idx={editingAssessmentModal.idx}
-              initialArea={app.notenMeta?.[activeFach]?.colAreas?.[editingAssessmentModal.typ]?.[editingAssessmentModal.idx] || ''}
+              initialArea={editingAssessmentModal.area ?? app.notenMeta?.[activeFach]?.colAreas?.[editingAssessmentModal.typ]?.[editingAssessmentModal.idx] ?? ''}
+              configuredAreas={editingAssessmentModal.typ === 'lzk' ? lzkAreas.map(row => row.area) : undefined}
               initialLabel={app.notenMeta?.[activeFach]?.colLabels?.[editingAssessmentModal.typ]?.[editingAssessmentModal.idx] || ''}
               initialDate={app.notenMeta?.[activeFach]?.colDates?.[editingAssessmentModal.typ]?.[editingAssessmentModal.idx] || ''}
               initialMaxPoints={getMaxPoints(app, activeFach, editingAssessmentModal.typ, editingAssessmentModal.idx)}

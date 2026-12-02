@@ -1,5 +1,5 @@
 import type { AppState } from '../types';
-import { berechne, getAssessmentMode, getFachCfg, getNotenLabel } from './GradeUtils';
+import { berechne, getAssessmentMode, getFachCfg, getLzkWeightResults, getNotenLabel } from './GradeUtils';
 
 export const WEIGHT_CATEGORY_KEYS = ['sa', 'lzk', 'wp', 'hue', 'obj', 'mi'] as const;
 export type GradebookWeightCategory = typeof WEIGHT_CATEGORY_KEYS[number];
@@ -14,7 +14,7 @@ const FALLBACK_LABELS: Record<GradebookWeightCategory, string> = {
 };
 
 export interface GradebookWeightImpactRow {
-  key: GradebookWeightCategory;
+  key: GradebookWeightCategory | `lzk:${string}`;
   label: string;
   configuredWeight: number;
   /** The calculation returns a value for this category, including valid zero points. */
@@ -60,7 +60,9 @@ export function explainGradebookWeightImpact(
       : Math.max(0, Number(cfg.g[key] || 0) * 100),
   })).filter(row => row.configuredWeight > 0);
 
-  const rows = configured.map(row => {
+  const lzk = getLzkWeightResults(app, fach, app.noten?.[studentId]?.[fach]?.[semester]);
+  const hasLzkAreas = lzk.some(row => row.area);
+  const rows: GradebookWeightImpactRow[] = configured.filter(row => row.key !== 'lzk' || !hasLzkAreas).map(row => {
     let categoryValue: number | null = null;
     if (miOnly) {
       categoryValue = row.key === 'mi' ? total : null;
@@ -84,6 +86,17 @@ export function explainGradebookWeightImpact(
       effectiveWeight: 0,
     };
   });
+
+  if (hasLzkAreas) {
+    rows.push(...lzk.filter(row => row.gw > 0).map(row => ({
+      key: row.area ? `lzk:${row.area}` as const : 'lzk' as const,
+      label: row.area || 'Übrige LZK',
+      configuredWeight: row.gw,
+      categoryValue: row.avg,
+      active: row.avg !== null && Number.isFinite(row.avg),
+      effectiveWeight: 0,
+    })));
+  }
 
   const activeWeight = rows.reduce((sum, row) => sum + (row.active ? row.configuredWeight : 0), 0);
   return {

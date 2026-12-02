@@ -2,9 +2,12 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { FAECHER_ALLE, DEFAULT_GEWICHTUNG } from '../constants';
-import { getAssessmentMode, hasSubjectAssessmentEntries, getHomeworkGradebookSettings, getNotenLabel, getShowPointsPercent } from '../lib/GradeUtils';
+import { getAssessmentMode, getFachCfg, hasSubjectAssessmentEntries, getHomeworkGradebookSettings, getNotenLabel, getShowPointsPercent } from '../lib/GradeUtils';
 import { Save, RotateCcw, AlertTriangle, Zap, BookOpen, Check, Info, FileText, CheckCircle2 } from 'lucide-react';
-import { fillRemainingWeight, type WeightKey } from '../lib/gradebookWeightDraft';
+import { fillRemainingWeight, getWeightDraftSum, type WeightKey } from '../lib/gradebookWeightDraft';
+import { getLzkAreas, readLzkAreaWeights, type LzkAreaWeight } from '../lib/lzkAreas';
+import { getLearningAreaGroups } from '../lib/learningAreaAssessmentOptions';
+import LzkAreaWeightEditor from './gradebook/LzkAreaWeightEditor';
 
 export default function WeightSettings({ onBack, initialFach }: { onBack: () => void; initialFach?: string }) {
   const { app, setApp } = useApp();
@@ -32,12 +35,6 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
   };
 
   const updateWeight = (fach: string, field: string, value: number) => {
-    if (value === 0) {
-      const currentVal = (getWeight(fach)[field] || 0);
-      if (currentVal > 0 && !confirm(`Möchtest du "${getNotenLabel(app, fach, field, field)}" wirklich auf 0% setzen? Diese Kategorie wird dann nicht mehr für den Durchschnitt berechnet.`)) {
-        return;
-      }
-    }
     const current = { ...getWeight(fach) };
     current[field] = value;
     setLocalWeights(prev => ({ ...prev, [fach]: current }));
@@ -49,6 +46,13 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
     const updated = fillRemainingWeight(getWeight(fach), target);
     if (!updated) return;
     setLocalWeights(prev => ({ ...prev, [fach]: updated }));
+    setDirtySubjects(prev => prev.includes(fach) ? prev : [...prev, fach]);
+    setSaveIssue(null);
+  };
+
+  const updateAreaWeights = (fach: string, lzkAreas: LzkAreaWeight[]) => {
+    const current = getWeight(fach);
+    setLocalWeights(prev => ({ ...prev, [fach]: { ...current, lzkAreas } }));
     setDirtySubjects(prev => prev.includes(fach) ? prev : [...prev, fach]);
     setSaveIssue(null);
   };
@@ -126,10 +130,7 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
     });
   };
 
-  const calculateSum = (fach: string) => {
-    const w = getWeight(fach);
-    return (w.sa || 0) + (w.lzk || 0) + (w.wp || 0) + (w.obj || 0) + (w.mi || 0) + (w.hue || 0);
-  };
+  const calculateSum = (fach: string) => getWeightDraftSum(getWeight(fach));
 
   const handleSaveAll = () => {
     // Only edited subjects need validation: other subjects may intentionally
@@ -166,7 +167,8 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
       { key: 'mi', show: true }
     ].filter(f => f.show);
 
-    const count = fields.length;
+    const areaWeights = readLzkAreaWeights(getWeight(fach).lzkAreas);
+    const count = fields.length + areaWeights.length;
     if (count === 0) return;
 
     const baseShare = Math.floor(100 / count);
@@ -188,6 +190,12 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
       newWeightsForFach[field.key] = baseShare + extra;
     });
 
+    if (areaWeights.length) {
+      newWeightsForFach.lzkAreas = areaWeights.map((row, index) => ({
+        ...row, weight: baseShare + (fields.length + index < remainder ? 1 : 0),
+      }));
+    }
+
     setLocalWeights(prev => ({ ...prev, [fach]: newWeightsForFach }));
     setDirtySubjects(prev => prev.includes(fach) ? prev : [...prev, fach]);
     setSaveIssue(null);
@@ -197,7 +205,11 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
     if (confirm('Möchtest du wirklich alle Fächer-Gewichtungen auf ihre Standardwerte zurücksetzen?')) {
       const resetObj: any = {};
       activeFaecher.forEach(fach => {
-        resetObj[fach] = { ...(DEFAULT_GEWICHTUNG[fach] || DEFAULT_GEWICHTUNG['Deutsch']) };
+        const areas = readLzkAreaWeights(getWeight(fach).lzkAreas);
+        resetObj[fach] = {
+          ...(DEFAULT_GEWICHTUNG[fach] || DEFAULT_GEWICHTUNG['Deutsch']),
+          ...(areas.length ? { lzkAreas: areas.map(row => ({ ...row, weight: 0 })) } : {}),
+        };
       });
       setLocalWeights(prev => ({ ...prev, ...resetObj }));
       setDirtySubjects(prev => [...new Set([...prev, ...activeFaecher])]);
@@ -242,10 +254,6 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
     }));
   };
   
-  // Real-time metrics
-  const totalFaecherCount = activeFaecher.length;
-  const correctFaecherCount = activeFaecher.filter(f => calculateSum(f) === 100).length;
-  const isEverythingOk = totalFaecherCount === correctFaecherCount;
 
   return (
     <div className="space-y-6">
@@ -263,80 +271,12 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
         </button>
       </div>
 
-      {/* Real-time Summary Dashboard Panel */}
-      <div className="bg-slate-50 border border-slate-200 rounded-3xl p-5 shadow-inner flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <h3 className="text-[0.875rem] leading-snug font-black uppercase text-slate-800 tracking-wider">Kalibrierungs-Status</h3>
-            <span className={`px-2.5 py-0.5 rounded-full text-[0.625rem] font-black uppercase tracking-wider ${isEverythingOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800 animate-pulse'}`}>
-              {correctFaecherCount} / {totalFaecherCount} Fächer Bereit
-            </span>
-          </div>
-          <p className="text-[0.6875rem] text-slate-500 font-medium leading-relaxed">
-            Die Notenberechnung benötigt für jedes unterrichtete Fach eine Gewichtungssumme von genau <strong className="text-slate-700">100%</strong>.
-          </p>
-        </div>
-
-        <div className="flex bg-white p-1 rounded-xl border border-slate-200 shrink-0 w-full md:w-auto justify-end">
-          <button 
-            type="button"
-            onClick={resetAllWeights}
-            className="px-3.5 py-2 hover:bg-slate-50 text-slate-500 hover:text-slate-700 font-black text-[0.625rem] uppercase tracking-wider rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            title="Alle Fächer auf Standard-Gewichtungen zurücksetzen"
-          >
-            <RotateCcw size={12} /> Standardwerte
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white border border-slate-100 p-3 rounded-2xl shadow-2xs gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="text-[0.6875rem] text-slate-400 font-medium">Summe pro Fach muss genau 100% ergeben.</div>
-          <p className="max-w-2xl text-xs leading-relaxed text-slate-600">
-            Prozentgewichtungen werden erst mit „Speichern“ übernommen. Bewertungsart, Wochenplan-Spiegelung sowie
-            Mitarbeit- und Hausübungsregeln werden wie bisher sofort gespeichert. „Abbrechen“ verwirft nur noch
-            nicht gespeicherte Prozentgewichtungen.
-          </p>
-          {dirtySubjects.length > 0 && (
-            <p data-weight-unsaved-drafts className="text-xs font-bold text-amber-800">
-              Noch nicht gespeichert: {dirtySubjects.join(', ')}
-            </p>
-          )}
-          {saveIssue && (
-            <p role="alert" data-weight-save-issue className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
-              {saveIssue}
-            </p>
-          )}
-          <label className="flex items-center gap-2 cursor-pointer group mt-2">
-            <div className={`w-10 h-5 rounded-full relative transition-colors ${app.notenMeta?.syncWpDeutschMath ? 'bg-indigo-500' : 'bg-slate-200'}`}>
-              <div className={`absolute top-0.5 left-0.5 bg-white w-4 h-4 rounded-full transition-transform ${app.notenMeta?.syncWpDeutschMath ? 'translate-x-5' : 'translate-x-0'}`} />
-            </div>
-            <span className="text-[0.75rem] font-bold text-slate-700 group-hover:text-slate-900 transition-colors flex items-center gap-1.5">
-              <Zap size={14} className={app.notenMeta?.syncWpDeutschMath ? 'text-indigo-500 fill-indigo-100' : 'text-slate-400'} />
-              Wochenplan-Noteneinträge zwischen Deutsch und Mathematik spiegeln
-            </span>
-            <input
-              type="checkbox"
-              className="hidden"
-              checked={Boolean(app.notenMeta?.syncWpDeutschMath && wpSyncCompatible)}
-              disabled={!wpSyncCompatible}
-              onChange={(e) => {
-                if (!wpSyncCompatible) return;
-                setApp(prev => ({
-                  ...prev,
-                  notenMeta: {
-                    ...(prev.notenMeta || {}),
-                    syncWpDeutschMath: e.target.checked
-                  }
-                }));
-              }}
-            />
-          </label>
-          <p className="text-xs text-slate-600 mt-2">
-            {wpSyncCompatible
-              ? 'Bei Aktivierung werden WOPL-Werte auch im anderen Fach geändert. In Punkte-Modus werden unterschiedliche Höchstpunkte proportional umgerechnet; Abschnittsnamen, Datum, Höchstpunkte und Spalten bleiben pro Fach getrennt.'
-              : 'Spiegelung ist nur möglich, wenn Deutsch und Mathematik dieselbe Bewertungsart verwenden.'}
-          </p>
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div>
+          <p className="text-sm font-bold text-slate-900">Gewichtung bearbeiten · {effectiveSelectedFach}</p>
+          <p className="text-sm text-slate-600">Die Anteile eines Fachs ergeben zusammen 100 %.</p>
+          {dirtySubjects.length > 0 && <p data-weight-unsaved-drafts className="text-sm font-semibold text-amber-800">Noch nicht gespeichert: {dirtySubjects.join(', ')}</p>}
+          {saveIssue && <p role="alert" data-weight-save-issue className="mt-1 text-sm font-semibold text-rose-800">{saveIssue}</p>}
         </div>
         <div className="flex gap-2 shrink-0">
           <button type="button" onClick={onBack} className="px-4 py-2 hover:bg-slate-50 border border-slate-250/70 text-slate-650 font-bold text-[0.75rem] leading-tight uppercase tracking-wider rounded-xl transition-all cursor-pointer">Abbrechen</button>
@@ -350,11 +290,14 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
         {(showAllFaecher ? activeFaecher : activeFaecher.filter(fach => fach === effectiveSelectedFach)).map(fach => {
           const w = getWeight(fach);
           const sum = calculateSum(fach);
-          const isOk = sum === 100;
+          const settings = getFachCfg(app, fach);
+          const areas = readLzkAreaWeights(w.lzkAreas);
+          const suggestions = [...getLearningAreaGroups(fach).map(group => group.area), ...getLzkAreas(app, fach).map(row => row.area)];
           const currentMode = app.notenMeta?.[fach]?.assessmentMode || 'grades';
           const visualSegments = [
             { key: 'sa', label: 'Schularbeiten', value: w.sa || 0, color: 'bg-blue-500' },
-            { key: 'lzk', label: 'Lernzielkontrollen', value: w.lzk || 0, color: 'bg-emerald-500' },
+            { key: 'lzk', label: areas.length ? 'Übrige LZK' : 'Lernzielkontrollen', value: w.lzk || 0, color: 'bg-emerald-500' },
+            ...areas.map(row => ({ key: `lzk:${row.area}`, label: row.area, value: row.weight, color: 'bg-teal-700' })),
             { key: 'wp', label: 'Wochenplan', value: w.wp || 0, color: 'bg-violet-500' },
             { key: 'hue', label: 'Hausübung', value: w.hue || 0, color: 'bg-amber-500' },
             { key: 'obj', label: 'Aufgaben', value: w.obj || 0, color: 'bg-cyan-500' },
@@ -382,6 +325,89 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
                 </div>
               </div>
 
+              {settings.supportsLzk && !settings.miOnly && <LzkAreaWeightEditor subject={fach} areas={areas}
+                suggestions={suggestions} onChange={rows => updateAreaWeights(fach, rows)} />}
+
+              <div className="space-y-4">
+                {[
+                  { key: 'sa', label: getNotenLabel(app, fach, 'sa', 'Schularbeiten'), show: fach === 'Deutsch' || fach === 'Mathematik' || (w.sa || 0) > 0 },
+                  { key: 'lzk', label: getNotenLabel(app, fach, 'lzk', 'Lernzielkontrollen'), show: true },
+                  { key: 'wp', label: getNotenLabel(app, fach, 'wp', 'Wochenplan'), show: true },
+                  { key: 'hue', label: getNotenLabel(app, fach, 'hue', 'Hausübung'), show: true },
+                  { key: 'obj', label: getNotenLabel(app, fach, 'obj', 'Aufgaben/Objekte'), show: true },
+                  { key: 'mi', label: getNotenLabel(app, fach, 'mi', 'Mitarbeit'), show: true }
+                ].filter(f => f.show).map(field => (
+                  <div key={field.key} className="space-y-1">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-[0.6875rem] font-medium text-text-secondary">
+                      {field.key === 'lzk' && areas.length > 0
+                        ? <span className="text-sm font-bold text-slate-800">Übrige LZK</span>
+                        : <input
+                          type="text" aria-label={`Name für ${field.label} in ${fach}`}
+                          className="w-40 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm font-semibold text-slate-800 hover:border-slate-200"
+                          value={field.label}
+                          onChange={e => updateSubjectLabel(fach, field.key, e.target.value)}
+                          placeholder="Name..."
+                        />}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {field.key === 'sa' && (
+                          <div className="flex items-center gap-1 mr-2 px-2 py-1 bg-blue-50 rounded-lg">
+                            <span className="text-[0.5625rem] uppercase font-black text-blue-400">Anzahl:</span>
+                            <input
+                              type="number" min="0" max="10"
+                              className="w-8 bg-transparent border-none p-0 text-center font-bold text-blue-700 text-[0.6875rem] focus:ring-0"
+                              value={app.notenMeta?.[fach]?.saCount ?? 4}
+                              onChange={(e) => updateSACount(fach, parseInt(e.target.value) || 0)}
+                            />
+                          </div>
+                        )}
+                        <input
+                          type="number"
+                          min="0" max="100" step="1"
+                          data-weight-key={field.key}
+                          data-weight-subject={fach}
+                          aria-label={`${field.key === 'lzk' && areas.length ? 'Übrige LZK' : field.label} in ${fach} gewichten`}
+                          className="min-h-10 w-16 rounded-lg border border-slate-200 px-1 text-center text-sm font-bold text-slate-900"
+                          value={w[field.key] || 0}
+                          onFocus={e => e.target.select()}
+                          onChange={e => updateWeight(fach, field.key, Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
+                        />
+                        <span className="font-bold">%</span>
+                        {sum < 100 && (
+                          <button type="button"
+                            onClick={() => addRemainingToCategory(fach, field.key as WeightKey)}
+                            aria-label={`Fehlende ${100 - sum} Prozentpunkte zu ${field.label} in ${fach} hinzufügen`}
+                            title={`Nur ${field.label} aufstocken: +${100 - sum} %, die anderen Gewichte bleiben gleich`}
+                            className="min-h-9 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[0.625rem] font-bold text-emerald-800 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                            +{100 - sum} % Rest
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div data-weight-distribution-preview className="mt-4 space-y-2" aria-label={`Gewichtsverteilung für ${fach}: insgesamt ${sum} Prozent`}>
+                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200" role="img"
+                  aria-label={`Gewichtungsverteilung: ${visualSegments.map(segment => `${segment.label} ${segment.value} Prozent`).join(', ') || 'noch keine Anteile'}; Summe ${sum} Prozent`}>
+                  {visualSegments.map(segment => (
+                    <div key={segment.key} className={`h-full shrink-0 ${segment.color}`}
+                      style={{ width: `${segment.value}%` }} title={`${segment.label}: ${segment.value} %`} aria-hidden="true" />
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {visualSegments.map(segment => (
+                    <span key={segment.key} className="inline-flex items-center gap-1 text-[0.625rem] text-slate-600">
+                      <span className={`h-2 w-2 shrink-0 rounded-sm ${segment.color}`} aria-hidden="true" />
+                      {segment.label} {segment.value} %
+                    </span>
+                  ))}
+                  {sum < 100 && <span className="text-[0.625rem] font-semibold text-amber-800">{100 - sum} % noch offen</span>}
+                  {sum > 100 && <span className="text-[0.625rem] font-semibold text-rose-800">{sum - 100} % zu viel</span>}
+                </div>
+              </div>
+              <details className="mt-4 rounded-xl border border-slate-200 p-3">
+                <summary className="mb-2 cursor-pointer text-sm font-bold text-slate-800">Standard-Bewertungsart für neue Einträge</summary>
               {/* Bewertungsart-Einstellung */}
               <div className="mb-4 p-3 bg-slate-50 border border-slate-200/70 rounded-2xl">
                 <div className="flex items-center justify-between mb-2">
@@ -464,88 +490,7 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
                 </div>
               )}
 
-              <div className="space-y-4">
-                {[
-                  { key: 'sa', label: getNotenLabel(app, fach, 'sa', 'Schularbeiten'), show: fach === 'Deutsch' || fach === 'Mathematik' || (w.sa || 0) > 0 },
-                  { key: 'lzk', label: getNotenLabel(app, fach, 'lzk', 'Lernzielkontrollen'), show: true },
-                  { key: 'wp', label: getNotenLabel(app, fach, 'wp', 'Wochenplan'), show: true },
-                  { key: 'hue', label: getNotenLabel(app, fach, 'hue', 'Hausübung'), show: true },
-                  { key: 'obj', label: getNotenLabel(app, fach, 'obj', 'Aufgaben/Objekte'), show: true },
-                  { key: 'mi', label: getNotenLabel(app, fach, 'mi', 'Mitarbeit'), show: true }
-                ].filter(f => f.show).map(field => (
-                  <div key={field.key} className="space-y-1">
-                    <div className="flex flex-wrap justify-between items-center gap-2 text-[0.6875rem] font-medium text-text-secondary">
-                      <input 
-                        type="text"
-                        className="bg-transparent border-none p-0 font-bold focus:ring-0 text-slate-700 hover:text-emerald-600 cursor-text w-32"
-                        value={field.label}
-                        onChange={(e) => updateSubjectLabel(fach, field.key, e.target.value)}
-                        placeholder="Name..."
-                      />
-                      <div className="flex flex-wrap items-center gap-2">
-                        {field.key === 'sa' && (
-                          <div className="flex items-center gap-1 mr-2 px-2 py-1 bg-blue-50 rounded-lg">
-                            <span className="text-[0.5625rem] uppercase font-black text-blue-400">Anzahl:</span>
-                            <input 
-                              type="number" min="0" max="10"
-                              className="w-8 bg-transparent border-none p-0 text-center font-bold text-blue-700 text-[0.6875rem] focus:ring-0"
-                              value={app.notenMeta?.[fach]?.saCount ?? 4}
-                              onChange={(e) => updateSACount(fach, parseInt(e.target.value) || 0)}
-                            />
-                          </div>
-                        )}
-                        <input
-                          type="number"
-                          min="0" max="100" step="1"
-                          data-weight-key={field.key}
-                          data-weight-subject={fach}
-                          aria-label={`${field.label} in ${fach} gewichten`}
-                          className="w-12 px-1 py-0.5 border border-border rounded text-center font-bold text-text-primary"
-                          value={w[field.key] || 0}
-                          onFocus={e => e.target.select()}
-                          onChange={e => updateWeight(fach, field.key, Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
-                        />
-                        <span className="font-bold">%</span>
-                        {sum < 100 && (
-                          <button type="button"
-                            onClick={() => addRemainingToCategory(fach, field.key as WeightKey)}
-                            aria-label={`Fehlende ${100 - sum} Prozentpunkte zu ${field.label} in ${fach} hinzufügen`}
-                            title={`Nur ${field.label} aufstocken: +${100 - sum} %, die anderen Gewichte bleiben gleich`}
-                            className="min-h-9 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[0.625rem] font-bold text-emerald-800 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
-                            +{100 - sum} % Rest
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <input 
-                      type="range" min="0" max="100" step="5"
-                      className="w-full accent-green-700 h-1.5 bg-surface2 rounded-lg cursor-pointer"
-                      value={w[field.key] || 0}
-                      onChange={e => updateWeight(fach, field.key, parseInt(e.target.value))}
-                    />
-                  </div>
-                ))}
-              </div>
-              
-              <div data-weight-distribution-preview className="mt-4 space-y-2" aria-label={`Gewichtsverteilung für ${fach}: insgesamt ${sum} Prozent`}>
-                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200" role="img"
-                  aria-label={`Gewichtungsverteilung: ${visualSegments.map(segment => `${segment.label} ${segment.value} Prozent`).join(', ') || 'noch keine Anteile'}; Summe ${sum} Prozent`}>
-                  {visualSegments.map(segment => (
-                    <div key={segment.key} className={`h-full shrink-0 ${segment.color}`}
-                      style={{ width: `${segment.value}%` }} title={`${segment.label}: ${segment.value} %`} aria-hidden="true" />
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
-                  {visualSegments.map(segment => (
-                    <span key={segment.key} className="inline-flex items-center gap-1 text-[0.625rem] text-slate-600">
-                      <span className={`h-2 w-2 shrink-0 rounded-sm ${segment.color}`} aria-hidden="true" />
-                      {segment.label} {segment.value} %
-                    </span>
-                  ))}
-                  {sum < 100 && <span className="text-[0.625rem] font-semibold text-amber-800">{100 - sum} % noch offen</span>}
-                  {sum > 100 && <span className="text-[0.625rem] font-semibold text-rose-800">{sum - 100} % zu viel</span>}
-                </div>
-              </div>
+              </details>
               <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-[0.625rem] font-black uppercase tracking-wider text-slate-400">Verteilung:</span>
                 {sum === 100 ? (
@@ -568,6 +513,43 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
           );
         })}
       </div>
+
+      <details className="rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="cursor-pointer text-sm font-bold text-slate-800">Wochenplan-Spiegelung & Standardgewichte</summary>
+          <label className="flex items-center gap-2 cursor-pointer group mt-2">
+            <div className={`w-10 h-5 rounded-full relative transition-colors ${app.notenMeta?.syncWpDeutschMath ? 'bg-indigo-500' : 'bg-slate-200'}`}>
+              <div className={`absolute top-0.5 left-0.5 bg-white w-4 h-4 rounded-full transition-transform ${app.notenMeta?.syncWpDeutschMath ? 'translate-x-5' : 'translate-x-0'}`} />
+            </div>
+            <span className="text-[0.75rem] font-bold text-slate-700 group-hover:text-slate-900 transition-colors flex items-center gap-1.5">
+              <Zap size={14} className={app.notenMeta?.syncWpDeutschMath ? 'text-indigo-500 fill-indigo-100' : 'text-slate-400'} />
+              Wochenplan-Noteneinträge zwischen Deutsch und Mathematik spiegeln
+            </span>
+            <input
+              type="checkbox"
+              className="hidden"
+              checked={Boolean(app.notenMeta?.syncWpDeutschMath && wpSyncCompatible)}
+              disabled={!wpSyncCompatible}
+              onChange={(e) => {
+                if (!wpSyncCompatible) return;
+                setApp(prev => ({
+                  ...prev,
+                  notenMeta: {
+                    ...(prev.notenMeta || {}),
+                    syncWpDeutschMath: e.target.checked
+                  }
+                }));
+              }}
+            />
+          </label>
+          <p className="text-xs text-slate-600 mt-2">
+            {wpSyncCompatible
+              ? 'Bei Aktivierung werden WOPL-Werte auch im anderen Fach geändert. In Punkte-Modus werden unterschiedliche Höchstpunkte proportional umgerechnet; Abschnittsnamen, Datum, Höchstpunkte und Spalten bleiben pro Fach getrennt.'
+              : 'Spiegelung ist nur möglich, wenn Deutsch und Mathematik dieselbe Bewertungsart verwenden.'}
+          </p>
+        <button type="button" onClick={resetAllWeights} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <RotateCcw size={14} /> Alle Fachgewichte zurücksetzen
+        </button>
+      </details>
 
       <details className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm" id="weight-participation-settings">
         <summary className="cursor-pointer px-2 py-2 text-sm font-bold text-slate-800">Mitarbeit – Symbole, Schwellen und Bewertungsmodus (erweiterte Einstellungen)</summary>
