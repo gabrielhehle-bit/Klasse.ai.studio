@@ -46,7 +46,7 @@ test('existing grades lock mode switches and only changed weight subjects are sa
   assert.match(weighting, /\.\.\.\(prev.notenGewichtung \|\| \{\}\)/);
   assert.match(gradebook, /getSubjectColumnRemovalBlockReason/);
   assert.match(gradebook, /disabled=\{Boolean\(pendingDeleteBlockReason\)\}/);
-  assert.match(gradebook, /data-gradebook-grading-summary/);
-  assert.match(gradebook, /Gewichtung &amp; Punkte einstellen/);
+  assert.match(gradebook, /data-gradebook-weight-trigger/);
+  assert.match(weighting, /Wie berechnet KLASSIO den Stand/);
   assert.match(gradebook, /berechne\(app, s.id, activeFach, sem\)/);
 });

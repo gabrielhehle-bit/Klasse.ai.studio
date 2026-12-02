@@ -5,11 +5,15 @@ import { FAECHER_ALLE, DEFAULT_GEWICHTUNG } from '../constants';
 import { getAssessmentMode, getFachCfg, hasSubjectAssessmentEntries, getHomeworkGradebookSettings, getNotenLabel, getShowPointsPercent } from '../lib/GradeUtils';
 import { Save, RotateCcw, AlertTriangle, Zap, BookOpen, Check, Info, FileText, CheckCircle2 } from 'lucide-react';
 import { fillRemainingWeight, getWeightDraftSum, type WeightKey } from '../lib/gradebookWeightDraft';
-import { getLzkAreas, readLzkAreaWeights, type LzkAreaWeight } from '../lib/lzkAreas';
+import { getLzkAreas, lzkAreaKey, readLzkAreaWeights, type LzkAreaWeight } from '../lib/lzkAreas';
 import { getLearningAreaGroups } from '../lib/learningAreaAssessmentOptions';
 import LzkAreaWeightEditor from './gradebook/LzkAreaWeightEditor';
 
-export default function WeightSettings({ onBack, initialFach }: { onBack: () => void; initialFach?: string }) {
+export default function WeightSettings({ onBack, initialFach, startWithNewArea = false }: {
+  onBack: (result?: { subject: string; newArea?: string }) => void;
+  initialFach?: string;
+  startWithNewArea?: boolean;
+}) {
   const { app, setApp } = useApp();
   const [localWeights, setLocalWeights] = useState({ ...app.notenGewichtung });
   // Track only changed subjects. Saving a weight draft must never overwrite
@@ -154,7 +158,10 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
         },
       }));
     }
-    onBack();
+    const previousKeys = new Set(getLzkAreas(app, effectiveSelectedFach).map(row => lzkAreaKey(row.area)));
+    const newAreas = startWithNewArea ? readLzkAreaWeights(getWeight(effectiveSelectedFach).lzkAreas)
+      .filter(row => !previousKeys.has(lzkAreaKey(row.area))) : [];
+    onBack({ subject: effectiveSelectedFach, newArea: newAreas.length === 1 ? newAreas[0].area : undefined });
   };
 
   const autoDistributeEvenly = (fach: string) => {
@@ -275,11 +282,15 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
         <div>
           <p className="text-sm font-bold text-slate-900">Gewichtung bearbeiten · {effectiveSelectedFach}</p>
           <p className="text-sm text-slate-600">Die Anteile eines Fachs ergeben zusammen 100 %.</p>
+          <details className="mt-1 text-sm text-slate-600">
+            <summary className="cursor-pointer font-semibold">Wie berechnet KLASSIO den Stand?</summary>
+            <p className="mt-1 max-w-prose">Bereiche mit Bewertungen teilen sich das wirksame Gewicht. Für gemischte Eingaben gilt die rechnerische Skala Note 1 = 100 %, 2 = 80 %, 3 = 60 %, 4 = 40 %, 5 = 20 %.</p>
+          </details>
           {dirtySubjects.length > 0 && <p data-weight-unsaved-drafts className="text-sm font-semibold text-amber-800">Noch nicht gespeichert: {dirtySubjects.join(', ')}</p>}
           {saveIssue && <p role="alert" data-weight-save-issue className="mt-1 text-sm font-semibold text-rose-800">{saveIssue}</p>}
         </div>
         <div className="flex gap-2 shrink-0">
-          <button type="button" onClick={onBack} className="px-4 py-2 hover:bg-slate-50 border border-slate-250/70 text-slate-650 font-bold text-[0.75rem] leading-tight uppercase tracking-wider rounded-xl transition-all cursor-pointer">Abbrechen</button>
+          <button type="button" onClick={() => onBack()} className="px-4 py-2 hover:bg-slate-50 border border-slate-250/70 text-slate-650 font-bold text-[0.75rem] leading-tight uppercase tracking-wider rounded-xl transition-all cursor-pointer">Abbrechen</button>
           <button onClick={handleSaveAll} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[0.75rem] leading-tight uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-600/10 active:scale-95">
             <Save size={13} /> Speichern
           </button>
@@ -326,6 +337,7 @@ export default function WeightSettings({ onBack, initialFach }: { onBack: () => 
               </div>
 
               {settings.supportsLzk && !settings.miOnly && <LzkAreaWeightEditor subject={fach} areas={areas}
+                initiallyOpen={startWithNewArea && fach === initialFach}
                 suggestions={suggestions} onChange={rows => updateAreaWeights(fach, rows)} />}
 
               <div className="space-y-4">

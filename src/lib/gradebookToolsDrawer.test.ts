@@ -24,9 +24,9 @@ test('tools drawer traps focus, closes on Escape and restores page scrolling', (
 });
 
 test('manual participation is recognized as a recorded assessment and existing grades remain untouched', () => {
-  assert.match(gradebook, /const hasParticipation = data\.miDirekt !== undefined && data\.miDirekt !== null && String\(data\.miDirekt\)\.trim\(\) !== ''/);
-  assert.match(gradebook, /return hasParticipation \|\| \["sa", "lzk", "wp", "aufgaben"\]/);
-  assert.match(gradebook, /Kinder mit offenen Bewertungen/);
+  assert.match(gradebook, /!isAssessmentValueMissing\(data\.miDirekt\)/);
+  assert.match(gradebook, /Kindern mit Einträgen/);
+  assert.match(gradebook, /Offene Bewertungen/);
   assert.match(gradebook, /berechne\(app, s\.id, activeFach, sem\)/);
   const menu = gradebook.split('id="gradebook-tools-menu"')[1].split('</motion.aside>')[0];
   assert.doesNotMatch(menu, /noten:\s*\{/);

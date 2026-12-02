@@ -2,16 +2,18 @@ import { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { cleanLzkArea, lzkAreaKey, type LzkAreaWeight } from '../../lib/lzkAreas';
 
-export default function LzkAreaWeightEditor({ subject, areas, suggestions, onChange }: {
+export default function LzkAreaWeightEditor({ subject, areas, suggestions, onChange, initiallyOpen = false }: {
   subject: string;
   areas: LzkAreaWeight[];
   suggestions: string[];
+  initiallyOpen?: boolean;
   onChange: (areas: LzkAreaWeight[]) => void;
 }) {
   const nameId = useId();
   const [name, setName] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(initiallyOpen);
   const [issue, setIssue] = useState('');
+  const [lastAddedArea, setLastAddedArea] = useState('');
   const keys = new Set(areas.map(row => lzkAreaKey(row.area)));
   const available = [...new Map(suggestions.map(area => [lzkAreaKey(area), area])).values()]
     .filter(area => !keys.has(lzkAreaKey(area)));
@@ -23,6 +25,7 @@ export default function LzkAreaWeightEditor({ subject, areas, suggestions, onCha
       return;
     }
     onChange([...areas, { area, weight: 0 }]);
+    setLastAddedArea(area);
     setName('');
     setIssue('');
     setShowAdd(false);
@@ -34,24 +37,24 @@ export default function LzkAreaWeightEditor({ subject, areas, suggestions, onCha
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h5 className="text-base font-bold text-slate-900">LZK-Teilbereiche</h5>
-          <p className="mt-1 text-sm text-slate-700">Gib Lesen, Rechtschreibung oder einem eigenen Teilbereich einen Anteil an der Fachbewertung. Bei 0 % zählen zugeordnete Tests zu den übrigen LZK.</p>
+          <p className="mt-1 text-sm text-slate-700">Wähle einen Vorschlag oder gib einen eigenen Namen ein. Mit einem eigenen Gewicht fließt der Teilbereich direkt in den Fachstand ein. Bei 0 % zählen seine Tests zu den übrigen LZK.</p>
         </div>
-        <button type="button" aria-expanded={showAdd} onClick={() => { setShowAdd(!showAdd); setIssue(''); }}
+        <button type="button" aria-expanded={showAdd} aria-controls={showAdd ? `${nameId}-form` : undefined} onClick={() => { setShowAdd(!showAdd); setIssue(''); }}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100">
           <Plus size={16} aria-hidden="true" /> Teilbereich hinzufügen
         </button>
       </div>
-      {showAdd && <form className="mt-3 space-y-3 rounded-xl border border-emerald-100 bg-white p-3" onSubmit={event => {
+      {showAdd && <form id={`${nameId}-form`} className="mt-3 space-y-3 rounded-xl border border-emerald-100 bg-white p-3" onSubmit={event => {
         event.preventDefault();
         add(name);
       }}>
         {available.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Vorgeschlagene Teilbereiche" role="group">
-          {available.map(area => <button key={area} type="button" onClick={() => add(area)}
+          {available.map((area, index) => <button key={area} type="button" autoFocus={initiallyOpen && index === 0} onClick={() => add(area)}
             className="min-h-10 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50">{area}</button>)}
         </div>}
         <label htmlFor={nameId} className="block text-sm font-semibold text-slate-800">Eigener Teilbereich</label>
         <div className="flex flex-wrap gap-2">
-          <input id={nameId} value={name} onChange={event => { setName(event.target.value); setIssue(''); }} maxLength={100}
+          <input id={nameId} autoFocus={initiallyOpen && available.length === 0} value={name} onChange={event => { setName(event.target.value); setIssue(''); }} maxLength={100}
             className="input-field min-h-11 min-w-0 flex-1" />
           <button type="submit" className="min-h-11 rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white">Hinzufügen</button>
         </div>
@@ -63,7 +66,7 @@ export default function LzkAreaWeightEditor({ subject, areas, suggestions, onCha
           <span className="min-w-0 flex-1 break-words text-sm font-bold text-slate-900">{row.area}</span>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <span className="sr-only">{row.area} in {subject} gewichten</span>
-            <input type="number" min={0} max={100} step={1} value={row.weight}
+            <input type="number" min={0} max={100} step={1} autoFocus={lastAddedArea === row.area} value={row.weight}
               onFocus={event => event.currentTarget.select()}
               onChange={event => {
                 const weight = Math.max(0, Math.min(100, Math.trunc(Number(event.target.value))));

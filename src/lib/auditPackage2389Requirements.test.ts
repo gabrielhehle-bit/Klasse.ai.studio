@@ -29,8 +29,9 @@ test('audit #8 keeps actionable gradebook empty states', () => {
   assert.ok(source.includes('actionLabel=\"Neues Bewertungselement\"'));
 });
 
-test('audit #9 keeps unavailable gradebook actions disabled with an explanation', () => {
+test('audit #9 hides the open-assessment filter when empty and lets teachers exit an active filter', () => {
   const source = readSource('src/components/Gradebook.tsx');
-  assert.ok(source.includes('disabled={missingCount === 0}'));
-  assert.ok(source.includes('Alle vorgesehenen Bewertungen sind vollständig'));
+  assert.ok(source.includes('missingCount > 0 || filterMissing'));
+  assert.ok(source.includes('Alle Kinder anzeigen'));
+  assert.ok(source.includes('Alle sichtbaren Bewertungen sind vollständig.'));
 });

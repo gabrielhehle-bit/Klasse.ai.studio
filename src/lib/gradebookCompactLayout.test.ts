@@ -3,23 +3,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('src/components/Gradebook.tsx', 'utf8');
+const weightSettings = readFileSync('src/components/WeightSettings.tsx', 'utf8');
 
 test('gradebook uses a table-first compact workspace instead of stacking multiple full-width toolbars', () => {
   assert.match(source, /data-gradebook data-gradebook-fullscreen=\{isFullscreen\} className=\{\`min-w-0 space-y-2 pb-6/);
   assert.match(source, /data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2\.5/);
   assert.match(source, /data-gradebook-compact-toolbar/);
   assert.match(source, /data-gradebook-assessment-filters/);
-  assert.match(source, /data-gradebook-grading-summary/);
+  assert.equal((source.match(/data-gradebook-weight-trigger/g) || []).length, 1);
   assert.match(source, /data-gradebook-scroll-controls/);
   assert.equal((source.match(/data-gradebook-scroll-controls/g) || []).length, 1,
-    'row density and table arrows belong to the same single compact toolbar');
+    'table arrows belong to the same single compact toolbar');
   assert.doesNotMatch(source, /Tabelle scrollen · Namen und Überschriften bleiben sichtbar<\/span>/);
 });
 
 test('weight explanations stay available without permanently occupying the gradebook', () => {
-  assert.match(source, /<details data-gradebook-weight-details/);
-  assert.match(source, /Gewichtung &amp; Punkte einstellen/);
-  assert.match(source, /Das ist kein amtlicher Notenschlüssel/);
+  assert.doesNotMatch(source, /data-gradebook-weight-details/);
+  assert.match(weightSettings, /<summary[^>]*>Wie berechnet KLASSIO den Stand\?<\/summary>/);
+  assert.match(weightSettings, /Note 1 = 100 %, 2 = 80 %/);
+  assert.match(source, /Teilbereich anlegen/);
+  assert.match(source, /onClick=\{\(\) => openWeights\(true\)\}/);
   assert.match(source, /data-gradebook-compact-toolbar className="relative z-\[80\]/);
   const toolbar = source.split('data-gradebook-compact-toolbar')[1].split('{isolatedCol && (() => {')[0];
   assert.doesNotMatch(toolbar, /setApp\(/, 'display controls cannot rewrite persisted assessment records');
@@ -66,8 +69,8 @@ test('assessment columns show entry coverage and keep points/weights read only',
 });
 
 test('gradebook treats old placeholder x consistently as a missing assessment', () => {
-  const from = source.indexOf('const hasAnyAssessment = ');
-  const to = source.indexOf('const getHighlightClass = ', from);
+  const from = source.indexOf('const childrenWithEntries = ');
+  const to = source.indexOf('const openWeights = ', from);
   assert.ok(from >= 0 && to > from);
   const detection = source.slice(from, to);
   assert.match(detection, /!isAssessmentValueMissing\(value\)/);

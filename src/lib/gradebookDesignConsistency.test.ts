@@ -24,11 +24,12 @@ test('Notenmappe groups existing tools by teacher task with readable touch targe
 
 test('Every existing tool keeps the same action and grade records stay untouched', () => {
   for (const action of [
-    'setShowGradeCalculator(true)', 'setShowWeights(true)', 'setShowStats(!showStats)',
+    'setShowGradeCalculator(true)', 'setShowStats(!showStats)',
     'setShowDetailedAnalysis(true)', 'setShowFeedback(true)', 'setShowOverview(true)',
     'setSimpleDashboardMode(prev => !prev)', 'setHeatmapMode(!heatmapMode)',
     'handleExport()', 'changeZoomLevel(lvl)', "setupInitialStepMode: 'Fächer'",
   ]) assert.ok(drawer.includes(action), action + ' remains reachable');
+  assert.match(source, /data-gradebook-weight-trigger/);
   assert.match(source, /berechne\(app, s\.id, activeFach, sem\)/);
   assert.match(source, /onCommit=\{\(val\) => setNote\(s\.id, 'lzk', idx, val\)\}/);
   assert.doesNotMatch(drawer, /noten:\s*\{/);
