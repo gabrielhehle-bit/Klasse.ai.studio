@@ -18,8 +18,10 @@ test('new classrooms get an ordered customizable dock; old disabled favorites re
   assert.deepEqual(normalizeCockpitQuickbarSettings({ enabled: true, itemIds: ['timer', 'timer', 'unsafe', null] }), {
     enabled: true, itemIds: ['timer'],
   });
-  assert.equal(COCKPIT_QUICKBAR_ADDABLE_ITEMS.length, 17);
+  assert.equal(COCKPIT_QUICKBAR_ADDABLE_ITEMS.length, 18);
   assert.ok(!COCKPIT_QUICKBAR_ADDABLE_ITEMS.some(item => item.id === 'toothbrush'));
+  assert.ok(COCKPIT_QUICKBAR_ADDABLE_ITEMS.some(item => item.id === 'lernarena'));
+  assert.ok(toggleCockpitQuickbarItem(defaults, 'lernarena').itemIds.includes('lernarena'));
   assert.deepEqual(toggleCockpitQuickbarItem(defaults, 'toothbrush'), defaults);
   assert.equal(COCKPIT_QUICKBAR_ITEMS.some(item => item.id === 'pet'), true);
   assert.equal(COCKPIT_QUICKBAR_ITEMS.some(item => item.id === 'mathcards'), true);

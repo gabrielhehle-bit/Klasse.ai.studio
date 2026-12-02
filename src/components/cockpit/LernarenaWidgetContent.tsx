@@ -26,6 +26,7 @@ export default function LernarenaWidgetContent({ profile, classGrade, onSave, sh
   const [setupDismissed, setSetupDismissed] = useState(false);
   const seen = useRef<string[]>([]);
   const answered = useRef(false);
+  const wrongRef = useRef<string[]>([]);
   const advancing = useRef(false);
   const [firstTry,setFirstTry] = useState(0);
   const [setupPage,setSetupPage]=useState(0);
@@ -33,22 +34,22 @@ export default function LernarenaWidgetContent({ profile, classGrade, onSave, sh
   function home() { setSubject(null); setGame(null); setQuestion(null); setFinished(false); }
   function newQuestion(g:ArenaGame,l:ArenaLevel) {
     const q=nextArenaQuestion(g,l,config,seen.current);
-    seen.current.push(questionKey(q)); answered.current=false; advancing.current=false; setQuestion(q);
+    seen.current.push(questionKey(q)); answered.current=false; wrongRef.current=[]; advancing.current=false; setQuestion(q);
   }
   function start(g: ArenaGame, l: ArenaLevel) {
     setGame(g); setLevel(l); setDone(0); setStars(0); setFinished(false);
     setWrong([]); setSolved(false); setHint(false); seen.current=[]; setFirstTry(0); newQuestion(g,l);
   }
   function next() {
-    if (!game || !solved || advancing.current) return;
+    if (!game || !solved || !answered.current || advancing.current) return;
     advancing.current=true;
     if (done + 1 >= config.rounds) { setFinished(true); return; }
     setDone(n => n + 1); setWrong([]); setSolved(false); setHint(false); newQuestion(game,level);
   }
   function answer(value: string) {
-    if (!question || solved || answered.current || wrong.includes(value)) return;
-    if (value === question.answer) { answered.current=true; setSolved(true); setStars(s => s + 1); if(!wrong.length) setFirstTry(n=>n+1); }
-    else setWrong(old => [...old, value]);
+    if (!question || solved || answered.current || wrongRef.current.includes(value)) return;
+    if (value === question.answer) { answered.current=true; setSolved(true); setStars(s => s + 1); if(!wrongRef.current.length) setFirstTry(n=>n+1); }
+    else { wrongRef.current=[...wrongRef.current,value]; setWrong(wrongRef.current); }
   }
   const title = 'text-[clamp(1rem,4cqh,2.4rem)] font-bold leading-tight';
   const bigText = 'text-[clamp(1.2rem,7cqh,4rem)] leading-tight font-bold';
@@ -61,7 +62,7 @@ export default function LernarenaWidgetContent({ profile, classGrade, onSave, sh
       <label className="font-semibold">Aufgaben pro Runde<select className={button+' block w-full bg-transparent'} value={draft.rounds} onChange={e=>setDraft({...draft,rounds:Number(e.target.value) as LernarenaSettings['rounds']})}>{[5,10,15].map(n=><option key={n}>{n}</option>)}</select></label>
       <label className="font-semibold">Zahlenraum bis<select className={button+' block w-full bg-transparent'} value={draft.numberLimit} onChange={e=>setDraft({...draft,numberLimit:Number(e.target.value)})}>{ARENA_NUMBER_LIMITS[draft.grade].map(n=><option key={n}>{n}</option>)}</select></label>
       {draft.grade===1 && <label className="col-span-2 font-semibold">Bereits gelernte Buchstaben (mindestens drei)<input className={button+' block w-full bg-transparent'} value={draft.letters} maxLength={29} onChange={e=>setDraft({...draft,letters:e.target.value.toUpperCase()})}/></label>}
-      <label className="col-span-2 flex items-center gap-2 min-h-11"><input type="checkbox" checked={draft.celebration} onChange={e=>setDraft({...draft,celebration:e.target.checked})}/> Sterne und Jubelanzeige</label>
+      <label className="col-span-2 flex items-center gap-2 min-h-11"><input type="checkbox" checked={draft.celebration} onChange={e=>setDraft({...draft,celebration:e.target.checked})}/> Sterne anzeigen</label>
     </div>:<div className="grid grid-cols-2 gap-2 flex-1 min-h-0">{(['mathe','deutsch'] as const).map(s=><div key={s} className="min-w-0 flex flex-col gap-1"><h3 className="font-bold">{s==='mathe'?'Mathematik':'Deutsch'}</h3>{arenaGames(draft.grade,s,draft.letters).map(g=><label key={g} className="flex items-center gap-2 min-h-11 rounded-lg border border-current/15 px-2 text-sm"><input type="checkbox" checked={draft.enabledGames.includes(g)} onChange={e=>setDraft({...draft,enabledGames:e.target.checked?[...draft.enabledGames,g]:draft.enabledGames.filter(x=>x!==g)})}/>{ARENA_GAMES[g].title}</label>)}</div>)}</div>}
     <div className="flex gap-2 justify-end"><button className={button} onClick={()=>{setSetupDismissed(true);onCloseSettings();}}>Abbrechen</button><button className={button+' bg-accent text-white'} disabled={draft.grade===1&&new Set(draft.letters.toUpperCase().replace(/[^A-ZÄÖÜ]/g,'')).size<3} onClick={()=>{onSave(normalizeArenaSettings(draft,classGrade));home();onCloseSettings();}}>Speichern & starten</button></div>
   </section>;
