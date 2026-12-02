@@ -51,7 +51,7 @@ export default function LernarenaWidgetContent({ profile, classGrade, onSave, sh
       {draft.grade===1 && <label className="col-span-2 font-semibold">Bereits gelernte Buchstaben (mindestens drei)<input className={button+' block w-full bg-transparent'} value={draft.letters} maxLength={29} onChange={e=>setDraft({...draft,letters:e.target.value.toUpperCase()})}/></label>}
       <label className="col-span-2 flex items-center gap-2 min-h-11"><input type="checkbox" checked={draft.celebration} onChange={e=>setDraft({...draft,celebration:e.target.checked})}/> Sterne und Jubelanzeige</label>
     </div>
-    <div className="flex gap-2 justify-end"><button className={button} onClick={()=>{setSetupDismissed(true);onCloseSettings();}}>Abbrechen</button><button className={button+' bg-accent text-white'} onClick={()=>{onSave(normalizeArenaSettings(draft,classGrade));home();onCloseSettings();}}>Speichern & starten</button></div>
+    <div className="flex gap-2 justify-end"><button className={button} onClick={()=>{setSetupDismissed(true);onCloseSettings();}}>Abbrechen</button><button className={button+' bg-accent text-white'} disabled={draft.grade===1&&new Set(draft.letters.toUpperCase().replace(/[^A-ZÄÖÜ]/g,'')).size<3} onClick={()=>{onSave(normalizeArenaSettings(draft,classGrade));home();onCloseSettings();}}>Speichern & starten</button></div>
   </section>;
   return <section data-practice-root="lernarena" aria-label="Lernarena" className="h-full min-h-0 min-w-0 flex flex-col gap-2 p-2 overflow-hidden" style={{containerType:'size'}}>
     <header className="flex items-center justify-between gap-2 shrink-0">
@@ -62,7 +62,7 @@ export default function LernarenaWidgetContent({ profile, classGrade, onSave, sh
     {!subject ? <div className="grid grid-cols-2 gap-3 flex-1 min-h-0">
       {([{id:'mathe',label:'Mathematik',Icon:Calculator},{id:'deutsch',label:'Deutsch',Icon:BookOpen}] as const).map(s=><button key={s.id} className={button+' flex flex-col items-center justify-center gap-3 rounded-2xl bg-accent/10'} onClick={()=>setSubject(s.id)}><s.Icon className="w-[clamp(2rem,15cqh,6rem)] h-[clamp(2rem,15cqh,6rem)]"/><span className={title}>{s.label}</span></button>)}
     </div> : !game ? <div className="grid grid-rows-3 gap-2 flex-1 min-h-0">
-      {arenaGames(config.grade,subject).map(g=><article key={g} className="rounded-2xl border border-current/20 grid grid-cols-[1fr_1.5fr] items-center gap-2 p-2 min-h-0">
+      {arenaGames(config.grade,subject,config.letters).map(g=><article key={g} className="rounded-2xl border border-current/20 grid grid-cols-[1fr_1.5fr] items-center gap-2 p-2 min-h-0">
         <h3 className="font-bold text-[clamp(1rem,3.8cqh,2rem)] leading-tight"><span aria-hidden="true">{ARENA_GAMES[g].icon} </span>{ARENA_GAMES[g].title}</h3>
         <div className="grid grid-cols-3 gap-1">{ARENA_LEVELS.map(l=><button key={l} className={button+' text-[clamp(.75rem,2.5cqh,1.3rem)]'} onClick={()=>start(g,l)}>{ARENA_LEVEL_LABELS[l-1]}</button>)}</div>
       </article>)}

@@ -18,3 +18,16 @@ test('settings normalize invalid input and preserve saved preferences',()=>{
   assert.equal(normalizeArenaSettings(undefined,3).grade,3);
   assert.deepEqual(normalizeArenaSettings({grade:4,rounds:15,letters:'aMST',celebration:false}),{grade:4,rounds:15,letters:'AMST',celebration:false});
 });
+
+test('first grade letter scope hides unavailable games and never includes unlearned letters in choices', () => {
+  for (const letters of ['AMISTOU','ABC','AEI','RUSMT','AEIOUMNRS']) {
+    const settings = normalizeArenaSettings({grade:1,letters});
+    for(const game of arenaGames(1,'deutsch',settings.letters)) for(const level of ARENA_LEVELS) for(let i=0;i<100;i++){
+      const q=makeArenaQuestion(game,level,settings);
+      assert.equal(new Set(q.choices).size,3);
+      assert.ok(q.choices.every(w=>[...w.toUpperCase()].every(c=>settings.letters.includes(c))));
+      if(game==='words'||game==='syllables') assert.equal(q.choices.filter(w=>w[0].toUpperCase()===q.answer[0].toUpperCase()).length,1);
+    }
+  }
+  assert.deepEqual(arenaGames(1,'deutsch','AEI'),['letters']);
+});
