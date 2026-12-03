@@ -851,15 +851,16 @@ async function main() {
     await clickSelector(client, waldruheWidget + ' button[aria-label="Widget-Menü öffnen"]');
     await clickButton(client, 'Widget schließen', true);
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
-    const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
+    const archiveDialog = 'dialog[aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      await waitFor(client, 'previous archive dialog is dismissed', `!document.querySelector(${q(archiveDialog)})`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
         await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
         await clickButton(client, 'Widget-Archiv', true);
       }
-      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
+      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog + '[open]')}))`);
     };
     await openArchiveCatalog();
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
@@ -869,6 +870,12 @@ async function main() {
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
     await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
+    const returnToTeachingBoard = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
+        await clickButton(client, 'Zurück zur Tafel', true);
+        await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
+      }
+    };
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
       if (await evaluate(client, frame)) return;
@@ -876,10 +883,7 @@ async function main() {
         await openArchiveCatalog();
         await clickSelector(client, `[data-archived-widget="${type}"]`);
       } else {
-        if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
-          await clickButton(client, 'Zurück zur Tafel', true);
-          await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
-        }
+        await returnToTeachingBoard();
         await evaluate(client, `(() => {
           const dock = document.querySelector('.klassio-widget-dock');
           const fiberKey = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
@@ -1208,10 +1212,8 @@ async function main() {
     await openAuditWidget('dienste','Klassendienste');
     await auditDutyOverview(9,'-restored');
     await auditMenu('dienste','Widget schließen');
-    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'dienste') {
-      console.log('Klassendienste browser audit passed at '+WIDTH+'px: all services and children, substitution, native dialogs, resize and restore.');
-      return;
-    }
+    console.log('Klassendienste browser audit passed at '+WIDTH+'px: overview, assignments, substitution, resize and restore.');
+    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'dienste') return;
 
 
     await openAuditWidget('instruction','Arbeitsauftrag');
@@ -1368,7 +1370,11 @@ async function main() {
     }
     await evaluate(client, `document.documentElement.style.zoom='1'`);
     await clickButton(client, 'Üben', true);
-    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);
+    await waitFor(client, 'compass shows a practice task for the third-year demo class', `(() => {
+      const exercise = document.querySelector('[data-widget-type="compass"] [data-compass-explanation]');
+      return exercise?.querySelector('h3')?.textContent.includes('Vierteldrehung') &&
+        exercise?.querySelector('[role="status"]')?.textContent === 'Noch nicht geprüft.';
+    })()`);
     const compassDrag=await evaluate(client,`(() => {const r=document.querySelector('[data-widget-type="compass"]').getBoundingClientRect();return {x:r.x+80,y:r.y+23};})()`);
     await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...compassDrag});
     await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...compassDrag,button:'left',clickCount:1});
@@ -1429,6 +1435,7 @@ async function main() {
       await auditMenu(type,'Widget schließen');
     }
     // The regular time entry is one working tool, with independent state per mode.
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');
@@ -1744,6 +1751,7 @@ async function main() {
       await auditMenu(type, 'Widget schließen');
     }
     // One class goal, three direct visualizations; display changes never reset progress.
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');
@@ -3527,6 +3535,7 @@ async function main() {
     await clickSelector(client,fairRoot+' [aria-label="Runden-Übersicht schließen"]');await waitFor(client,'paused classmates do not produce false completion',`!document.querySelector(${q(fairRoot)}).textContent.includes('Alle waren einmal dran!')&&document.querySelector(${q(fairRoot+' [aria-label="Nächstes Kind aufrufen"]')}).disabled`);
     await clickSelector(client,fairRoot+' [aria-label="Neue Runde"]');await practiceScreen('faircall');await auditMenu('faircall','Widget schließen');
 
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Glücksrad');
