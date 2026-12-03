@@ -5,6 +5,7 @@ const DEBUG_URL = process.env.KLASSIO_CHROME_DEBUG_URL || 'http://127.0.0.1:9242
 const ACCESS_CODE = process.env.KLASSIO_E2E_ACCESS_CODE || 'ci-planning-access-code-2026';
 const VAULT_PASSWORD = process.env.KLASSIO_E2E_VAULT_PASSWORD || 'Klassio-Planning-E2E-2026!';
 const SCREENSHOT_PATH = process.env.KLASSIO_E2E_SCREENSHOT || '/tmp/klassio-mobile-attendance-e2e.png';
+const ARCHIVE_FIXTURE = process.env.KLASSIO_E2E_ARCHIVE_FIXTURE;
 
 const WIDTH = Number(process.env.KLASSIO_E2E_WIDTH || 360);
 
@@ -293,6 +294,28 @@ async function clickSelector(client, selector) {
     throw new Error('Missing control: ' + selector);
   }
 }
+async function restoreArchiveFixture(client) {
+  const selector = 'input[type="file"][aria-label^="Klassio-Sicherungsdatei auswählen"]';
+  await client.send('Emulation.setDeviceMetricsOverride', {
+    width: 1360, height: 1000, deviceScaleFactor: 1, mobile: false,
+  });
+  await openPage(client, 'Datensicherung');
+  await waitFor(client, 'backup file input ready', `Boolean(document.querySelector(${q(selector)}))`);
+
+  let awaitingRestore = true;
+  client.on('Page.javascriptDialogOpening', event => {
+    if (!awaitingRestore || event.type !== 'confirm' ||
+        !event.message.startsWith('Diese Sicherung ersetzt den aktuellen lokalen Datenbestand vollständig.')) return;
+    awaitingRestore = false;
+    void client.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+  });
+  const { root } = await client.send('DOM.getDocument');
+  const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  if (!nodeId) throw new Error('Backup file input is missing.');
+  await client.send('DOM.setFileInputFiles', { nodeId, files: [ARCHIVE_FIXTURE] });
+  await waitFor(client, 'synthetic legacy backup restored', 'Boolean(document.querySelector("[data-dashboard-overview]"))');
+}
+
 async function openPupil(client, nameParts) {
   await openPage(client, 'Schülerdossier');
   await waitFor(client, 'pupil selection', 'Boolean(document.querySelector("input[placeholder=\\"Kind suchen …\\"]"))');
@@ -489,6 +512,7 @@ async function main() {
     await clickButton(client, 'Beispielklasse erkunden');
     await waitFor(client, 'dashboard ready',
       'Array.from(document.querySelectorAll("button")).some(b=>String(b.textContent||"").trim()==="Heute")', 30000);
+    if (ARCHIVE_FIXTURE) await restoreArchiveFixture(client);
     await waitFor(client, 'today shows lesson focus and attendance above the full plan', `(() => {
       const overview = document.querySelector('[data-dashboard-overview]');
       const priorities = overview?.querySelector('[data-dashboard-day-priority]');
@@ -827,21 +851,31 @@ async function main() {
     await clickSelector(client, waldruheWidget + ' button[aria-label="Widget-Menü öffnen"]');
     await clickButton(client, 'Widget schließen', true);
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
-    const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
+    const archiveDialog = 'dialog[aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      await waitFor(client, 'previous archive dialog is dismissed', `!document.querySelector(${q(archiveDialog)})`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
         await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
         await clickButton(client, 'Widget-Archiv', true);
       }
-      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
+      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog + '[open]')}))`);
     };
     await openArchiveCatalog();
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
+    if (ARCHIVE_FIXTURE && !archivedTypes.has('dienste')) {
+      throw new Error('Klassendienste is missing from the imported legacy board.');
+    }
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
     await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
+    const returnToTeachingBoard = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
+        await clickButton(client, 'Zurück zur Tafel', true);
+        await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
+      }
+    };
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
       if (await evaluate(client, frame)) return;
@@ -849,10 +883,7 @@ async function main() {
         await openArchiveCatalog();
         await clickSelector(client, `[data-archived-widget="${type}"]`);
       } else {
-        if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
-          await clickButton(client, 'Zurück zur Tafel', true);
-          await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
-        }
+        await returnToTeachingBoard();
         await evaluate(client, `(() => {
           const dock = document.querySelector('.klassio-widget-dock');
           const fiberKey = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
@@ -1181,10 +1212,8 @@ async function main() {
     await openAuditWidget('dienste','Klassendienste');
     await auditDutyOverview(9,'-restored');
     await auditMenu('dienste','Widget schließen');
-    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'dienste') {
-      console.log('Klassendienste browser audit passed at '+WIDTH+'px: all services and children, substitution, native dialogs, resize and restore.');
-      return;
-    }
+    console.log('Klassendienste browser audit passed at '+WIDTH+'px: overview, assignments, substitution, resize and restore.');
+    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'dienste') return;
 
 
     await openAuditWidget('instruction','Arbeitsauftrag');
@@ -1297,10 +1326,13 @@ async function main() {
     await clickButton(client, 'Tafelfläche', true);
     await evaluate(client, `document.querySelector('[data-widget-type="calculator"] button[aria-label="Größeneinstellung schließen"]').click()`);
     await sleep(400);
-    await waitFor(client, 'board-size preset leaves room for its lower grips above the dock', `(() => {
-      const frame = document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();
-      const dock = document.querySelector('.klassio-widget-dock').getBoundingClientRect();
-      return frame.bottom + 12 <= dock.top;
+    await waitFor(client, 'board-size preset leaves room for the lower resize grips', `(() => {
+      const frame = document.querySelector('[data-widget-type="calculator"]')?.getBoundingClientRect();
+      const stage = document.querySelector('#widget-board-stage')?.getBoundingClientRect();
+      const dock = document.querySelector('.klassio-widget-dock')?.getBoundingClientRect();
+      if (!frame || !stage) return false;
+      const bottom = dock?.height ? Math.min(stage.bottom, dock.top) : stage.bottom;
+      return frame.bottom + 12 <= bottom;
     })()`);
     const resizeBox = () => evaluate(client, `(() => {const r=document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);
     const dragResize = async (direction, dx, dy) => {
@@ -1338,7 +1370,11 @@ async function main() {
     }
     await evaluate(client, `document.documentElement.style.zoom='1'`);
     await clickButton(client, 'Üben', true);
-    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);
+    await waitFor(client, 'compass shows a practice task for the third-year demo class', `(() => {
+      const exercise = document.querySelector('[data-widget-type="compass"] [data-compass-explanation]');
+      return exercise?.querySelector('h3')?.textContent.includes('Vierteldrehung') &&
+        exercise?.querySelector('[role="status"]')?.textContent === 'Noch nicht geprüft.';
+    })()`);
     const compassDrag=await evaluate(client,`(() => {const r=document.querySelector('[data-widget-type="compass"]').getBoundingClientRect();return {x:r.x+80,y:r.y+23};})()`);
     await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...compassDrag});
     await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...compassDrag,button:'left',clickCount:1});
@@ -1399,6 +1435,7 @@ async function main() {
       await auditMenu(type,'Widget schließen');
     }
     // The regular time entry is one working tool, with independent state per mode.
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');
@@ -1714,6 +1751,7 @@ async function main() {
       await auditMenu(type, 'Widget schließen');
     }
     // One class goal, three direct visualizations; display changes never reset progress.
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');
@@ -3497,6 +3535,7 @@ async function main() {
     await clickSelector(client,fairRoot+' [aria-label="Runden-Übersicht schließen"]');await waitFor(client,'paused classmates do not produce false completion',`!document.querySelector(${q(fairRoot)}).textContent.includes('Alle waren einmal dran!')&&document.querySelector(${q(fairRoot+' [aria-label="Nächstes Kind aufrufen"]')}).disabled`);
     await clickSelector(client,fairRoot+' [aria-label="Neue Runde"]');await practiceScreen('faircall');await auditMenu('faircall','Widget schließen');
 
+    await returnToTeachingBoard();
     await clickButton(client, 'Widget hinzufügen');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Glücksrad');
@@ -4305,4 +4344,4 @@ async function main() {
   } finally { client.close(); }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+await main().catch(error => { console.error(error); process.exitCode = 1; });
