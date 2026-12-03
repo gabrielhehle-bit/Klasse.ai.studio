@@ -37,6 +37,7 @@ import { istSekundarstufe } from '../lib/sek1Navigation';
 
 // Shared, touch-friendly presentation for the existing gradebook actions.
 // Only CSS classes: no change to assessment handling or persistent app data.
+const gradebookFilterSelectClass = 'min-h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600';
 const gradebookToolActionClass = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]';
 const gradebookToolIconClass = 'h-4 w-4 shrink-0 text-[var(--accent)]';
 const gradebookToolHeadingClass = 'px-3 pb-1 pt-3 text-xs font-bold text-[var(--text2)]';
@@ -3614,28 +3615,58 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
             )}
             {activeView === 'noten' && (
               <div data-gradebook-compact-toolbar className="relative z-[80] border-b border-slate-200 bg-white px-2.5 py-2 print:hidden" hidden={Boolean(isolatedCol)}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div data-gradebook-assessment-filters className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="Bewertungen filtern">
-                    {([{ id: 'all', label: 'Alle' }, ...(cfg.lzk ? [{ id: 'lzk', label: 'Lernzielkontrollen' }] : []),
-                      ...(cfg.wp ? [{ id: 'wp', label: 'Wochenpläne' }] : []),
-                      ...(cfg.sa ? [{ id: 'sa', label: 'Schularbeiten' }] : []),
-                      ...(cfg.obj ? [{ id: 'obj', label: cfg.objLabel || 'Sonstige' }] : [])] as
-                      { id: typeof assessmentFilter; label: string }[]).map(filter => (
-                      <button key={filter.id} type="button"
-                        aria-pressed={!isolatedCol && !selectedLzkArea && assessmentFilter === filter.id}
-                        onClick={() => { setAssessmentFilter(filter.id); setLzkAreaFilter(''); setIsolatedCol(null); setFilterMissing(false); }}
-                        className={`min-h-9 shrink-0 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${!isolatedCol && !selectedLzkArea && assessmentFilter === filter.id
-                          ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                          : 'text-slate-600 hover:bg-slate-100'}`}>
-                        {filter.label}
-                      </button>
-                    ))}
+                <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+                  <div data-gradebook-assessment-filters className="flex w-full min-w-0 gap-2 sm:w-auto">
+                    <label className="min-w-0 flex-1 space-y-1 text-xs font-semibold text-slate-700 sm:w-44 sm:flex-none">
+                      <span className="block">Bewertungsart</span>
+                      <select value={assessmentFilter} className={gradebookFilterSelectClass}
+                        onChange={event => {
+                          setAssessmentFilter(event.target.value as typeof assessmentFilter);
+                          setLzkAreaFilter('');
+                          setFilterMissing(false);
+                        }}>
+                        <option value="all">Alle Bewertungen</option>
+                        {(cfg.lzk || selectedLzkArea) && <option value="lzk">Lernzielkontrollen</option>}
+                        {cfg.wp && <option value="wp">Wochenpläne</option>}
+                        {cfg.sa && <option value="sa">Schularbeiten</option>}
+                        {cfg.obj && <option value="obj">{cfg.objLabel || 'Sonstige Leistungen'}</option>}
+                      </select>
+                    </label>
+
+                    {cfg.supportsLzk && lzkAreas.length > 0 && (
+                      <label data-gradebook-lzk-areas className="min-w-0 flex-1 space-y-1 text-xs font-semibold text-slate-700 sm:w-44 sm:flex-none">
+                        <span className="block">Teilbereiche</span>
+                        <select id="gradebook-lzk-area" value={selectedLzkArea ? lzkAreaFilter : ''}
+                          className={gradebookFilterSelectClass}
+                          onChange={event => {
+                            const key = event.target.value;
+                            setLzkAreaFilter(key);
+                            setAssessmentFilter(key ? 'lzk' : 'all');
+                            setFilterMissing(false);
+                          }}>
+                          <option value="">Alle Teilbereiche</option>
+                          {lzkAreas.map(row => <option key={lzkAreaKey(row.area)} value={lzkAreaKey(row.area)}>{row.area}</option>)}
+                        </select>
+                      </label>
+                    )}
                   </div>
+
+                  {cfg.supportsLzk && !cfg.miOnly && <button ref={configureAreaRef} type="button" onClick={() => openWeights(true)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                    <Plus size={16} aria-hidden="true" /> Teilbereich anlegen
+                  </button>}
+
+                  {(selectedLzkArea || assessmentFilter === 'lzk' && cfg.lzk) && <button ref={newLzkRef} type="button"
+                    onClick={event => addColumn(event, 'lzk', false, selectedLzkArea?.area)}
+                    className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-left text-sm font-semibold text-emerald-900 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                    <Plus size={16} className="shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 break-words">{selectedLzkArea ? `LZK für ${selectedLzkArea.area} anlegen` : 'LZK anlegen'}</span>
+                  </button>}
 
                   {(missingCount > 0 || filterMissing) && <button type="button"
                     aria-pressed={filterMissing} onClick={() => setFilterMissing(value => !value)}
                     aria-label={filterMissing ? 'Alle Kinder anzeigen' : `Kinder mit offenen Bewertungen anzeigen (${missingCount})`}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${filterMissing
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${filterMissing
                       ? 'border-blue-300 bg-blue-50 text-blue-900' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
                     <Filter size={14} aria-hidden="true" />
                     {filterMissing ? 'Alle Kinder' : `Offene Bewertungen · ${missingCount}`}
@@ -3644,42 +3675,15 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                     <div data-gradebook-scroll-controls className="gradebook-compact-scroll-controls ml-auto flex shrink-0 items-center gap-1.5" aria-label="Tabellenansicht">
                       <button type="button" aria-label="Notentabelle nach links scrollen"
                         disabled={!gradebookScrollEdges.left} onClick={() => scrollGradebookHorizontally(-1)}
-                        className="min-h-9 min-w-9 rounded-lg border border-slate-300 bg-white px-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30">←</button>
+                        className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30">←</button>
                       <button type="button" aria-label="Notentabelle nach rechts scrollen"
                         disabled={!gradebookScrollEdges.right} onClick={() => scrollGradebookHorizontally(1)}
-                        className="min-h-9 min-w-9 rounded-lg border border-slate-300 bg-white px-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30">→</button>
+                        className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30">→</button>
                     </div>
                   )}
                 </div>
-                {cfg.supportsLzk && !isolatedCol && (!cfg.miOnly || lzkAreas.length > 0 || assessmentFilter === 'lzk') && (
-                  <div data-gradebook-lzk-areas className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
-                    {lzkAreas.length > 0 ? <>
-                      <label htmlFor="gradebook-lzk-area" className="text-sm font-semibold text-slate-800">LZK-Teilbereich</label>
-                      <select id="gradebook-lzk-area" value={selectedLzkArea ? lzkAreaFilter : ''}
-                        onChange={event => {
-                          const key = event.target.value;
-                          setLzkAreaFilter(key); setAssessmentFilter(key ? 'lzk' : 'all');
-                          setIsolatedCol(null); setFilterMissing(false);
-                        }}
-                        className="min-h-11 min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 sm:max-w-[19rem]">
-                        <option value="">Teilbereich auswählen</option>
-                        {lzkAreas.map(row => <option key={lzkAreaKey(row.area)} value={lzkAreaKey(row.area)}>
-                          {row.area}{row.weight > 0 ? ` · ${row.weight} % Gewicht` : ''}
-                        </option>)}
-                      </select>
-                    </> : !cfg.miOnly && <span className="text-sm font-semibold text-slate-800">LZK-Teilbereiche</span>}
-                    {(selectedLzkArea || assessmentFilter === 'lzk' && cfg.lzk) && <button ref={newLzkRef} type="button"
-                      onClick={event => addColumn(event, 'lzk', false, selectedLzkArea?.area)}
-                      className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-emerald-700 px-3 py-1.5 text-left text-sm font-bold text-white hover:bg-emerald-800">
-                      <Plus size={16} className="shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 break-words">{selectedLzkArea ? `LZK für ${selectedLzkArea.area} anlegen` : 'LZK anlegen'}</span>
-                    </button>}
-                    {!cfg.miOnly && <button ref={configureAreaRef} type="button" onClick={() => openWeights(true)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
-                      <Plus size={16} aria-hidden="true" /> Teilbereich anlegen
-                    </button>}
-                    {selectedLzkArea && visibleColumns.lzk.length === 0 && <p className="text-sm text-slate-600">Hier gibt es noch keine LZK.</p>}
-                  </div>
+                {selectedLzkArea && visibleColumns.lzk.length === 0 && (
+                  <p className="mt-2 text-sm text-slate-600">Für {selectedLzkArea.area} gibt es noch keine Lernzielkontrolle.</p>
                 )}
                 <p id="gradebook-keyboard-hint" className="sr-only">
                   Tabelle scrollen · Namen und Überschriften bleiben sichtbar. Wert direkt eintragen.

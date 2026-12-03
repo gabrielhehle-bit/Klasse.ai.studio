@@ -33,11 +33,11 @@ export default function LzkAreaWeightEditor({ subject, areas, suggestions, onCha
 
   return (
     <section className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4"
-      aria-label={`LZK-Teilbereiche in ${subject}`}>
+      aria-label={`Teilbereiche in ${subject}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h5 className="text-base font-bold text-slate-900">LZK-Teilbereiche</h5>
-          <p className="mt-1 text-sm text-slate-700">Wähle einen Vorschlag oder gib einen eigenen Namen ein. Mit einem eigenen Gewicht fließt der Teilbereich direkt in den Fachstand ein. Bei 0 % zählen seine Tests zu den übrigen LZK.</p>
+          <h5 className="text-base font-bold text-slate-900">Teilbereiche</h5>
+          <p className="mt-1 text-sm text-slate-700">Teilbereiche mit eigenem Gewicht zählen direkt zum Fachstand. Bei 0 % zählen ihre Tests zu den übrigen Lernzielkontrollen.</p>
         </div>
         <button type="button" aria-expanded={showAdd} aria-controls={showAdd ? `${nameId}-form` : undefined} onClick={() => { setShowAdd(!showAdd); setIssue(''); }}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100">

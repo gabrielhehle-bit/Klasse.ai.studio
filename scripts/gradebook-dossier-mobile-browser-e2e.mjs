@@ -249,6 +249,33 @@ try{
     '(() => {const f=Array.from(document.querySelectorAll("[data-gradebook-scroll-container] input[data-col]"));return f.some(x=>x.getAttribute("aria-label")==='+q(gradeCellInfo[0].label)+'&&x.value==="2")&&f.some(x=>x.getAttribute("aria-label")==='+q(gradeCellInfo[1].label)+'&&x.value==="4");})()');
   console.log('PASS Two real 1–5 grades committed and survive switching subjects without cross-subject leakage');
 
+  if (canLzk) {
+    await clickText(c, 'Teilbereich anlegen');
+    await until(c, 'weight settings show Teilbereiche', `[...document.querySelectorAll('h5')].some(title => title.textContent === 'Teilbereiche')`);
+    await fill(c, 'Eigener Teilbereich', 'Demo-Teilbereich');
+    await clickText(c, 'Hinzufügen');
+    await clickText(c, 'Speichern');
+    await until(c, 'new part opens a focused filter with a contextual action', `(() => {
+      const area = document.querySelector('#gradebook-lzk-area');
+      const type = document.querySelector('[data-gradebook-assessment-filters] select');
+      return area?.selectedOptions[0]?.textContent === 'Demo-Teilbereich' && type?.value === 'lzk'
+        && [...document.querySelectorAll('[data-gradebook-compact-toolbar] button')].some(button => button.textContent.includes('LZK für Demo-Teilbereich anlegen'))
+        && !document.querySelector('[data-gradebook-scroll-container] input[data-col]');
+    })()`);
+    await until(c, 'both gradebook filters fit side by side on a 390px phone', `(() => {
+      const controls = [...document.querySelectorAll('[data-gradebook-assessment-filters] select')];
+      const rects = controls.map(control => control.getBoundingClientRect());
+      return rects.length === 2 && rects[0].top === rects[1].top
+        && rects.every(rect => rect.height >= 43.5 && rect.left >= 0 && rect.right <= innerWidth + 1);
+    })()`);
+    await fill(c, 'Bewertungsart', 'all');
+    await until(c, 'clearing the assessment type resets the part and restores saved grades', `(() => {
+      const fields = [...document.querySelectorAll('[data-gradebook-scroll-container] input[data-col]')];
+      return document.querySelector('#gradebook-lzk-area')?.value === ''
+        && fields.some(field => field.getAttribute('aria-label') === ${q(gradeCellInfo[0].label)} && field.value === '2');
+    })()`);
+  }
+
   // Switch back to desktop to use the regular sidebar, then return to phone
   // for layout assertions inside the same student's dossier.
   await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
