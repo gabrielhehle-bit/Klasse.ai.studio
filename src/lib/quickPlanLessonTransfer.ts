@@ -188,3 +188,43 @@ export function reconcileCopiedLessonYearlyStatus(input: {
   });
   return reopened.year;
 }
+
+/** Continue unfinished teaching in the same weekday/hour only if the
+ * destination is genuinely free. Never replace existing lesson content,
+ * copy completion or automatically publish a whole batch of pupil tasks.
+ */
+export function carryUnfinishedLessonsIntoWeek(input: {
+  sourceWeek: Week | undefined;
+  targetWeek: Week | undefined;
+  year: Week;
+  copyIdPrefix: string;
+  updatedAt: string;
+  subjects?: readonly { id: string; label: string }[];
+}): { week: Week; year: Week; copied: number; blocked: number } {
+  const source = input.sourceWeek || {};
+  let week = input.targetWeek || {};
+  let year = input.year;
+  const copiedSlots: QuickPlanPosition[] = [];
+  let blocked = 0;
+  for (let dayIdx = 0; dayIdx < TAGE_NAMEN.length; dayIdx++) {
+    for (let hourIdx = 0; hourIdx < MAX_LESSON_SLOTS; hourIdx++) {
+      const target = { dayIdx, hourIdx };
+      const stored = findStoredSlot(source, target);
+      if (stored.ambiguous) { blocked++; continue; }
+      const lesson = stored.lesson;
+      if (!isRecord(lesson) || typeof lesson.fach !== 'string' || !lesson.fach.trim() ||
+          lesson.erledigt === true || lesson.completed === true) continue;
+      const result = pasteCopiedLessonIntoEmptyWeek({
+        week, target, lesson: { ...lesson, imKinderWochenplan: false },
+        copyId: `${input.copyIdPrefix}-${dayIdx}-${hourIdx}`, updatedAt: input.updatedAt,
+      });
+      if (result.status !== 'copied') { blocked++; continue; }
+      week = result.week;
+      copiedSlots.push(target);
+    }
+  }
+  for (const target of copiedSlots) {
+    year = reconcileCopiedLessonYearlyStatus({ week, year, target, subjects: input.subjects });
+  }
+  return { week, year, copied: copiedSlots.length, blocked };
+}
