@@ -13,7 +13,7 @@ import type { WochenplanImportRow } from '../lib/planerExcelService';
 const WochenplanExcelModal = React.lazy(() => import('./WochenplanExcelModal'));
 import { addWeeklyLessonToEmptyYearPlan, addWeeklyLessonsToYearPlan, buildYearlyAiTimetable, hasWeeklyPlanningDetails, mergeYearlyAssignmentsIntoWeeklyWeek, mergeYearlySuggestionIntoEmptyWeeklySlot } from '../lib/planningSync';
 import { toggleWeeklyCompletion, toggleYearlyEntryCompletion } from '../lib/planningCompletionSync';
-import { pasteCopiedLessonIntoEmptyWeek, reconcileCopiedLessonYearlyStatus, transferQuickPlannedLesson, type QuickPlanTransferMode } from '../lib/quickPlanLessonTransfer';
+import { carryUnfinishedLessonsIntoWeek, pasteCopiedLessonIntoEmptyWeek, reconcileCopiedLessonYearlyStatus, transferQuickPlannedLesson, type QuickPlanTransferMode } from '../lib/quickPlanLessonTransfer';
 import { findFirstRestorableParkedSlot, moveOrSwapWeeklyLesson, parkWeeklyLessonSafely, restoreParkedWeeklyLessonSafely, type DragDropStatus } from '../lib/weeklyDragDropSafety';
 import { yearPlanCellEntries } from '../lib/yearlyPlanData';
 import { WochenplanGeneratorModal } from './wochenplan/WochenplanGeneratorModal';
@@ -381,6 +381,44 @@ export default function WeeklyPlan() {
     setShowWeekMenu(false);
   };
   
+  const carryUnfinishedFromLastWeek = () => {
+    const previousKw = getPreviousCalendarWeekKw(activeKW, app.schuljahr);
+    const copyIdPrefix = 'carry-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    const updatedAt = new Date().toISOString();
+    const preview = carryUnfinishedLessonsIntoWeek({
+      sourceWeek: app.wochenplanung?.[previousKw],
+      targetWeek: app.wochenplanung?.[activeKW],
+      year: app.jahresplanung?.[activeKW] || {},
+      copyIdPrefix, updatedAt,
+      subjects: sortYearlySubjects(app.jahresplan_faecher || DEFAULT_YEARLY_SUBJECTS),
+    });
+    if (!preview.copied) {
+      window.alert('Keine offenen Stunden aus KW ' + previousKw + ' können sicher ergänzt werden. Belegte oder uneindeutige Plätze bleiben unverändert.');
+      return;
+    }
+    if (!window.confirm(preview.copied + ' offene Stunden aus KW ' + previousKw + ' auf freie Plätze übernehmen? Bereits geplante Stunden bleiben erhalten. Kinderaufgaben werden nicht automatisch freigegeben.')) return;
+    setApp(prev => {
+      // Recheck the latest synchronized state rather than overwriting the
+      // week snapshot that was shown before the confirmation.
+      if (prev.activeClassId !== app.activeClassId || prev.schuljahr !== app.schuljahr || prev.currentKW !== activeKW) return prev;
+      const year = prev.jahresplanung?.[activeKW] || {};
+      const result = carryUnfinishedLessonsIntoWeek({
+        sourceWeek: prev.wochenplanung?.[previousKw],
+        targetWeek: prev.wochenplanung?.[activeKW],
+        year, copyIdPrefix, updatedAt,
+        subjects: sortYearlySubjects(prev.jahresplan_faecher || DEFAULT_YEARLY_SUBJECTS),
+      });
+      if (!result.copied) return prev;
+      return {
+        ...prev,
+        wochenplanung: { ...(prev.wochenplanung || {}), [activeKW]: result.week },
+        ...(result.year !== year ? {
+          jahresplanung: { ...(prev.jahresplanung || {}), [activeKW]: result.year },
+        } : {}),
+      };
+    });
+  };
+
   const clearCurrentWeek = () => {
     if (!window.confirm('Woche wirklich komplett leeren? (Stammplan bleibt)')) return;
     setApp(prev => {
@@ -2182,8 +2220,14 @@ export default function WeeklyPlan() {
                           <Calendar size={14} /> Mehrere Stunden übernehmen
                         </button>
                         <hr className="my-1 border-slate-100" />
-                        <button onClick={() => { setShowWeekMenu(false); copyFromLastWeek(); }} className="btn !bg-white !text-slate-700 hover:!bg-slate-50 !justify-start !text-left text-[0.75rem] leading-tight gap-3">
-                          <RefreshCw size={14} /> Letzte Woche kopieren
+                        <button type="button" onClick={() => { setShowWeekMenu(false); carryUnfinishedFromLastWeek(); }} className="btn !bg-white !text-emerald-700 hover:!bg-emerald-50 !justify-start !text-left text-[0.75rem] leading-tight gap-3">
+                          <Copy size={14} /> Offene Stunden aus Vorwoche ergänzen
+                        </button>
+                        <p className="px-2 pb-1 text-[0.625rem] leading-relaxed text-slate-500">
+                          Nur freie Plätze. Bereits geplante Stunden bleiben erhalten.
+                        </p>
+                        <button type="button" onClick={() => { setShowWeekMenu(false); copyFromLastWeek(); }} className="btn !bg-white !text-slate-700 hover:!bg-slate-50 !justify-start !text-left text-[0.75rem] leading-tight gap-3">
+                          <RefreshCw size={14} /> Letzte Woche kopieren (ersetzen)
                         </button>
                         <button onClick={() => { setShowWeekMenu(false); syncWithStammplan(); }} className="btn !bg-white !text-emerald-700 hover:!bg-emerald-50 !justify-start !text-left text-[0.75rem] leading-tight gap-3">
                           <RefreshCw size={14} /> Mit Stammplan synchronisieren
