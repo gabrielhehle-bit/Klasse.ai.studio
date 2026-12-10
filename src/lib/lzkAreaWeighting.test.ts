@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AppState } from '../types';
 import { berechne } from './GradeUtils';
-import { getLzkAreaRows } from './assessmentAreas';
+import { getClassLzkAreaSummary, getLzkAreaRows } from './assessmentAreas';
 import { explainGradebookWeightImpact } from './gradebookWeightImpact';
 import { fillRemainingWeight, getWeightDraftSum } from './gradebookWeightDraft';
 import { getLzkAreas } from './lzkAreas';
@@ -77,4 +77,35 @@ test('Altstand, Gewichtungsentwurf und Dossier teilen dieselben Teilbereiche', (
   delete app.notenGewichtung[subject].lzkAreas;
   app.notenGewichtung[subject].lzk = 100;
   assert.equal(berechne(app, 'a', subject, '1'), 52);
+});
+
+test('Klassenauswertung fasst Schreibvarianten zusammen und erhält die konfigurierte Bezeichnung', () => {
+  const { app } = fixture();
+  const original = JSON.stringify(app);
+  const rows = getClassLzkAreaSummary(app, [subject]);
+  const reading = rows.filter(row => row.area.toLowerCase() === 'lesen');
+  assert.equal(reading.length, 1);
+  assert.equal(reading[0].area, 'Lesen');
+  assert.equal(reading[0].count, 3);
+  assert.ok(Math.abs(reading[0].average! - 80 / 3) < 1e-9);
+  assert.equal(JSON.stringify(app), original);
+});
+
+test('Teilbereichsauswertung berücksichtigt Notentendenzen ebenso wie die Prozentanzeige', () => {
+  const { app } = fixture();
+  const meta = app.notenMeta[subject]!;
+  meta.assessmentMode = 'grades';
+  meta.itemModes = { lzk: { 0: 'grades', 1: 'grades' } };
+  const grades = app.noten.a[subject]['1'];
+  grades.lzk[0] = '2+';
+  grades.lzk[1] = '2-';
+  const rows = getLzkAreaRows(app, 'a', subject);
+  assert.equal(rows[0].value, 1.75);
+  assert.equal(rows[0].percent, 85);
+  assert.equal(rows[1].value, 2.25);
+  assert.equal(rows[1].percent, 75);
+  meta.assessmentMode = 'percent';
+  const percentRows = getLzkAreaRows(app, 'a', subject);
+  assert.equal(percentRows[0].value, 85);
+  assert.equal(percentRows[1].value, 75);
 });
