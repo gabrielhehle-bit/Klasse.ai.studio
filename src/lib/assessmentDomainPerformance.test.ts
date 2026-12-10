@@ -86,3 +86,41 @@ test('dossier and KEL use the same domain data but KEL only shows opted-in subje
   assert.match(modal, /Teilbereich in \{subject\}/);
   assert.match(modal, /getLearningAreaGroups\(subject\)/);
 });
+
+test('KEL and dossier exclude impossible imported points instead of showing them as valid evidence', () => {
+  const app = fixture();
+  const meta = app.notenMeta.Deutsch;
+  meta.colAreas.lzk = { 0: 'Lesen', 1: 'Lesen', 2: 'Lesen', 3: 'Lesen' };
+  meta.colLabels.lzk = { 0: 'Lesetest', 1: 'Über Maximum', 2: 'Null Punkte', 3: 'Über Standardmaximum' };
+  meta.itemModes.lzk = { 0: 'points', 1: 'points', 2: 'points', 3: 'points' };
+  meta.maxPoints.lzk = { 0: 20, 1: 20, 2: 20 };
+  meta.colAreas.obj = {};
+  meta.colAreas.wp = {};
+  const data = app.noten.a.Deutsch['1'];
+  data.lzk = [15, 21, 0, 21];
+  data.lzkParticipation = {};
+  const snapshot = structuredClone(app);
+  const items = getKelGradebookAssessments(app, 'a', '1', ['Deutsch']).filter(item => item.typ === 'lzk');
+  assert.deepEqual(items.map(item => [item.titel, item.ergebnis]), [
+    ['Lesetest', '15 von 20 Punkten'], ['Null Punkte', '0 von 20 Punkten'],
+  ]);
+  assert.deepEqual(getStudentAssessmentDomainPerformance(app, 'a', 'Deutsch', '1').map(row => [row.area, row.assessments, row.percent]), [
+    ['Lesen', 2, 37.5],
+  ]);
+  data.lzk = [15, 21, 0, 21];
+  data.lzkParticipation = {};
+  assert.deepEqual(app, snapshot);
+});
+
+test('a sole 15 of 20 reading assessment reaches shared KEL/dossier evidence as 75 percent', () => {
+  const app = fixture();
+  app.notenMeta.Deutsch.colAreas = { lzk: { 0: 'Lesen' } };
+  app.notenMeta.Deutsch.colLabels = { lzk: { 0: 'Lesetest' } };
+  app.notenMeta.Deutsch.itemModes = { lzk: { 0: 'points' } };
+  app.notenMeta.Deutsch.maxPoints = { lzk: { 0: 20 } };
+  app.noten.a.Deutsch['1'].lzk = [15];
+  assert.equal(getStudentAssessmentDomainPerformance(app, 'a', 'Deutsch', '1')[0]?.percent, 75);
+  const reading = getKelGradebookAssessments(app, 'a', '1', ['Deutsch']).find(item => item.titel === 'Lesetest');
+  assert.equal(reading?.ergebnis, '15 von 20 Punkten');
+  assert.equal(reading?.area, 'Lesen');
+});
