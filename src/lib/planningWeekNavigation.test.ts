@@ -9,6 +9,15 @@ test('opening the weekly plan from Planung keeps exactly the viewed calendar wee
   assert.equal(resolveWeeklyPlanOpeningWeek('planung', '45', 47), 45);
 });
 
+test('opening the weekly plan from Wochen-Check preserves the selected week including year boundaries', () => {
+  for (const [selected, current] of [[1, 53], [53, 1], [49, 50], [51, 50]]) {
+    assert.equal(resolveWeeklyPlanOpeningWeek('planungszentrale', selected, current), selected);
+  }
+  for (const invalid of [undefined, null, 0, 54, '', 'abc']) {
+    assert.equal(resolveWeeklyPlanOpeningWeek('planungszentrale', invalid, 50), 50);
+  }
+});
+
 test('other entry points retain the old default: current calendar week', () => {
   for (const origin of ['dashboard', 'cockpit', 'klasse', 'wochenplanung', '', undefined]) {
     assert.equal(resolveWeeklyPlanOpeningWeek(origin, 42, 47), 47);
