@@ -377,6 +377,44 @@ async function main() {
     await clickButton(client, 'Einheit speichern');
     await waitFor(client, 'the required task was saved',
       `!document.querySelector('[data-weekly-lesson-editor]') && document.body.innerText.includes(${q(requiredTopic)})`);
+    // Exercise safe carry-forward through the genuine menu and browser confirm,
+    // with an existing target lesson in the same slot as the first source lesson.
+    const sourceWeekLabel = await evaluate(client, `document.querySelector('[data-weekly-header] button[title="Woche wählen"]')?.textContent.trim()`);
+    const sourceGridPosition = await evaluate(client, '(() => {const cell=(' + savedHourlyCell + ');return cell ? [cell.style.gridColumnStart, cell.style.gridRowStart] : null;})()');
+    if (!sourceGridPosition) throw new Error('Missing source grid position for carry-forward');
+    const targetCell = `[...document.querySelectorAll('div.group\\\\/cell')].find(cell=>cell.style.gridColumnStart===${q(sourceGridPosition[0])}&&cell.style.gridRowStart===${q(sourceGridPosition[1])})`;
+    await evaluate(client, `document.querySelector('[data-weekly-header] button[aria-label="Nächste Woche"]').click()`);
+    await waitFor(client, 'next week opens before carry-forward', `document.querySelector('[data-weekly-header] button[title="Woche wählen"]')?.textContent.trim()!==${q(sourceWeekLabel)} && Boolean((${targetCell})?.querySelector('svg.lucide-plus'))`);
+    await evaluate(client, `(${targetCell}).click()`);
+    await waitFor(client, 'target collision editor opens', `Boolean(document.querySelector('[data-weekly-lesson-editor]'))`);
+    const existingTarget = 'E2E bestehende Zielstunde ' + Date.now();
+    await setInputByPlaceholder(client, 'Was wird gelernt?', existingTarget);
+    if (religionVisible) await clickButton(client, 'Religion', true);
+    await clickButton(client, 'Einheit speichern');
+    await waitFor(client, 'target lesson saved in the colliding slot', `!document.querySelector('[data-weekly-lesson-editor]') && (${targetCell})?.textContent.includes(${q(existingTarget)})`);
+    let acceptCarry = false;
+    let carryDialog = null;
+    client.on('Page.javascriptDialogOpening', event => {
+      carryDialog = event.message;
+      void client.send('Page.handleJavaScriptDialog', {accept: acceptCarry && event.type === 'confirm'});
+    });
+    const runCarry = async (accept) => {
+      acceptCarry = accept;
+      carryDialog = null;
+      await evaluate(client, `document.querySelector('[data-weekly-header] button[aria-label="Weitere Wochenplan-Werkzeuge"]').click()`);
+      await clickButton(client, 'Offene Stunden aus Vorwoche ergänzen', true);
+      if (!carryDialog || !carryDialog.includes('Bereits geplante Stunden bleiben erhalten')) throw new Error('Missing safe carry-forward confirmation: ' + carryDialog);
+    };
+    await runCarry(false);
+    await sleep(250);
+    if (await evaluate(client, `document.body.innerText.includes(${q(requiredTopic)})`)) throw new Error('Cancelled carry-forward changed the target week');
+    await runCarry(true);
+    await waitFor(client, 'safe carry-forward retains existing target and copies free lesson', `(${targetCell})?.textContent.includes(${q(existingTarget)}) && document.body.innerText.includes(${q(requiredTopic)}) && !document.body.innerText.includes(${q(topic)})`);
+    const carriedCell = `[...document.querySelectorAll('div.group\\\\/cell')].find(cell=>cell.textContent.includes(${q(requiredTopic)}))`;
+    await waitFor(client, 'carried task is not automatically published to children', `Boolean((${carriedCell})?.querySelector('button[aria-label="Zum Kinderplan hinzufügen"]'))`);
+    await evaluate(client, `document.querySelector('[data-weekly-header] button[aria-label="Vorherige Woche"]').click()`);
+    await waitFor(client, 'original week and published lesson remain unchanged', `document.querySelector('[data-weekly-header] button[title="Woche wählen"]')?.textContent.trim()===${q(sourceWeekLabel)} && Boolean((${savedHourlyCell})?.querySelector('button[aria-label="Aus Kinderplan entfernen"]')) && document.body.innerText.includes(${q(requiredTopic)})`);
+    console.log('✓ Safe carry-forward: cancel, existing slot protection, free lesson, child publication guard and original week verified.');
     // End-to-end teaching journey: one real synthetic pupil confirms one lesson
     // at the board; the shared plan never publishes individual feedback.
     await clickSidebar(client, 'Klassenliste');
