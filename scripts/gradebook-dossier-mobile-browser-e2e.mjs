@@ -370,14 +370,21 @@ try{
   if(!openedReadingDetails)throw new Error('Reading assessment details cannot be opened');
   console.log('PASS German reading test in the correct pupil dossier: 15/20 points = 75%');
 
+  // Mixed assessment units deliberately suppress the raw chronological chart.
+  // Verify that safeguard, then use a separate grade-only subject for the
+  // existing eight-entry chart regression instead of mixing incompatible scales.
+  await until(c,'mixed reading points and grades explain why raw chart is hidden',
+    'Boolean(document.querySelector("[data-dossier-mixed-assessment-scales]")) && !document.querySelector("[data-dossier-assessment-chart]")');
+  await click(c,'[data-student-dossier-areas] button[role="tab"]:first-child');
+  await until(c,'Dossier overview returns before grade-only subject checks',
+    'Boolean(document.querySelector("[data-dossier-subject-grid]"))');
+  const chartSubject=readingSubject===originalSubject ? otherSubject : originalSubject;
+  const showEmptySubjects=await evalPage(c,'Boolean(document.querySelector("[data-show-empty-subjects]"))');
+  if(showEmptySubjects)await click(c,'[data-show-empty-subjects]');
+  await openDossierSubject(chartSubject);
+
   // Create eight distinct dated pupil assessments via the real Dossier form.
   // No direct AppContext or persisted-vault injection is involved.
-  if(readingSubject!==originalSubject){
-    await click(c,'[data-student-dossier-areas] button[role="tab"]:first-child');
-    await until(c,'Dossier overview returns before original subject checks',
-      'Boolean(document.querySelector("[data-dossier-subject-grid]"))');
-    await openDossierSubject(originalSubject);
-  }
   const values=['4','3','3','1','1','2','2','2'];
   const dates=['2026-09-02','2026-09-20','2026-10-01','2026-10-15',
     '2026-10-28','2026-11-03','2026-11-10','2026-11-12'];
