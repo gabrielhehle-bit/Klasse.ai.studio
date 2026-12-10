@@ -1,7 +1,7 @@
 import type { AppState } from '../types';
 import { getAssessmentItemMode, getMixedAssessmentGrade, getNormalizedAssessmentPercent, getAssessmentMode, getMaxPoints, parseAssessmentInput } from './GradeUtils';
 import { countsInClassAverage } from './classAveragePolicy';
-import { cleanLzkArea } from './lzkAreas';
+import { cleanLzkArea, getLzkAreas, lzkAreaKey } from './lzkAreas';
 
 export function getLzkAreaRows(app: AppState, studentId: string, subject?: string, semester = '1') {
   return Object.entries(app.notenMeta || {}).flatMap(([fach, meta]) => {
@@ -21,8 +21,8 @@ export function getLzkAreaRows(app: AppState, studentId: string, subject?: strin
         parsed.valid && itemMode === 'grades' && typeof parsed.value === 'string' && /^[1-5][+-]$/.test(parsed.value) ? Number(parsed.value[0]) : null;
       const value = participates && numeric !== null
         ? (mode === 'grades'
-          ? getMixedAssessmentGrade(numeric, itemMode, max)
-          : getNormalizedAssessmentPercent(numeric, itemMode, max))
+          ? getMixedAssessmentGrade(parsed.value, itemMode, max)
+          : getNormalizedAssessmentPercent(parsed.value, itemMode, max))
         : null;
       const itemPercent = numeric === null ? null : getNormalizedAssessmentPercent(numeric, itemMode, max);
       return [{ fach, area: name, index, label: meta.colLabels?.lzk?.[index] || `LZK ${index + 1}`, date: meta.colDates?.lzk?.[index] || '', mode: itemMode, value, percent: participates && parsed.valid ? getNormalizedAssessmentPercent(parsed.value, itemMode, max) : null,
@@ -34,9 +34,17 @@ export function getLzkAreaRows(app: AppState, studentId: string, subject?: strin
 export function getClassLzkAreaSummary(app: AppState, subjects: string[], semester = '1') {
   return subjects.flatMap(subject => {
     const rows = app.schueler.filter(student => countsInClassAverage(app, student, subject)).flatMap(student => getLzkAreaRows(app, student.id, subject, semester));
-    return [...new Set(rows.map(row => row.area))].map(area => {
-      const assessed = rows.filter(row => row.area === area && row.value !== null);
-      return { subject, area, count: assessed.length, mode: getAssessmentMode(app, subject), average: assessed.length ? assessed.reduce((sum, row) => sum + row.value!, 0) / assessed.length : null };
-    });
+    const groups = new Map<string, { area: string; values: number[] }>();
+    const labels = new Map(getLzkAreas(app, subject).map(row => [lzkAreaKey(row.area), row.area]));
+    for (const row of rows) {
+      const key = lzkAreaKey(row.area);
+      const group = groups.get(key) ?? { area: labels.get(key) ?? row.area, values: [] };
+      if (row.value !== null) group.values.push(row.value);
+      groups.set(key, group);
+    }
+    return [...groups.values()].map(({ area, values }) => ({
+      subject, area, count: values.length, mode: getAssessmentMode(app, subject),
+      average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
+    }));
   });
 }
