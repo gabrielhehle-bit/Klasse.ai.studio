@@ -58,6 +58,15 @@ export function getStudentAssessmentDomainPerformance(
         if (type === 'lzk' && periodData.lzkParticipation?.[index] === false) continue;
         const values = periodData[dataKey];
         const raw = Array.isArray(values) ? values[index] : undefined;
+        // Legacy imports can contain impossible numeric marks. Do not silently clamp
+        // those to 0% or 100% in parent-facing evidence. Preserve legacy grade handling.
+        if (mode !== 'grades') {
+          const text = String(raw ?? '').trim();
+          if (!/^(?:\d+(?:[.,]\d+)?)$/.test(text)) continue;
+          const numeric = Number(text.replace(',', '.'));
+          const limit = mode === 'points' ? maxPoints : 100;
+          if (!Number.isFinite(numeric) || !Number.isFinite(limit) || limit <= 0 || numeric < 0 || numeric > limit) continue;
+        }
         const pct = getNormalizedAssessmentPercent(raw, mode, maxPoints);
         if (pct === null || !Number.isFinite(pct)) continue;
         const key = area.toLocaleLowerCase('de-AT');

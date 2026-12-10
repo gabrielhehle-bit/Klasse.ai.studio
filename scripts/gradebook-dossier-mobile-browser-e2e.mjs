@@ -276,6 +276,35 @@ try{
     })()`);
   }
 
+  // End-to-end regression: a points-based German reading test must reach the
+  // same synthetic child's dossier, not just exist in the gradebook.
+  const readingSubject=await evalPage(c,`[...document.querySelector('#gradebook-active-subject').options].find(option => option.textContent.trim() === 'Deutsch')?.value`);
+  if(!readingSubject)throw new Error('Demo lacks Deutsch for the reading assessment');
+  if(readingSubject!==originalSubject) await chooseSubject(readingSubject);
+  await click(c,'#gradebook-add-assessment-trigger');
+  await until(c,'German LZK available',`Boolean(document.querySelector(${q(lzkSelector)}))`);
+  await click(c,lzkSelector);
+  await until(c,'reading assessment editor',`Boolean(document.querySelector('#assessment-item-modal-content'))`);
+  await fill(c,'Bezeichnung / Titel','E2E Lesetest');
+  await fill(c,'Lernbereich auswählen oder eingeben','Lesen');
+  await click(c,'input[name="assessment-item-mode"][value="points"]');
+  await until(c,'reading points input available',`Boolean(document.querySelector('#assessment-item-max-points-input'))`);
+  await fill(c,'Maximal erreichbare Punkte','20');
+  await click(c,'#btn-save-assessment-modal');
+  await until(c,'reading test has editable points cells',`!document.querySelector('#assessment-item-modal-content') && Boolean(document.querySelector('[data-gradebook-column-entry] input[data-col^="lzk-"]:not(:disabled)'))`);
+  const readingLabel=await evalPage(c,`document.querySelector('[data-gradebook-column-entry] input[data-col^="lzk-"]:not(:disabled)').getAttribute('aria-label')`);
+  const readingPupilName=readingLabel?.replace(/^Lernzielkontrolle \d+ für /,'');
+  if(!readingPupilName || readingPupilName===readingLabel)throw new Error('Cannot identify synthetic reading pupil');
+  await enterGrade(readingLabel,'15');
+  // With a selected LZK area the real exit action is “Zurück zu Lesen”.
+  // Scope the click to the column-entry status instead of assuming its label.
+  await click(c,'[data-column-entry-status] button:first-of-type');
+  await until(c,'reading column entry closed',`!document.querySelector('[data-gradebook-column-entry]')`);
+  await fill(c,'Bewertungsart','all');
+  await until(c,'reading result survives returning to all assessments',`document.querySelector(${q('[data-gradebook-scroll-container] input[aria-label='+q(readingLabel)+']')})?.value === '15'`);
+  if(readingSubject!==originalSubject) await chooseSubject(originalSubject);
+  console.log('PASS German reading LZK created through real Gradebook UI with 15/20 points');
+
   // Switch back to desktop to use the regular sidebar, then return to phone
   // for layout assertions inside the same student's dossier.
   await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
@@ -283,7 +312,7 @@ try{
   await click(c,'[data-menu-id="kel"]');
   await until(c,'KEL portal','Boolean(document.querySelector("[data-kel-shared-dossier-portal]"))');
   const pupil=await evalPage(c,`(() => {
-    const card = document.querySelector('button[data-kel-child]');
+    const card = [...document.querySelectorAll('button[data-kel-child]')].find(button => button.querySelector('h2')?.textContent.trim() === ${q(readingPupilName)});
     return card && { id: card.dataset.kelChild, name: card.querySelector('h2')?.textContent.trim() };
   })()`);
   if(!pupil?.id || !pupil.name)throw new Error('Demo dossier entry not found');
@@ -314,14 +343,48 @@ try{
   if(dossier.smallTargets)throw new Error('Dossier tab touch targets below 44px');
   console.log('PASS Dossier phone tab scrolling, visible cue and unclipped content');
 
+  // The dossier initially opens its overview. Open the actual subject page,
+  // where LzkAreaResults is rendered and its heading is simply "Lesen".
+  const openDossierSubject=async(subject)=>{
+    const selected=await evalPage(c, '(() => {' +
+      'const button=Array.from(document.querySelectorAll("[data-dossier-subject-grid] button")).find(b=>' +
+      'b.textContent?.includes('+q(subject)+'));if(!button)return false;button.click();return true;})()');
+    if(!selected)throw new Error('No visible Dossier subject card for '+subject);
+    await until(c,'Dossier subject assessment editor available',
+      'Boolean(document.querySelector("[data-dossier-performance-header]"))');
+  };
+  await openDossierSubject(readingSubject);
+  await until(c,'reading assessment arrives in the same pupil dossier',`(() => {
+    const cards=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')];
+    const reading=cards.find(card => card.querySelector('h4')?.textContent.trim() === 'Lesen');
+    const meter=reading?.querySelector('[role="meter"]');
+    return meter?.getAttribute('aria-valuenow') === '75' && reading?.textContent.includes('E2E Lesetest') && reading?.textContent.includes('15/20 P');
+  })()`);
+  const openedReadingDetails=await evalPage(c,`(() => {
+    const reading=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')].find(card => card.querySelector('h4')?.textContent.trim() === 'Lesen');
+    const details=reading?.querySelector('details');
+    if(!details)return false;
+    if(!details.open)details.querySelector('summary')?.click();
+    return details.open;
+  })()`);
+  if(!openedReadingDetails)throw new Error('Reading assessment details cannot be opened');
+  console.log('PASS German reading test in the correct pupil dossier: 15/20 points = 75%');
+
+  // Mixed assessment units deliberately suppress the raw chronological chart.
+  // Verify that safeguard, then use a separate grade-only subject for the
+  // existing eight-entry chart regression instead of mixing incompatible scales.
+  await until(c,'mixed reading points and grades explain why raw chart is hidden',
+    'Boolean(document.querySelector("[data-dossier-mixed-assessment-scales]")) && !document.querySelector("[data-dossier-assessment-chart]")');
+  await click(c,'[data-student-dossier-areas] button[role="tab"]:first-child');
+  await until(c,'Dossier overview returns before grade-only subject checks',
+    'Boolean(document.querySelector("[data-dossier-subject-grid]"))');
+  const chartSubject=readingSubject===originalSubject ? otherSubject : originalSubject;
+  const showEmptySubjects=await evalPage(c,'Boolean(document.querySelector("[data-show-empty-subjects]"))');
+  if(showEmptySubjects)await click(c,'[data-show-empty-subjects]');
+  await openDossierSubject(chartSubject);
+
   // Create eight distinct dated pupil assessments via the real Dossier form.
   // No direct AppContext or persisted-vault injection is involved.
-  const selectedSubjectCard = await evalPage(c, '(() => {' +
-    'const button=Array.from(document.querySelectorAll("[data-dossier-subject-grid] button")).find(b=>' +
-    'b.textContent?.includes('+q(originalSubject)+'));if(!button)return false;button.click();return true;})()');
-  if(!selectedSubjectCard)throw new Error('No visible Dossier subject card for '+originalSubject);
-  await until(c,'Dossier subject assessment editor available',
-    'Boolean(document.querySelector("[data-dossier-performance-header]"))');
   const values=['4','3','3','1','1','2','2','2'];
   const dates=['2026-09-02','2026-09-20','2026-10-01','2026-10-15',
     '2026-10-28','2026-11-03','2026-11-10','2026-11-12'];
