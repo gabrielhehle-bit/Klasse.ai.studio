@@ -1,5 +1,5 @@
 import type { AppState, AssessmentMode } from '../types';
-import { getAssessmentItemMode, isAssessmentValueMissing } from './GradeUtils';
+import { getAssessmentItemMode, getMaxPoints, isAssessmentValueMissing } from './GradeUtils';
 
 export type KelAssessmentType = 'sa' | 'lzk' | 'wp' | 'aufgaben';
 export interface KelSelectedAssessment {
@@ -84,7 +84,8 @@ export function getKelGradebookAssessments(
           : /^(?:\d+(?:[.,]\d+)?)$/.test(cleanRaw);
         if (!validValue) return;
         const numeric = Number(cleanRaw.replace(',', '.'));
-        if ((mode === 'percent' && numeric > 100) || numeric < 0 ||
+        if ((mode === 'percent' && numeric > 100) ||
+            (mode === 'points' && (!Number.isFinite(numeric) || numeric > getMaxPoints(app, fach, metaKey, index))) || numeric < 0 ||
             (mode === 'grades' && Number.isFinite(numeric) && (numeric < 1 || numeric > 5))) return;
         const customTitle = meta?.colLabels?.[metaKey]?.[index];
         const titel = typeof customTitle === 'string' && customTitle.trim()
