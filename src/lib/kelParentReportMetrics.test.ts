@@ -92,3 +92,24 @@ test('explicitly released learning areas remain pageable while every signature s
   assert.match(print, /\[data-kel-learning-item\] \{/);
   assert.match(print, /page-break-inside: avoid !important;/);
 });
+
+test('stored behavior utility colors are valid SVG paints in the KEL printout', () => {
+  const stages = [
+    { id: '2', label: 'Gut', color: 'bg-blue-500' },
+    { id: '4', label: 'Achtung', color: 'bg-amber-500' },
+    { id: '5', label: 'Eigene Farbe', color: '#ab1234' },
+    { id: '6', label: 'Unbekannte Farbe', color: 'invalid' },
+    { id: '7', label: 'Weitere Palette', color: 'bg-violet-500' },
+  ];
+  const result = summarizeKelBehavior(
+    [{ iconId: '2' }, { iconId: '4' }, { iconId: '5' }, { iconId: '6' }],
+    stages,
+  );
+  const colors = Object.fromEntries(result.rows.map(row => [row.id, row.color]));
+  assert.equal(colors['2'], '#3b82f6');
+  assert.equal(colors['4'], '#f59e0b');
+  assert.equal(colors['5'], '#ab1234');
+  assert.equal(colors['6'], '#64748b');
+  assert.equal(result.total, 4);
+  assert.equal(summarizeKelBehavior([{iconId:'7'}], stages).rows[0].color, 'var(--color-violet-500, #64748b)');
+});
