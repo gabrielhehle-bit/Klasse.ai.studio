@@ -296,7 +296,12 @@ try{
   const readingPupilName=readingLabel?.replace(/^Lernzielkontrolle \d+ für /,'');
   if(!readingPupilName || readingPupilName===readingLabel)throw new Error('Cannot identify synthetic reading pupil');
   await enterGrade(readingLabel,'15');
-  await clickText(c,'Zur Gesamtübersicht');
+  // With a selected LZK area the real exit action is “Zurück zu Lesen”.
+  // Scope the click to the column-entry status instead of assuming its label.
+  await click(c,'[data-column-entry-status] button:first-of-type');
+  await until(c,'reading column entry closed',`!document.querySelector('[data-gradebook-column-entry]')`);
+  await fill(c,'Bewertungsart','all');
+  await until(c,'reading result survives returning to all assessments',`document.querySelector(${q('[data-gradebook-scroll-container] input[aria-label='+q(readingLabel)+']')})?.value === '15'`);
   if(readingSubject!==originalSubject) await chooseSubject(originalSubject);
   console.log('PASS German reading LZK created through real Gradebook UI with 15/20 points');
 
