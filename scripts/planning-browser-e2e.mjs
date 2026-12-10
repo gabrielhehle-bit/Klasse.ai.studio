@@ -771,6 +771,22 @@ async function main() {
     await waitFor(client, 'weekly plan opens in the chosen week', `document.querySelector('[data-weekly-header] button[title="Woche wählen"]')?.textContent.trim() === 'KW ${alternateWeek}'`);
     await clickSidebar(client, 'Planung');
     await waitFor(client, 'planning preview keeps the chosen week on return', `document.querySelector('#planning-week-picker')?.value === ${q(alternateWeek)}`);
+    // A selected non-current week must survive both handoffs, including
+    // the mount effect of the real weekly editor, on desktop and phone.
+    for (const width of [1440, 390]) {
+      await clickButton(client, 'Wochen-Check öffnen', true);
+      await waitFor(client, 'week check displays selected alternative week', `document.querySelector('.planning-center-header')?.textContent.includes('KW ${alternateWeek} ·')`);
+      await client.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false});
+      await clickButton(client, 'Wochenplan öffnen', true);
+      await waitFor(client, 'weekly header after week check', 'Boolean(document.querySelector("[data-weekly-header] button[title=\\\"Woche wählen\\\"]"))');
+      await sleep(350);
+      const handoff = await evaluate(client, `document.querySelector('[data-weekly-header] button[title="Woche wählen"]')?.textContent.trim()`);
+      if (handoff !== 'KW ' + alternateWeek) throw new Error('Wochen-Check changed the selected week at ' + width + 'px: ' + handoff);
+      console.log('✓ Wochen-Check preserves the selected week at ' + width + 'px.');
+      await client.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+      await clickSidebar(client, 'Planung');
+      await waitFor(client, 'planning preview retains week after week-check journey', `document.querySelector('#planning-week-picker')?.value === ${q(alternateWeek)}`);
+    }
     await clickButton(client, 'Diese Woche', true);
     await waitFor(client, 'current week restores the original saved preview', `document.querySelector('#planning-week-picker')?.value === ${q(originalWeek)} && document.querySelector('[data-planning-week-overview]')?.textContent.includes(${q(topic)})`);
     const clickedLesson = await evaluate(client, `(() => {

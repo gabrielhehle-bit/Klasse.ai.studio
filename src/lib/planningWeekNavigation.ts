@@ -1,5 +1,5 @@
 /**
- * Entering the weekly planner from the planning overview must preserve the week
+ * Entering the weekly planner from the planning overview or week check preserves the week
  * whose lesson data was just displayed. Other entry points keep opening today’s
  * calendar week, as before. This is a navigation decision, not a data change.
  */
@@ -8,7 +8,7 @@ export function resolveWeeklyPlanOpeningWeek(
   selectedWeek: unknown,
   calendarWeek: number,
 ): number {
-  if (previousPage !== 'planung') return calendarWeek;
+  if (previousPage !== 'planung' && previousPage !== 'planungszentrale') return calendarWeek;
   const parsed = typeof selectedWeek === 'number'
     ? selectedWeek
     : typeof selectedWeek === 'string' && /^\d{1,2}$/.test(selectedWeek.trim())

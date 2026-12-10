@@ -9,6 +9,8 @@ on:
       - 'src/components/PlanungHub.tsx'
       - 'src/components/WeeklyPlan.tsx'
       - 'src/components/YearlyPlan.tsx'
+      - 'src/lib/planningWeekNavigation.ts'
+      - 'src/lib/planningWeekNavigation.test.ts'
       - 'src/lib/planningCompletionSync.ts'
       - 'src/lib/planningCompletionSync.test.ts'
       - 'src/lib/quickPlanLessonTransfer.ts'

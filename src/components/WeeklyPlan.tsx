@@ -746,7 +746,7 @@ export default function WeeklyPlan() {
   const actualKW = getKW(actualToday);
   const activeKW = app.currentKW || actualKW;
 
-  // A click from "Planung" opens the very week shown in that overview.
+  // A click from "Planung" or "Wochen-Check" opens the very week shown there.
   // Other entry points still open today's calendar week. This changes only
   // the selected week pointer, never stored lesson content.
   const openingKW = resolveWeeklyPlanOpeningWeek(app.previousPage, app.currentKW, actualKW);
