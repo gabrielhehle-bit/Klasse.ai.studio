@@ -343,22 +343,41 @@ try{
   if(dossier.smallTargets)throw new Error('Dossier tab touch targets below 44px');
   console.log('PASS Dossier phone tab scrolling, visible cue and unclipped content');
 
+  // The dossier initially opens its overview. Open the actual subject page,
+  // where LzkAreaResults is rendered and its heading is simply "Lesen".
+  const openDossierSubject=async(subject)=>{
+    const selected=await evalPage(c, '(() => {' +
+      'const button=Array.from(document.querySelectorAll("[data-dossier-subject-grid] button")).find(b=>' +
+      'b.textContent?.includes('+q(subject)+'));if(!button)return false;button.click();return true;})()');
+    if(!selected)throw new Error('No visible Dossier subject card for '+subject);
+    await until(c,'Dossier subject assessment editor available',
+      'Boolean(document.querySelector("[data-dossier-performance-header]"))');
+  };
+  await openDossierSubject(readingSubject);
   await until(c,'reading assessment arrives in the same pupil dossier',`(() => {
     const cards=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')];
-    const reading=cards.find(card => card.querySelector('h4')?.textContent.trim() === 'Deutsch · Lesen');
+    const reading=cards.find(card => card.querySelector('h4')?.textContent.trim() === 'Lesen');
     const meter=reading?.querySelector('[role="meter"]');
     return meter?.getAttribute('aria-valuenow') === '75' && reading?.textContent.includes('E2E Lesetest') && reading?.textContent.includes('15/20 P');
   })()`);
+  const openedReadingDetails=await evalPage(c,`(() => {
+    const reading=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')].find(card => card.querySelector('h4')?.textContent.trim() === 'Lesen');
+    const details=reading?.querySelector('details');
+    if(!details)return false;
+    if(!details.open)details.querySelector('summary')?.click();
+    return details.open;
+  })()`);
+  if(!openedReadingDetails)throw new Error('Reading assessment details cannot be opened');
   console.log('PASS German reading test in the correct pupil dossier: 15/20 points = 75%');
 
   // Create eight distinct dated pupil assessments via the real Dossier form.
   // No direct AppContext or persisted-vault injection is involved.
-  const selectedSubjectCard = await evalPage(c, '(() => {' +
-    'const button=Array.from(document.querySelectorAll("[data-dossier-subject-grid] button")).find(b=>' +
-    'b.textContent?.includes('+q(originalSubject)+'));if(!button)return false;button.click();return true;})()');
-  if(!selectedSubjectCard)throw new Error('No visible Dossier subject card for '+originalSubject);
-  await until(c,'Dossier subject assessment editor available',
-    'Boolean(document.querySelector("[data-dossier-performance-header]"))');
+  if(readingSubject!==originalSubject){
+    await click(c,'[data-student-dossier-areas] button[role="tab"]:first-child');
+    await until(c,'Dossier overview returns before original subject checks',
+      'Boolean(document.querySelector("[data-dossier-subject-grid]"))');
+    await openDossierSubject(originalSubject);
+  }
   const values=['4','3','3','1','1','2','2','2'];
   const dates=['2026-09-02','2026-09-20','2026-10-01','2026-10-15',
     '2026-10-28','2026-11-03','2026-11-10','2026-11-12'];
