@@ -276,6 +276,30 @@ try{
     })()`);
   }
 
+  // End-to-end regression: a points-based German reading test must reach the
+  // same synthetic child's dossier, not just exist in the gradebook.
+  const readingSubject=await evalPage(c,`[...document.querySelector('#gradebook-active-subject').options].find(option => option.textContent.trim() === 'Deutsch')?.value`);
+  if(!readingSubject)throw new Error('Demo lacks Deutsch for the reading assessment');
+  if(readingSubject!==originalSubject) await chooseSubject(readingSubject);
+  await click(c,'#gradebook-add-assessment-trigger');
+  await until(c,'German LZK available',`Boolean(document.querySelector(${q(lzkSelector)}))`);
+  await click(c,lzkSelector);
+  await until(c,'reading assessment editor',`Boolean(document.querySelector('#assessment-item-modal-content'))`);
+  await fill(c,'Bezeichnung / Titel','E2E Lesetest');
+  await fill(c,'Lernbereich auswählen oder eingeben','Lesen');
+  await click(c,'input[name="assessment-item-mode"][value="points"]');
+  await until(c,'reading points input available',`Boolean(document.querySelector('#assessment-item-max-points-input'))`);
+  await fill(c,'Maximal erreichbare Punkte','20');
+  await click(c,'#btn-save-assessment-modal');
+  await until(c,'reading test has editable points cells',`!document.querySelector('#assessment-item-modal-content') && Boolean(document.querySelector('[data-gradebook-column-entry] input[data-col^="lzk-"]:not(:disabled)'))`);
+  const readingLabel=await evalPage(c,`document.querySelector('[data-gradebook-column-entry] input[data-col^="lzk-"]:not(:disabled)').getAttribute('aria-label')`);
+  const readingPupilName=readingLabel?.replace(/^Lernzielkontrolle \d+ für /,'');
+  if(!readingPupilName || readingPupilName===readingLabel)throw new Error('Cannot identify synthetic reading pupil');
+  await enterGrade(readingLabel,'15');
+  await clickText(c,'Zur Gesamtübersicht');
+  if(readingSubject!==originalSubject) await chooseSubject(originalSubject);
+  console.log('PASS German reading LZK created through real Gradebook UI with 15/20 points');
+
   // Switch back to desktop to use the regular sidebar, then return to phone
   // for layout assertions inside the same student's dossier.
   await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
@@ -283,7 +307,7 @@ try{
   await click(c,'[data-menu-id="kel"]');
   await until(c,'KEL portal','Boolean(document.querySelector("[data-kel-shared-dossier-portal]"))');
   const pupil=await evalPage(c,`(() => {
-    const card = document.querySelector('button[data-kel-child]');
+    const card = [...document.querySelectorAll('button[data-kel-child]')].find(button => button.querySelector('h2')?.textContent.trim() === ${q(readingPupilName)});
     return card && { id: card.dataset.kelChild, name: card.querySelector('h2')?.textContent.trim() };
   })()`);
   if(!pupil?.id || !pupil.name)throw new Error('Demo dossier entry not found');
@@ -313,6 +337,14 @@ try{
     throw new Error('Dossier horizontal navigation is not scrollable');
   if(dossier.smallTargets)throw new Error('Dossier tab touch targets below 44px');
   console.log('PASS Dossier phone tab scrolling, visible cue and unclipped content');
+
+  await until(c,'reading assessment arrives in the same pupil dossier',`(() => {
+    const cards=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')];
+    const reading=cards.find(card => card.querySelector('h4')?.textContent.trim() === 'Deutsch · Lesen');
+    const meter=reading?.querySelector('[role="meter"]');
+    return meter?.getAttribute('aria-valuenow') === '75' && reading?.textContent.includes('E2E Lesetest') && reading?.textContent.includes('15/20 P');
+  })()`);
+  console.log('PASS German reading test in the correct pupil dossier: 15/20 points = 75%');
 
   // Create eight distinct dated pupil assessments via the real Dossier form.
   // No direct AppContext or persisted-vault injection is involved.
