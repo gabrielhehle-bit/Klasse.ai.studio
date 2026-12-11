@@ -932,6 +932,40 @@ async function main() {
     }
     await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     console.log('PASS Heute V2 pilot: responsive priority cards, readable width and touch targets at 1440, 820 and 390px.');
+    // Preserve desktop rail preference while opening the full mobile drawer.
+    await evaluate(client, `document.querySelector('button[aria-label="Seitenleiste einklappen"]')?.click()`);
+    await waitFor(client,'desktop collapsed rail', `document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail === 'true'`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await evaluate(client, `document.querySelector('button[aria-label="Navigation öffnen"]')?.click()`);
+    await waitFor(client,'mobile drawer restores labels despite collapsed desktop preference', `(() => {
+      const rail = document.querySelector('[data-klassio-design-navigation]');
+      const item = rail?.querySelector('[data-menu-id="klasse"]');
+      const r=rail?.getBoundingClientRect();
+      return rail?.dataset.compactRail==='false' && item?.textContent.trim()==='Klasse' && r?.left>=-1 && r?.right<=innerWidth+1;
+    })()`);
+    await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-navigation-390.png'));
+    await evaluate(client, `document.querySelector('[data-menu-id="klasse"]')?.click()`);
+    await waitFor(client,'mobile drawer navigates to class',`Boolean(document.querySelector('[data-class-hub]'))`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await waitFor(client,'desktop rail preference still saved',`document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail==='true'`);
+    await evaluate(client,`document.querySelector('button[aria-label="Seitenleiste ausklappen"]')?.click()`);
+    await waitFor(client,'desktop sidebar restored',`document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail==='false'`);
+    await setInputByPlaceholder(client,'z. B. Sitzplan, Ausflug, Eltern, Checkliste','Sitzplan');
+    await waitFor(client,'class function search remains usable',`Boolean(document.querySelector('[data-class-module="sitzplan"]')) && document.querySelectorAll('[data-class-module]').length===1`);
+    await evaluate(client,`document.querySelector('button[aria-label="Funktionssuche leeren"]')?.click()`);
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'class V2 responsive at '+width+'px',`(() => {
+        const root = document.querySelector('[data-klassio-design-pilot="v2-klasse"]');
+        const cards = [...(root?.querySelectorAll('[data-class-module]') || [])];
+        return !!root && cards.length>=6 && root.scrollWidth<=root.clientWidth+2 &&
+          cards.every(card=>card.getBoundingClientRect().right<=innerWidth+2 && card.getBoundingClientRect().height>=44);
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-klasse-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 navigation and class: mobile labels, desktop preference, search and responsive module cards.');
+
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
     const handoverDate = await evaluate(client, `(() => {
