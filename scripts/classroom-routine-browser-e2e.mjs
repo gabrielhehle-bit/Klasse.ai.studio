@@ -1381,8 +1381,14 @@ async function main() {
       if(overlap) throw new Error('Compass covers its explanation at zoom ' + zoom);
     }
     await evaluate(client, `document.documentElement.style.zoom='1'`);
-    await clickButton(client, 'Üben', true);
-    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);
+    await evaluate(client,`[...document.querySelectorAll('[data-widget-type="compass"] button')].find(b=>b.textContent.trim()==='Üben')?.click()`);
+    await waitFor(client,'compass practice task for the active difficulty',`(() => {
+      const root=document.querySelector('[data-widget-type="compass"]');
+      const practice=[...(root?.querySelectorAll('button')||[])].find(b=>b.textContent.trim()==='Üben');
+      const explanation=root?.querySelector('[data-compass-explanation]');
+      return practice?.getAttribute('aria-pressed')==='true' && explanation?.textContent.includes('Aufgabe') &&
+        /^(Stelle die Nadel|Norden ist oben|Du blickst|Du gehst)/.test(explanation.querySelector('h3')?.textContent.trim()||'');
+    })()`);
     const compassDrag=await evaluate(client,`(() => {const r=document.querySelector('[data-widget-type="compass"]').getBoundingClientRect();return {x:r.x+80,y:r.y+23};})()`);
     await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...compassDrag});
     await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...compassDrag,button:'left',clickCount:1});
