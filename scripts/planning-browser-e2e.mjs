@@ -911,6 +911,27 @@ async function main() {
     await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-heute-preview-390.png'));
     await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     console.log('PASS Heute preview: matching lesson focus in both views, saved topic and mobile viewport.');
+    // Design pilot: review the actual application at all three screen sizes.
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'Heute V2 design at '+width+'px',`(() => {
+        const root = document.querySelector('[data-klassio-design-pilot="v2-heute"]');
+        const priority = root?.querySelector('[data-dashboard-day-priority]');
+        const cards = priority ? [...priority.children] : [];
+        if(cards.length!==2) return false;
+        const bounds = priority.getBoundingClientRect();
+        const a=cards[0].getBoundingClientRect(), b=cards[1].getBoundingClientRect();
+        const vertical = b.top >= a.bottom-1;
+        const horizontal = b.left >= a.right-1;
+        return root.scrollWidth<=root.clientWidth+2 && bounds.right<=innerWidth+2 &&
+          a.left>=bounds.left-2 && b.right<=bounds.right+2 &&
+          (innerWidth<640 ? vertical : (vertical || horizontal)) &&
+          [...priority.querySelectorAll('button')].every(button=>button.getBoundingClientRect().height>=44);
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-heute-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS Heute V2 pilot: responsive priority cards, readable width and touch targets at 1440, 820 and 390px.');
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
     const handoverDate = await evaluate(client, `(() => {
