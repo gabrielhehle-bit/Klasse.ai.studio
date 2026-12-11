@@ -493,14 +493,14 @@ export default function Uebergabemappe() {
     // PAGE 0: DECKBLATT
     if (printPages.cover) {
       pages.push(
-        <div key="page-cover" className={`flex flex-col justify-between h-full bg-white text-slate-800 ${isPreview ? 'p-8' : 'p-10 printable-page'}`} style={{ pageBreakAfter: 'always' }}>
-          <div className="flex-1 flex flex-col justify-between py-6">
+        <div key="page-cover" className={`handover-cover-page flex flex-col justify-between h-full bg-white text-slate-800 ${isPreview ? 'p-8' : 'p-10 printable-page'}`} style={{ pageBreakAfter: 'always' }}>
+          <div className="handover-cover-content flex-1 flex flex-col justify-between py-6">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <span className="text-[0.625rem] font-black uppercase text-indigo-600 tracking-widest">{app.schulName || 'Volksschule'}</span>
               <span className="text-[0.625rem] font-black uppercase text-slate-400">Übergabe-Dossier</span>
             </div>
 
-            <div className="text-center my-10 space-y-3">
+            <div className="handover-cover-title text-center my-10 space-y-3">
               <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
                 <ClipboardList size={28} />
               </div>
@@ -524,7 +524,7 @@ export default function Uebergabemappe() {
               </div>
               <div className="space-y-1">
                 <p className="text-[0.5rem] font-black text-slate-400 uppercase">Zeitraum</p>
-                <p className="font-bold text-[0.875rem] leading-snug text-slate-800 line-clamp-1">
+                <p className="font-bold text-[0.875rem] leading-snug text-slate-800 break-words">
                   {daysToPrint.length > 0 
                     ? (daysToPrint.length === 1 ? formatDate(daysToPrint[0]) : `${formatDate(daysToPrint[0])} bis ${formatDate(daysToPrint[daysToPrint.length-1])}`)
                     : 'Kein Zeitraum gewählt'
@@ -576,7 +576,7 @@ export default function Uebergabemappe() {
                       <span className={item.checked ? 'text-emerald-600 font-extrabold' : 'text-slate-300 font-bold'}>
                         {item.checked ? '☑' : '☐'}
                       </span>
-                      <span className={`line-clamp-1 ${item.checked ? 'text-slate-700 font-medium' : 'text-slate-400 italic'}`}>
+                      <span className={`min-w-0 break-words ${item.checked ? 'text-slate-700 font-medium' : 'text-slate-400 italic'}`}>
                         {item.text}
                       </span>
                     </div>
@@ -2984,12 +2984,44 @@ export default function Uebergabemappe() {
             margin: 0 !important;
           }
           .print-hidden, .no-print, .print-hidden * { display: none !important; opacity: 0 !important; visibility: hidden !important; height: 0 !important; overflow: hidden !important; }
-          .printable-page { 
-            page-break-after: always; 
-            min-height: 100vh; 
-            display: block !important; 
-            overflow: visible !important; 
+          .handover-folder-shell .print-only > .printable-page {
+            page-break-after: always;
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+            overflow: visible !important;
             box-sizing: border-box !important;
+          }
+          .handover-folder-shell .print-only > .printable-page:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+          .handover-cover-content {
+            display: block !important;
+            padding: 0 !important;
+          }
+          .handover-cover-content > div {
+            margin-top: 10px !important;
+            margin-bottom: 0 !important;
+            padding-top: 6px !important;
+            break-inside: avoid;
+          }
+          .handover-cover-content > div:first-child {
+            margin-top: 0 !important;
+          }
+          .handover-cover-title {
+            margin: 8px 0 !important;
+          }
+          .handover-cover-page p {
+            margin-bottom: 2pt !important;
+            line-height: 1.2 !important;
+          }
+          .handover-folder-shell .print-only tr {
+            break-inside: avoid;
+          }
+          .handover-folder-shell .print-only thead {
+            display: table-header-group;
           }
           
           /* Strong typographical hierarchies */
