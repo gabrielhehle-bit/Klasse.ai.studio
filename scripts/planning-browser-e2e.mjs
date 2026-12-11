@@ -285,13 +285,23 @@ async function main() {
           getComputedStyle(row).borderInlineStartWidth==='3px' &&
           (!row.style.getPropertyValue('--atlas-lesson-color') || getComputedStyle(row).backgroundImage.startsWith('linear-gradient(')));
       })()`);
-      await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-atlas-today-'+mode+'.png'));
+      await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-today-'+mode+'.png'));
     };
     await assertAtlasToday('compact');
     await clickButton(client, 'Weitere Übersichten & Widgets', true);
     await assertAtlasToday('full');
     await clickButton(client, 'Zur kompakten Startseite', true);
     await assertAtlasToday('compact');
+    await waitFor(client, 'Atlas navigation retains active page and touch-sized controls', `(() => {
+      const sidebar=document.querySelector('[data-atlas-sidebar]');
+      const topbar=document.querySelector('[data-atlas-topbar]');
+      const active=sidebar?.querySelector('nav [aria-current="page"]');
+      const classSelector=sidebar?.querySelector('[aria-label="Klasse auswählen"]');
+      const backup=topbar?.querySelector('[aria-label="Jetzt verschlüsseltes Backup herunterladen"]');
+      return Boolean(active && classSelector && backup &&
+        [active,classSelector,backup].every(control=>control.getBoundingClientRect().height>=43.5));
+    })()`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-navigation.png'));
 
     await clickSidebar(client, 'Wochen-Check');
     await waitFor(client, 'week check renders instead of duplicate daily editor',
