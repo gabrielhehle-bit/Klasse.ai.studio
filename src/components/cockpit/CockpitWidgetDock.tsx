@@ -146,8 +146,8 @@ export function CockpitWidgetDock({
       data-board-right-inset={Math.round(reservedRightPx)}
     >
       <div ref={dockAreaRef} className="relative flex w-full min-w-0 justify-center">
-      <nav aria-label="Meine Widget-Favoriten"
-        className="klassio-widget-dock relative flex w-fit max-w-full min-w-0 items-center gap-1 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 text-slate-900 shadow-lg backdrop-blur">
+      <nav data-klassio-design-pilot="v2-cockpit-dock" aria-label="Meine Widget-Favoriten"
+        className="klassio-widget-dock relative flex w-fit max-w-full min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 text-slate-900 shadow-md">
         <div className="klassio-dock-favorites flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Widget-Schnellzugriffe">
           {minimizedTypes.filter(type => !settings.enabled || !favorites.some(item => item.id === type)).map(type => (
@@ -185,11 +185,11 @@ export function CockpitWidgetDock({
               aria-label={editing ? item.label + ' in der Favoritenleiste verschieben' : actionLabel}
               aria-pressed={isActive && !isMinimized}
               data-minimized={isMinimized ? "true" : "false"}
-              className={`klassio-dock-favorite relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border py-1 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40 ${showFavoriteLabels ? 'px-2.5' : 'px-2'} ${editing ? 'touch-none select-none cursor-grab active:cursor-grabbing' : ''} ${draggedFavoriteId === item.id ? 'scale-95 opacity-60 ring-2 ring-accent' : ''} ${
+              className={`klassio-dock-favorite relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border py-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40 ${showFavoriteLabels ? 'px-2.5' : 'px-2'} ${editing ? 'touch-none select-none cursor-grab active:cursor-grabbing' : ''} ${draggedFavoriteId === item.id ? 'scale-95 opacity-60 ring-2 ring-accent' : ''} ${
                 isMinimized
                   ? 'border-transparent'
                   : isActive
-                    ? 'border-accent bg-accent-soft text-accent shadow-sm'
+                    ? 'border-accent bg-accent-soft text-accent'
                     : 'border-transparent text-slate-800 hover:border-accent hover:bg-accent-soft'
               }`}>
               {isMinimized ? <span aria-hidden="true" className="size-2.5 rounded-full bg-black" /> : <span aria-hidden="true" className="text-lg leading-none">{item.icon}</span>}
@@ -223,10 +223,10 @@ export function CockpitWidgetDock({
 
         {editing && (
           <section role="dialog" aria-label="Widget-Leiste anpassen"
-            className="klassio-dock-config absolute bottom-full right-0 z-[1100] mb-2 flex max-h-[min(76dvh,640px)] w-[min(30rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
+            className="klassio-dock-config absolute bottom-full right-0 z-[1100] mb-2 flex max-h-[min(76dvh,640px)] w-[min(30rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="min-w-0">
-                <h2 className="text-base font-black">Widget-Leiste anpassen</h2>
+                <h2 className="text-lg font-semibold tracking-tight">Widget-Leiste anpassen</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
                   Füge jedes Widget hinzu. Entfernen ist absichtlich zweistufig, damit nichts durch einen Fehlklick verschwindet.
                 </p>
@@ -299,10 +299,10 @@ export function CockpitWidgetDock({
                         <div className="flex shrink-0 items-center gap-1">
                           <button type="button" aria-label={item.label + ' nach links verschieben'} disabled={index <= 0}
                             onClick={() => { setConfirmRemoveId(null); onChange(current => moveCockpitQuickbarItem(current, item.id, -1)); }}
-                            className="min-h-11 min-w-10 rounded-lg border border-slate-200 bg-white text-sm font-bold disabled:opacity-30">←</button>
+                            className="min-h-11 min-w-11 rounded-lg border border-slate-200 bg-white text-sm font-bold disabled:opacity-30">←</button>
                           <button type="button" aria-label={item.label + ' nach rechts verschieben'} disabled={index >= teachingIds.length - 1}
                             onClick={() => { setConfirmRemoveId(null); onChange(current => moveCockpitQuickbarItem(current, item.id, 1)); }}
-                            className="min-h-11 min-w-10 rounded-lg border border-slate-200 bg-white text-sm font-bold disabled:opacity-30">→</button>
+                            className="min-h-11 min-w-11 rounded-lg border border-slate-200 bg-white text-sm font-bold disabled:opacity-30">→</button>
                           <button type="button"
                             onClick={() => requestRemove(item.id)}
                             aria-label={confirming ? item.label + ' wirklich aus der Leiste entfernen' : item.label + ' aus der Leiste entfernen'}
