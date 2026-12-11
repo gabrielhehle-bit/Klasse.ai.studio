@@ -529,7 +529,7 @@ export const LernwoerterStudioWidget: React.FC<LernwoerterStudioWidgetProps> = (
                     updateState((prev) => toggleCoverWord(prev));
                   }
                 }}
-                className={`w-full max-w-2xl py-4 px-3 rounded-2xl border-2 flex flex-col items-center justify-center cursor-pointer transition-all shadow-sm ${
+                className={`w-full max-w-2xl py-4 px-3 rounded-lg border-2 flex flex-col items-center justify-center cursor-pointer transition-colors ${
                   state.isCovered
                     ? currentIsLight
                       ? 'bg-amber-50/70 border-dashed border-amber-300'
@@ -664,7 +664,7 @@ export const LernwoerterStudioWidget: React.FC<LernwoerterStudioWidgetProps> = (
             {/* Interaktive Wortdarstellung: Buchstaben antippbar */}
             <div className="flex-1 flex flex-col items-center justify-center py-1">
               <div
-                className={`w-full max-w-2xl p-2 rounded-2xl border flex flex-col items-center justify-center shadow-sm ${
+                className={`w-full max-w-2xl p-2 rounded-lg border flex flex-col items-center justify-center ${
                   currentIsLight ? 'bg-white border-slate-200' : 'bg-slate-800 border-slate-700'
                 }`}
               >
@@ -922,9 +922,9 @@ export const LernwoerterStudioWidget: React.FC<LernwoerterStudioWidgetProps> = (
         <dialog ref={manageDialogRef} aria-label="Lernwortliste verwalten"
           onCancel={event => { event.preventDefault(); handleCloseModal(); }}
           onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); handleCloseModal(); } }}
-          className="fixed inset-0 m-auto w-[min(94vw,640px)] max-w-none rounded-2xl border border-slate-300 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
+          className="fixed inset-0 m-auto w-[min(94vw,640px)] max-w-none rounded-lg border border-slate-300 bg-white p-0 shadow-lg backdrop:bg-slate-950/60">
           <div
-            className={`w-full max-h-[85dvh] rounded-2xl flex flex-col shadow-2xl border overflow-hidden ${
+            className={`w-full max-h-[85dvh] rounded-lg flex flex-col border overflow-hidden ${
               currentIsLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
             }`}
           >
