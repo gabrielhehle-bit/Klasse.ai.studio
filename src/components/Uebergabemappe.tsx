@@ -14,7 +14,7 @@ import { VertretungsStundenbild, VORLAGEN_VERTRETUNGSSTUNDEN } from '../types';
 import { createMaterialItemFromStundenbild, migrateStundenbilderToMaterialien } from '../utils/materialienUtils';
 import { askAI } from '../services/aiService';
 import { getSW } from '../lib/utils';
-import { DEFAULT_COVER_CHECKLIST, getCoverDates, getCoverLesson } from '../lib/coverHandover';
+import { DEFAULT_COVER_CHECKLIST, getCoverDates, getCoverLesson, getCoverWeeklyEntry, isCoverDateInSchoolYear } from '../lib/coverHandover';
 import type { VertretungsVorbereitung } from '../types';
 import { berechne, getAssessmentMode } from '../lib/GradeUtils';
 import { getDiagnosticTestById } from '../lib/diagnosticCoreUtils';
@@ -493,14 +493,14 @@ export default function Uebergabemappe() {
     // PAGE 0: DECKBLATT
     if (printPages.cover) {
       pages.push(
-        <div key="page-cover" className={`flex flex-col justify-between h-full bg-white text-slate-800 ${isPreview ? 'p-8' : 'p-10 printable-page'}`} style={{ pageBreakAfter: 'always' }}>
-          <div className="flex-1 flex flex-col justify-between py-6">
+        <div key="page-cover" className={`handover-cover-page flex flex-col justify-between h-full bg-white text-slate-800 ${isPreview ? 'p-8' : 'p-10 printable-page'}`} style={{ pageBreakAfter: 'always' }}>
+          <div className="handover-cover-content flex-1 flex flex-col justify-between py-6">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <span className="text-[0.625rem] font-black uppercase text-indigo-600 tracking-widest">{app.schulName || 'Volksschule'}</span>
               <span className="text-[0.625rem] font-black uppercase text-slate-400">Übergabe-Dossier</span>
             </div>
 
-            <div className="text-center my-10 space-y-3">
+            <div className="handover-cover-title text-center my-10 space-y-3">
               <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
                 <ClipboardList size={28} />
               </div>
@@ -524,7 +524,7 @@ export default function Uebergabemappe() {
               </div>
               <div className="space-y-1">
                 <p className="text-[0.5rem] font-black text-slate-400 uppercase">Zeitraum</p>
-                <p className="font-bold text-[0.875rem] leading-snug text-slate-800 line-clamp-1">
+                <p className="font-bold text-[0.875rem] leading-snug text-slate-800 break-words">
                   {daysToPrint.length > 0 
                     ? (daysToPrint.length === 1 ? formatDate(daysToPrint[0]) : `${formatDate(daysToPrint[0])} bis ${formatDate(daysToPrint[daysToPrint.length-1])}`)
                     : 'Kein Zeitraum gewählt'
@@ -576,7 +576,7 @@ export default function Uebergabemappe() {
                       <span className={item.checked ? 'text-emerald-600 font-extrabold' : 'text-slate-300 font-bold'}>
                         {item.checked ? '☑' : '☐'}
                       </span>
-                      <span className={`line-clamp-1 ${item.checked ? 'text-slate-700 font-medium' : 'text-slate-400 italic'}`}>
+                      <span className={`min-w-0 break-words ${item.checked ? 'text-slate-700 font-medium' : 'text-slate-400 italic'}`}>
                         {item.text}
                       </span>
                     </div>
@@ -660,10 +660,9 @@ export default function Uebergabemappe() {
                     const original = getCoverLesson(app, currentDay, std);
                     return Boolean(original.fach || original.thema || original.material || original.hausuebung || lessonNotes[`${dayStr}-${std}`] || assignedStundenbilder[`${dayStr}-${std}`]);
                   }).map(std => {
-                    const stammFach = app.stammplan[dayName]?.[std];
-                    const wpItem = app.wochenplanung[kw]?.[dayName]?.[std - 1];
+                    const wpItem = getCoverWeeklyEntry(app, currentDay, std);
                     const lpKey = `${kw}-${dayName}-${std - 1}`;
-                    const lpList = app.wochenplan_lehrplan?.[lpKey] || [];
+                    const lpList = isCoverDateInSchoolYear(app, currentDay) ? (app.wochenplan_lehrplan?.[lpKey] || []) : [];
                     
                     const assignmentKey = `${dayStr}-${std}`;
                     const assignedId = assignedStundenbilder[assignmentKey];
@@ -674,7 +673,7 @@ export default function Uebergabemappe() {
                     const effectiveInhalt = note.thema ?? assignedSb?.titel ?? base.thema ?? '—';
                     const effectiveMaterial = note.material ?? (assignedSb ? assignedSb.benoetigtesMaterial.join(', ') : base.material);
 
-                    if (stammFach === 'frei' && !assignedSb && !wpItem && !lessonNotes[assignmentKey]) {
+                    if (base.fach === 'frei' && !assignedSb && !wpItem && !lessonNotes[assignmentKey]) {
                       return (
                         <tr key={std} className="border-b border-slate-250 bg-slate-50/50 italic text-slate-400 select-none">
                           <td className="border border-slate-300 p-2 text-center font-bold bg-slate-50">{std}.</td>
@@ -1182,6 +1181,9 @@ export default function Uebergabemappe() {
                   return (
                     <div key={dayStr} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
                       <h3 className="font-black text-slate-900">{formatDate(date)}</h3>
+                      {!isCoverDateInSchoolYear(app, date) && (
+                        <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Dieses Datum liegt außerhalb der Planungswochen des ausgewählten Schuljahres. Es werden keine Stunden aus dem Wochen- oder Stammplan übernommen. Manuelle Hinweise und Stunden bleiben möglich.</p>
+                      )}
                       {slots.length === 0 && <p className="text-sm text-slate-500">Für diesen Tag ist noch keine Unterrichtsstunde geplant.</p>}
                       {slots.map(std => {
                         const key = `${dayStr}-${std}`;
@@ -1957,18 +1959,15 @@ export default function Uebergabemappe() {
 
                   <div className="space-y-4">
                     {getDaysToPrint().map(date => {
-                      const dName = getDayName(date);
                       const dateStr = toLocalDateInputValue(date);
-                      const kw = getISOWeek(date);
 
                       return (
                         <div key={dateStr} className="space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-850">
                           <p className="text-[0.625rem] font-extrabold text-indigo-400">{formatDate(date)}</p>
                           <div className="grid grid-cols-1 gap-2">
                             {LESSON_SLOT_NUMBERS.map(std => {
-                              const stammFach = app.stammplan[dName]?.[std];
-                              const wpItem = app.wochenplanung[kw]?.[dName]?.[std - 1];
-                              const hasContent = stammFach || wpItem?.thema;
+                              const base = getCoverLesson(app, date, std);
+                              const hasContent = base.fach || base.thema || base.material || base.hausuebung;
                               const assignmentKey = `${dateStr}-${std}`;
 
                               const isOverridden = assignedStundenbilder[assignmentKey];
@@ -1977,7 +1976,7 @@ export default function Uebergabemappe() {
                                 return (
                                   <div key={std} className="flex items-center justify-between gap-2 p-2 bg-slate-900/40 border border-slate-850 rounded-lg">
                                     <div className="flex flex-col">
-                                      <span className="text-[0.5625rem] font-bold text-slate-400">{std}. Std: {stammFach || wpItem?.fach}</span>
+                                      <span className="text-[0.5625rem] font-bold text-slate-400">{std}. Std: {base.fach || base.thema}</span>
                                       <span className="text-[0.5rem] font-black text-indigo-400 uppercase tracking-widest mt-0.5">Regulärer Stammplan</span>
                                     </div>
                                     <button 
@@ -2985,12 +2984,74 @@ export default function Uebergabemappe() {
             margin: 0 !important;
           }
           .print-hidden, .no-print, .print-hidden * { display: none !important; opacity: 0 !important; visibility: hidden !important; height: 0 !important; overflow: hidden !important; }
-          .printable-page { 
-            page-break-after: always; 
-            min-height: 100vh; 
-            display: block !important; 
-            overflow: visible !important; 
+          .handover-folder-shell .print-only > .printable-page {
+            page-break-after: always;
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+            overflow: visible !important;
             box-sizing: border-box !important;
+          }
+          .handover-folder-shell .print-only > .printable-page:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+          .handover-cover-content {
+            display: block !important;
+            padding: 0 !important;
+          }
+          .handover-cover-content > div {
+            margin-top: 10px !important;
+            margin-bottom: 0 !important;
+            padding-top: 6px !important;
+            break-inside: avoid;
+          }
+          .handover-cover-content > div:first-child {
+            margin-top: 0 !important;
+          }
+          /* The app-wide print framework enlarges grid gaps and headings.
+             Override those defaults only for the cover, not other reports. */
+          .handover-cover-page .grid {
+            gap: 4pt !important;
+          }
+          .handover-cover-page .grid > div {
+            padding: 3pt 5pt !important;
+          }
+          .handover-cover-content > div {
+            margin-top: 5pt !important;
+            padding-top: 3pt !important;
+          }
+          .handover-cover-content > div:first-child {
+            margin-top: 0 !important;
+          }
+          .handover-cover-title {
+            margin: 4pt 0 !important;
+          }
+          .handover-cover-title > div:first-child {
+            display: none !important;
+          }
+          .handover-cover-title h1 {
+            font-size: 19pt !important;
+            margin: 0 0 3pt !important;
+          }
+          .handover-cover-page h4 {
+            font-size: 9pt !important;
+            margin: 0 0 3pt !important;
+          }
+          .handover-cover-page p {
+            margin-bottom: 1pt !important;
+            line-height: 1.15 !important;
+          }
+          .handover-cover-page > div:last-child {
+            margin-top: 6pt !important;
+            padding-top: 3pt !important;
+          }
+          .handover-folder-shell .print-only tr {
+            break-inside: avoid;
+          }
+          .handover-folder-shell .print-only thead {
+            display: table-header-group;
           }
           
           /* Strong typographical hierarchies */

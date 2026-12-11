@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const BASE_URL = process.env.KLASSIO_E2E_BASE_URL || 'http://localhost:3100';
 const DEBUG_URL = process.env.KLASSIO_CHROME_DEBUG_URL || 'http://127.0.0.1:9242';
@@ -840,6 +842,115 @@ async function main() {
       return editor?.textContent.includes(${q(clickedLesson.day + ' • ' + clickedLesson.hour + '. Stunde • KW ' + originalWeek)}) &&
         [...editor.querySelectorAll('input,textarea')].some(field => field.value === ${q(topic)});
     })()`);
+    // Handover uses the same class-local weekly plan, but stores edits by
+    // exact local date and hour. Check the real editor, not just its helper.
+    const closedEditor = await evaluate(client, `(() => {
+      const close = document.querySelector('[data-weekly-lesson-editor] #weekly-lesson-editor-heading')?.parentElement?.parentElement?.querySelector('button');
+      if (!close) return false;
+      close.click();
+      return true;
+    })()`);
+    if (!closedEditor) throw new Error('Weekly editor close control missing');
+    await waitFor(client, 'weekly lesson editor closed without changes', `!document.querySelector('[data-weekly-lesson-editor]')`);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
+    const handoverDate = await evaluate(client, `(() => {
+      const now = new Date();
+      const names = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+      const idx = names.indexOf(${q(clickedLesson.day)});
+      if (idx < 0) return null;
+      now.setDate(now.getDate() - ((now.getDay()+6)%7) + idx);
+      return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    })()`);
+    if (!handoverDate) throw new Error('Missing local handover date');
+    const topicLabel = clickedLesson.hour + '. Stunde ' + handoverDate + ' Thema';
+    const instructionLabel = clickedLesson.hour + '. Stunde ' + handoverDate + ' Arbeitsauftrag';
+    const instruction = 'Synthetische Vertretungsnotiz ' + Date.now();
+    const field = label => `document.querySelector('[aria-label="' + ${q(label)} + '"]')`;
+    await setInputByLabel(client, 'Vertretungsdatum', handoverDate);
+    await waitFor(client, 'handover imports the original weekly topic on the correct date', `(${field(topicLabel)})?.value === ${q(topic)}`);
+    await setInputByLabel(client, instructionLabel, instruction);
+    await waitFor(client, 'handover instruction entered', `(${field(instructionLabel)})?.value === ${q(instruction)}`);
+    const oldDate = (Number(handoverDate.slice(0,4))-1) + handoverDate.slice(4);
+    await setInputByLabel(client, 'Vertretungsdatum', oldDate);
+    await waitFor(client, 'wrong school year does not import current weekly lessons', `document.querySelector('.handover-folder-shell')?.textContent.includes('außerhalb der Planungswochen des ausgewählten Schuljahres') && ![...document.querySelectorAll('.handover-folder-shell input,.handover-folder-shell textarea')].some(el=>el.value===${q(topic)}||el.value===${q(instruction)})`);
+    await setInputByLabel(client, 'Vertretungsdatum', handoverDate);
+    await waitFor(client, 'handover note remains on its original date', `(${field(instructionLabel)})?.value === ${q(instruction)}`);
+    await clickSidebar(client, 'Planung');
+    await waitFor(client, 'weekly topic remains unchanged after preparing cover', `document.querySelector('[data-planning-week-overview]')?.textContent.includes(${q(topic)})`);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'handover date and instruction persist after leaving the editor', `document.querySelector('input[aria-label="Vertretungsdatum"]')?.value === ${q(handoverDate)} && (${field(instructionLabel)})?.value === ${q(instruction)}`);
+    await client.send('Emulation.setDeviceMetricsOverride', {width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await waitFor(client, 'handover note is still accessible at 390px', `(${field(instructionLabel)})?.value === ${q(instruction)} && (${field(instructionLabel)})?.getBoundingClientRect().width > 0`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-handover-390.png'));
+    console.log('✓ Handover: exact local date, other school year guard, class-local draft after remount and mobile editor verified.');
+    // A remount is not proof of persistence. Reload the document and unlock
+    // the local encrypted vault if requested before checking the saved draft.
+    await client.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await sleep(1200);
+    await evaluate(client, 'window.__klassioBeforeHandoverReload = true');
+    await client.send('Page.reload', {ignoreCache:true});
+    await waitFor(client, 'new document after handover reload', 'document.readyState === "complete" && window.__klassioBeforeHandoverReload !== true', 45000);
+    await waitFor(client, 'local vault prompt or restored dashboard', 'Boolean(document.querySelector("input[placeholder=\\\"Passwort eingeben\\\"]")) || [...document.querySelectorAll("button")].some(b=>b.textContent.trim()==="Heute")', 45000);
+    if (await evaluate(client, 'Boolean(document.querySelector("input[placeholder=\\\"Passwort eingeben\\\"]"))')) {
+      await setInputByLabel(client, 'Passwort eingeben', VAULT_PASSWORD);
+      await clickButton(client, 'Tresor entsperren');
+    }
+    await waitFor(client, 'application ready after handover reload', '[...document.querySelectorAll("button")].some(b=>b.textContent.trim()==="Heute")', 45000);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'saved handover survives full reload and vault unlock when required', `document.querySelector('input[aria-label="Vertretungsdatum"]')?.value===${q(handoverDate)} && (${field(instructionLabel)})?.value===${q(instruction)} && (${field(topicLabel)})?.value===${q(topic)}`, 30000);
+    await clickButton(client, 'Vertretungsunterlagen ansehen & drucken', true);
+    const printDialog = 'document.querySelector(\'[role="dialog"][aria-labelledby="handover-print-dialog-title"]\')';
+    await waitFor(client, 'handover preview contains restored weekly topic and instruction', `(${printDialog})?.textContent.includes(${q(topic)}) && (${printDialog})?.textContent.includes(${q(instruction)})`);
+    await waitFor(client, 'print-only handover pages contain saved instruction and topic', `[...document.querySelectorAll('.handover-folder-shell .print-only .printable-page')].some(page=>page.textContent.includes(${q(instruction)})&&page.textContent.includes(${q(topic)}))`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-handover-print-preview.png'));
+    console.log('✓ Handover reload and actual print content verified.');
+    // Print the real application to an A4 PDF, not a reconstruction of its HTML.
+    // The test fixture uses only synthetic pupils and lesson notes.
+    const pdfPath = SCREENSHOT_PATH.replace(/\.png$/, '-handover-a4.pdf');
+    await client.send('Emulation.setEmulatedMedia', {media:'print'});
+    const printedHandover = await client.send('Page.printToPDF', {
+      printBackground: true, preferCSSPageSize: true,
+      paperWidth: 210 / 25.4, paperHeight: 297 / 25.4,
+    });
+    const pdfBytes = new Uint8Array(Buffer.from(printedHandover.data,'base64'));
+    await fs.writeFile(pdfPath,pdfBytes);
+    const loadingTask = getDocument({data:pdfBytes,useSystemFonts:true,disableFontFace:true});
+    const pdf = await loadingTask.promise;
+    const handoverPages = [];
+    for(let pageNo=1; pageNo<=pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const view = page.getViewport({scale:1});
+      const items = (await page.getTextContent()).items;
+      handoverPages.push({
+        width: view.width, height: view.height,
+        text: items.map(item=>'str' in item?item.str:'').join(' '),
+      });
+    }
+    const normalized = value => String(value).replace(/\s+/g,'');
+    console.log('Handover A4 PDF diagnostic:', JSON.stringify({
+      pages: handoverPages.map((p,i)=>({
+        page:i+1, width:p.width, height:p.height, characters:p.text.trim().length,
+        topic:normalized(p.text).includes(normalized(topic)),
+        instruction:normalized(p.text).includes(normalized(instruction)),
+        excerpt:p.text.slice(0,160),
+      })),
+    }));
+    // Export actual PDF page images into the existing screenshot diagnostics.
+    // No new workflow permissions or artifact paths are required.
+    const render = spawnSync('pdftoppm', ['-r','120','-png',pdfPath,SCREENSHOT_PATH.replace(/\.png$/,'-handover-a4-page')], {encoding:'utf8'});
+    if (render.error || render.status!==0) console.warn('Optional PDF image rendering unavailable:', render.error?.message || render.stderr);
+    await loadingTask.destroy();
+    await client.send('Emulation.setEmulatedMedia', {media:''});
+    if (handoverPages.some(p=>Math.abs(p.width-595.28)>3 || Math.abs(p.height-841.89)>3))
+      throw new Error('Handover print output is not portrait A4');
+    if(handoverPages.some(p=>!p.text.trim()) || handoverPages.length!==2)
+      throw new Error('One-day handover with cover must print exactly two non-blank A4 pages');
+    if(!handoverPages.some(p=>normalized(p.text).includes(normalized(topic))&&normalized(p.text).includes(normalized(instruction))))
+      throw new Error('Handover PDF separates or loses the saved lesson and instruction');
+    console.log('PASS real handover A4 PDF: two non-blank pages, saved lesson and instruction together.');
+
+
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
   } catch (error) {
