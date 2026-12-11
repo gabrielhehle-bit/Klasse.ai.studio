@@ -277,7 +277,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
           <div className="relative border-b border-[var(--border)] px-3 py-3">
             {!compactRail ? (
               <>
-                <div className="mb-3 flex items-center gap-2 pr-8"><span className="text-sm font-bold tracking-[0.12em] text-[var(--accent-ink)]">KLASSIO</span><span className="text-[11px] tabular-nums text-[var(--text3)]">{app.schuljahr || getCurrentSchuljahr()}</span></div>
+                <div className="mb-3 flex items-center gap-2 pr-8"><span className="text-sm font-bold tracking-[0.12em] text-[var(--accent-ink)]">KLASSIO</span><span className="text-[11px] tabular-nums text-[var(--text3)]"><span className="sr-only">Schuljahr </span>{app.schuljahr || getCurrentSchuljahr()}</span></div>
                 <button type="button" aria-label="Mein Profil öffnen" title="Mein Profil"
                   onClick={() => { setPage('profil'); if (window.innerWidth < 1024) setIsOpen(false); }}
                   className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
