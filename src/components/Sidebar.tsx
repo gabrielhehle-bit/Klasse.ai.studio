@@ -270,15 +270,15 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
         className={`fixed inset-0 bg-black/40 z-[149] transition-opacity lg:hidden print:hidden ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} 
         onClick={() => setIsOpen(false)} 
       />
-      <aside className={`fixed lg:sticky top-0 h-dvh z-[150] bg-surface border-r border-border transition-all duration-300 ease-in-out print:hidden ${isOpen ? 'w-[240px] translate-x-0 shadow-2xl lg:shadow-none' : isCollapsed ? 'w-[240px] lg:w-[70px] -translate-x-full lg:translate-x-0' : 'w-[240px] lg:w-[240px] -translate-x-full lg:translate-x-0'}`}>
+      <aside data-atlas-sidebar className={`fixed lg:sticky top-0 h-dvh z-[150] bg-surface border-r border-border transition-all duration-300 ease-in-out print:hidden ${isOpen ? 'w-[240px] translate-x-0 shadow-2xl lg:shadow-none' : isCollapsed ? 'w-[240px] lg:w-[70px] -translate-x-full lg:translate-x-0' : 'w-[240px] lg:w-[240px] -translate-x-full lg:translate-x-0'}`}>
         <div className="h-full flex flex-col"> 
-          <div className="relative border-b border-[var(--border)] p-4 pb-4">
+          <div className="relative border-b border-[var(--border)] p-3 pb-3">
             {!isCollapsed ? (
               <>
                 <div className="mb-2 text-xs font-medium text-[var(--text2)]">Schuljahr {app.schuljahr || getCurrentSchuljahr()}</div>
                 <button type="button" aria-label="Mein Profil öffnen" title="Mein Profil"
                   onClick={() => { setPage('profil'); if (window.innerWidth < 1024) setIsOpen(false); }}
-                  className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                  className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-md p-1 text-left transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                   <TeacherAvatar app={app} size="md" />
                   <span className="min-w-0">
                     <span className="block break-words font-sans text-base font-semibold leading-tight text-[var(--text)]">
@@ -298,7 +298,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   <button
                     type="button"
                     onClick={() => setShowCustomizeModal(true)}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--text2)] transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--text2)] transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     title="Sidebar sortieren und Bereiche ein-/ausblenden"
                     aria-label="Sidebar anpassen"
                   >
@@ -307,9 +307,9 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   </button>
                 </div>
                 
-                <div className="relative mt-4">
+                <div className="relative mt-3">
                   <div 
-                    className={`inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                    className={`inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                       showClassMenu 
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] ring-2 ring-[var(--accent)]/20' 
                         : 'bg-[var(--surface-subtle,var(--surface2))] hover:bg-[var(--accent-soft)] text-[var(--text-secondary)] hover:text-[var(--accent)] border-[var(--border-default,var(--border))] hover:border-[var(--accent)]/30'
@@ -331,7 +331,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                    {showClassMenu && (
                     <>
                       <div className="fixed inset-0 z-[160]" onClick={() => setShowClassMenu(false)} />
-                      <div className="absolute left-0 right-0 top-full z-[161] mt-2 max-h-[300px] min-w-[200px] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 shadow-lg elegant-scrollbar">
+                      <div className="absolute left-0 right-0 top-full z-[161] mt-2 max-h-[300px] min-w-[200px] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 shadow-lg elegant-scrollbar">
                         <div className="mb-1 border-b border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--text2)]">Meine Klassen</div>
                         {(app.classes || []).map(c => (
                           <div 
@@ -415,10 +415,10 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
             )}
           </div>
         
-          <nav className="flex-1 py-3 overflow-y-auto no-scrollbar" aria-label="Hauptnavigation">
+          <nav className="flex-1 py-2 overflow-y-auto no-scrollbar" aria-label="Hauptnavigation">
             <div className="px-2 space-y-0.5">
               {!isCollapsed && (
-                <div className="px-3 pb-2 text-xs font-semibold text-[var(--text2)]">
+                <div className="px-3 pb-2 text-xs font-medium text-[var(--text2)]">
                   Arbeitsbereich
                 </div>
               )}
@@ -430,7 +430,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   data-menu-id={item.id}
                   aria-current={currentPage === item.id ? 'page' : undefined}
                   title={isCollapsed ? item.label : ''}
-                  className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                  className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-md px-3.5 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                     currentPage === item.id
                       ? 'bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
                       : 'text-[var(--text2)] hover:bg-[var(--surface2)] hover:text-[var(--text)] group'
@@ -469,7 +469,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                         <Flag
                           size={13}
                           fill="currentColor"
-                          className={currentPage === item.id ? "text-white/90 shrink-0" : "text-amber-500 shrink-0"}
+                          className={currentPage === item.id ? "text-[var(--accent-ink,var(--accent))] shrink-0" : "text-amber-600 shrink-0"}
                           aria-label="Angepinnt"
                         />
                       )}
@@ -482,7 +482,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                 <button
                   type="button"
                   onClick={() => setShowMorePages(value => !value)}
-                  className="w-full mt-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-border text-[0.8125rem] font-bold text-text-secondary hover:bg-surface2 hover:text-text-primary transition-colors"
+                  className={`w-full mt-1 flex min-h-11 items-center gap-3 py-2 rounded-md border border-border text-[0.8125rem] font-semibold text-text-secondary hover:bg-surface2 hover:text-text-primary transition-colors ${isCollapsed ? "justify-center px-0" : "px-3.5"}`}
                   aria-expanded={showMorePages}
                   aria-label={showMorePages ? 'Weniger Bereiche anzeigen' : `Mehr (${hiddenMainCount}) – weitere Bereiche anzeigen`}
                   title={showMorePages ? 'Weniger Bereiche anzeigen' : 'Alle Bereiche anzeigen'}
@@ -518,7 +518,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   setPage(item.id);
                   if (window.innerWidth < 1024) setIsOpen(false);
                 }}
-                className={`w-full min-h-11 px-3.5 flex items-center gap-3 rounded-xl text-sm transition-colors ${
+                className={`w-full min-h-11 px-3.5 flex items-center gap-3 rounded-md text-sm transition-colors ${
                   currentPage === item.id
                     ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
                     : 'text-text-secondary hover:bg-[var(--surface2)]'
@@ -536,10 +536,10 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
       {/* Persönliche Sidebar: global sortierbar, zusätzlich Pfeile für Touch/Trackpad */}
       {showCustomizeModal && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
-          <div className="bg-surface rounded-[2rem] border border-border shadow-2xl w-full max-w-xl flex flex-col max-h-[88vh] overflow-hidden">
+          <div className="bg-surface rounded-lg border border-border shadow-xl w-full max-w-xl flex flex-col max-h-[88vh] overflow-hidden">
             <div className="p-6 border-b border-border/50 flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <h3 className="text-[1rem] leading-normal font-black text-text-primary tracking-tight">
+                <h3 className="text-base leading-normal font-semibold text-text-primary tracking-tight">
                   Sidebar anpassen
                 </h3>
                 <p className="text-[0.6875rem] text-text-muted leading-relaxed font-medium">
