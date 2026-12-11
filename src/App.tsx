@@ -957,23 +957,21 @@ function AppContent() {
         )}
 
         {app.demoModusAktiv && currentPage !== 'cockpit' && currentPage !== 'drucken' && (
-          <div className="bg-emerald-600 text-white py-3 px-4 sm:px-8 shrink-0 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg z-[50] no-print animate-in slide-in-from-top-full duration-500">
+          <div data-klassio-demo-banner className="border-b border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] py-2 px-3 sm:px-5 shrink-0 flex flex-col xl:flex-row xl:items-center justify-between gap-2 z-[50] no-print">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
-                <Sparkles size={20} className="text-white" />
+              <div className="w-8 h-8 bg-[var(--accent-soft)] rounded-lg flex items-center justify-center shrink-0">
+                <Sparkles size={17} className="text-[var(--accent-ink)]" />
               </div>
-              <p className="text-[0.875rem] font-bold leading-tight">
-                Du erkundest Klassio gerade mit einer Beispielklasse. Möchtest du eine eigene Klasse anlegen oder die Beispieldaten als Basis behalten?
-              </p>
+              <p className="text-xs leading-relaxed text-[var(--text2)]"><strong className="text-[var(--text)]">Beispielklasse.</strong> Lege eine eigene Klasse an oder behalte die Beispieldaten.</p>
             </div>
-            <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto xl:shrink-0">
               <button 
                 onClick={() => {
                   removeDemoData();
                   setShowSetup(true);
                   setPage('setup');
                 }}
-                className="flex-1 md:flex-none px-5 py-2 bg-white text-emerald-700 font-black text-[0.75rem] uppercase tracking-wider rounded-xl shadow-sm hover:bg-emerald-50 transition-all"
+                className="flex-1 min-h-11 sm:flex-none px-3 py-2 bg-[var(--accent)] text-[var(--btn-text)] font-semibold text-xs rounded-lg hover:opacity-90 transition-colors"
               >
                 Eigene Klasse anlegen
               </button>
@@ -982,7 +980,7 @@ function AppContent() {
                   setApp(prev => ({ ...prev, demoModusAktiv: false }));
                   showToast('Viel Spaß beim Ausprobieren! Die Beispieldaten bleiben erhalten.', 'success');
                 }}
-                className="flex-1 md:flex-none px-5 py-2 bg-emerald-500/50 text-white border border-white/20 font-black text-[0.75rem] uppercase tracking-wider rounded-xl hover:bg-emerald-500/70 transition-all"
+                className="flex-1 min-h-11 sm:flex-none px-3 py-2 bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] font-medium text-xs rounded-lg hover:bg-[var(--surface3)] transition-colors"
               >
                 Beispieldaten behalten
               </button>
