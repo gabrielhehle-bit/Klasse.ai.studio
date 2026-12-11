@@ -358,6 +358,13 @@ try{
       'const button=Array.from(document.querySelectorAll("[data-dossier-subject-grid] button")).find(b=>' +
       'b.textContent?.includes('+q(subject)+'));if(!button)return false;button.click();return true;})()');
     if(!selected)throw new Error('No visible Dossier subject card for '+subject);
+    await until(c,'Atlas subject ground in Dossier '+subject,`(() => {
+      const header=document.querySelector('[data-dossier-performance-header]');
+      if(!header || header.getAttribute('data-atlas-dossier-subject')!==${q(subject)}) return false;
+      const style=getComputedStyle(header);
+      return /^#[0-9a-f]{6}$/i.test(header.style.getPropertyValue('--atlas-dossier-subject').trim()) &&
+        style.borderInlineStartWidth==='3px' && style.backgroundImage.startsWith('linear-gradient(');
+    })()`);
     await until(c,'Dossier subject assessment editor available',
       'Boolean(document.querySelector("[data-dossier-performance-header]"))');
   };
