@@ -2164,7 +2164,20 @@ async function main() {
       await openAuditWidget(type,search);
       const frame='[data-widget-type="'+type+'"]', root=frame+' [data-mental-math-mode]';
       const state=`document.querySelector(${q(root)})`, task=`document.querySelector(${q(root+' [data-mental-math-question]')})`;
-      await waitFor(client,type+' opens its migrated mode',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      if(type==='kopfrechnen'){
+        // A new main studio starts at the active class's grade preset, not
+        // necessarily the historical flash default. Check the real preset
+        // and deliberately select the mode used by the independent math audit.
+        await waitFor(client,'main mental math studio offers a valid mode',`['flash','tables','chain'].includes(${state}?.dataset.mentalMathMode)`);
+        const initialMode=await evaluate(client,`${state}.dataset.mentalMathMode`);
+        const initialLevel=await evaluate(client,`Number(${state}.querySelector('select')?.value)`);
+        const expectedPreset=['','flash','flash','tables','chain'][initialLevel];
+        if(expectedPreset && initialMode!==expectedPreset)throw Error('Mental math grade preset disagrees with active mode: '+initialLevel+' / '+initialMode);
+        await clickMathText(root,'Blitzrechnen');
+        await waitFor(client,'main mental math changes to flash through the actual control',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      } else {
+        await waitFor(client,type+' opens its migrated mode',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      }
       await auditWidgetMinimum(type);
       await clickSelector(client,frame+' button[aria-label$="Einstellungen öffnen"]');
       await waitFor(client,type+' opens a native settings dialog',`Boolean(document.querySelector(${q(mathDialog)}))`);
