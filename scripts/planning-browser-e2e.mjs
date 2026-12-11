@@ -275,6 +275,23 @@ async function main() {
       if (canSkip) await clickButton(client, 'Überspringen', true);
     }
     await waitFor(client, 'daily dashboard', 'Array.from(document.querySelectorAll("button")).some(button=>String(button.textContent||"").trim()==="Heute")', 30000);
+    const assertAtlasToday = async mode => {
+      await waitFor(client, 'Atlas Heute '+mode, `(() => {
+        const root=document.querySelector('[data-atlas-today="'+mode+'"]');
+        const focus=root?.querySelector('[data-atlas-lesson-focus]');
+        if(!focus || getComputedStyle(focus).borderInlineStartWidth!=='3px') return false;
+        const rows=[...root.querySelectorAll('[data-atlas-lesson-row]')];
+        return rows.every(row=>row.tagName==='BUTTON' && row.getBoundingClientRect().height>=47.5 &&
+          getComputedStyle(row).borderInlineStartWidth==='3px' &&
+          (!row.style.getPropertyValue('--atlas-lesson-color') || getComputedStyle(row).backgroundImage.startsWith('linear-gradient(')));
+      })()`);
+      await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-atlas-today-'+mode+'.png'));
+    };
+    await assertAtlasToday('compact');
+    await clickButton(client, 'Weitere Übersichten & Widgets', true);
+    await assertAtlasToday('full');
+    await clickButton(client, 'Zur kompakten Startseite', true);
+    await assertAtlasToday('compact');
 
     await clickSidebar(client, 'Wochen-Check');
     await waitFor(client, 'week check renders instead of duplicate daily editor',
