@@ -915,7 +915,8 @@ async function main() {
     });
     const pdfBytes = new Uint8Array(Buffer.from(printedHandover.data,'base64'));
     await fs.writeFile(pdfPath,pdfBytes);
-    const pdf = await getDocument({data:pdfBytes,useSystemFonts:true,disableFontFace:true}).promise;
+    const loadingTask = getDocument({data:pdfBytes,useSystemFonts:true,disableFontFace:true});
+    const pdf = await loadingTask.promise;
     const handoverPages = [];
     for(let pageNo=1; pageNo<=pdf.numPages; pageNo++) {
       const page = await pdf.getPage(pageNo);
@@ -939,7 +940,7 @@ async function main() {
     // No new workflow permissions or artifact paths are required.
     const render = spawnSync('pdftoppm', ['-r','120','-png',pdfPath,SCREENSHOT_PATH.replace(/\.png$/,'-handover-a4-page')], {encoding:'utf8'});
     if (render.error || render.status!==0) console.warn('Optional PDF image rendering unavailable:', render.error?.message || render.stderr);
-    await pdf.destroy();
+    await loadingTask.destroy();
     await client.send('Emulation.setEmulatedMedia', {media:''});
     if (handoverPages.some(p=>Math.abs(p.width-595.28)>3 || Math.abs(p.height-841.89)>3))
       throw new Error('Handover print output is not portrait A4');
