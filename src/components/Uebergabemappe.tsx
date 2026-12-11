@@ -3010,12 +3010,42 @@ export default function Uebergabemappe() {
           .handover-cover-content > div:first-child {
             margin-top: 0 !important;
           }
+          /* The app-wide print framework enlarges grid gaps and headings.
+             Override those defaults only for the cover, not other reports. */
+          .handover-cover-page .grid {
+            gap: 4pt !important;
+          }
+          .handover-cover-page .grid > div {
+            padding: 3pt 5pt !important;
+          }
+          .handover-cover-content > div {
+            margin-top: 5pt !important;
+            padding-top: 3pt !important;
+          }
+          .handover-cover-content > div:first-child {
+            margin-top: 0 !important;
+          }
           .handover-cover-title {
-            margin: 8px 0 !important;
+            margin: 4pt 0 !important;
+          }
+          .handover-cover-title > div:first-child {
+            display: none !important;
+          }
+          .handover-cover-title h1 {
+            font-size: 19pt !important;
+            margin: 0 0 3pt !important;
+          }
+          .handover-cover-page h4 {
+            font-size: 9pt !important;
+            margin: 0 0 3pt !important;
           }
           .handover-cover-page p {
-            margin-bottom: 2pt !important;
-            line-height: 1.2 !important;
+            margin-bottom: 1pt !important;
+            line-height: 1.15 !important;
+          }
+          .handover-cover-page > div:last-child {
+            margin-top: 6pt !important;
+            padding-top: 3pt !important;
           }
           .handover-folder-shell .print-only tr {
             break-inside: avoid;
