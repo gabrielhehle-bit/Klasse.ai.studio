@@ -999,32 +999,32 @@ export default function YearlyPlan() {
   const activeTab = app.settings?.planTab || 'jahresplan';
 
   return (
-    <div className={`yearly-plan-shell flex flex-col space-y-4 bg-[#f4f7f3] ${isFullscreen ? 'fixed inset-0 z-[450] w-screen h-screen overflow-y-auto p-3 sm:p-5' : 'h-full min-w-0 px-4 py-4 lg:px-6'}`}>
+    <div data-klassio-design-pilot="v2-jahresplan" className={`yearly-plan-shell flex flex-col space-y-4 bg-[var(--surface2)] ${isFullscreen ? 'fixed inset-0 z-[450] w-screen h-screen overflow-y-auto p-3 sm:p-5' : 'h-full min-w-0 px-0 py-2 sm:py-3'}`}>
       {/* Header toolbar */}
-      <div data-yearly-header className="flex flex-col gap-3 bg-white p-3 rounded-2xl border border-slate-200 shrink-0">
+      <div data-yearly-header className="flex min-w-0 flex-col gap-3 bg-[var(--surface)] p-3 sm:p-4 rounded-xl border border-[var(--border)] shrink-0">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full justify-start min-w-0">
-          <div className="flex items-center gap-2 mr-auto min-w-[190px]">
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 mr-auto min-w-0">
+            <span className="w-10 h-10 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)] flex items-center justify-center shrink-0">
               <LayoutGrid size={17} />
             </span>
             <div>
-              <h1 className="text-lg font-semibold text-slate-900 leading-tight">Jahresplanung</h1>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] leading-tight">Jahresplanung</h1>
               <p className="text-xs text-slate-500 mt-1">{app.klassenbezeichnung || 'Deine Klasse'} · {app.schuljahr}</p>
             </div>
           </div>
           
-          <div data-planning-view aria-label="Inhalt wählen" className="flex max-w-full flex-wrap bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+          <div data-planning-view aria-label="Inhalt wählen" className="flex max-w-full flex-wrap bg-[var(--surface2)] p-0.5 rounded-lg border border-[var(--border)]">
             <button 
               onClick={() => setApp(prev => ({ ...prev, settings: { ...prev.settings, planTab: 'jahresplan' } }))}
               aria-pressed={activeTab === 'jahresplan'}
-              className={`min-h-11 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${activeTab === 'jahresplan' ? 'bg-white text-slate-800 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}
+              className={`min-h-11 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${activeTab === 'jahresplan' ? 'bg-[var(--surface)] text-[var(--accent-ink)] shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
             >
               Themen & Stoff
             </button>
             <button 
               onClick={() => setApp(prev => ({ ...prev, settings: { ...prev.settings, planTab: 'lernziele' } }))}
               aria-pressed={activeTab === 'lernziele'}
-              className={`min-h-11 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${activeTab === 'lernziele' ? 'bg-white text-slate-800 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}
+              className={`min-h-11 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${activeTab === 'lernziele' ? 'bg-[var(--surface)] text-[var(--accent-ink)] shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
             >
               Lernziele-Tracker
             </button>
@@ -1036,14 +1036,14 @@ export default function YearlyPlan() {
                 <button 
                   onClick={() => setViewMode('table')}
                   aria-pressed={viewMode === 'table'}
-                  className={`min-h-11 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold transition-colors ${viewMode === 'table' ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}
+                  className={`min-h-11 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold transition-colors ${viewMode === 'table' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
                 >
                   Tabelle
                 </button>
                 <button 
                   onClick={() => setViewMode('months')}
                   aria-pressed={viewMode === 'months'}
-                  className={`min-h-11 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold transition-colors ${viewMode === 'months' ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}
+                  className={`min-h-11 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold transition-colors ${viewMode === 'months' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
                 >
                   Monatsübersicht
                 </button>
@@ -1211,7 +1211,7 @@ export default function YearlyPlan() {
             <LernzielTracker />
          </div>
       ) : (
-      <div className="flex-1 min-h-[26rem] sm:min-h-0 relative bg-white rounded-2xl border border-slate-200 flex flex-col shadow-sm overflow-hidden">
+      <div className="flex-1 min-h-[26rem] sm:min-h-0 relative bg-[var(--surface)] rounded-xl border border-[var(--border)] flex flex-col overflow-hidden">
         {/* Progress Bar Gadget */}
         <div className="h-1.5 bg-stone-100 w-full  shrink-0">
           <motion.div 
@@ -1223,7 +1223,7 @@ export default function YearlyPlan() {
         
         {viewMode === 'table' ? (
           <div className="flex-1 flex flex-row overflow-hidden relative">
-            <div className="relative overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-stone-200" ref={scrollContainerRef}>
+            <div data-yearly-table-scroll role="region" aria-label="Jahresplanungstabelle – horizontal und vertikal scrollen" tabIndex={0} className="relative overflow-auto min-w-0 flex-1 scrollbar-thin scrollbar-thumb-stone-200" ref={scrollContainerRef}>
               <table className="w-full border-separate border-spacing-0 text-[0.6875rem] min-w-[1000px]">
               <thead className="sticky top-0 z-40">
                 <tr className="bg-slate-50">
@@ -1571,8 +1571,8 @@ export default function YearlyPlan() {
           </AnimatePresence>
         </div>
       ) : (
-          <div className="flex-1 overflow-y-auto p-6 bg-stone-50/40">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto pb-8">
+          <div className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-5 bg-[var(--surface2)]">
+            <div data-yearly-month-grid className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 max-w-[90rem] mx-auto pb-8">
               {MONATE.map(m => {
                 const monthWeeks = weeks.filter(({ kw, year, monday }) => {
                   return monday.getMonth() === m.num;
@@ -1620,14 +1620,14 @@ export default function YearlyPlan() {
                 });
 
                 return (
-                  <div key={m.name} className={`bg-white border rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col min-h-[300px] ${isCurrentMonth ? 'border-emerald-200 ring-2 ring-emerald-100/50 ring-inset' : 'border-stone-200/60'}`}>
+                  <div key={m.name} data-yearly-month={m.name} className={`min-w-0 bg-[var(--surface)] border rounded-xl p-4 flex flex-col min-h-[240px] ${isCurrentMonth ? "border-[var(--accent)]" : "border-[var(--border)]"}`}>
                     <div className="flex items-center justify-between border-b border-stone-100 pb-3 mb-4 shrink-0">
                       <div className="flex flex-col">
-                        <span className="text-[0.75rem] leading-tight font-black uppercase tracking-widest text-slate-800 flex items-center gap-1.5">
-                          <Calendar size={14} className={isCurrentMonth ? 'text-emerald-600 animate-pulse' : 'text-emerald-500'} />
+                        <span className="text-base leading-tight font-semibold tracking-tight text-[var(--text)] flex items-center gap-2">
+                          <Calendar size={14} className={isCurrentMonth ? 'text-[var(--accent-ink)]' : 'text-[var(--text3)]'} />
                           {m.name}
                         </span>
-                        {isCurrentMonth && <span className="text-[0.4375rem] font-bold text-emerald-600 uppercase tracking-tighter">Aktueller Monat</span>}
+                        {isCurrentMonth && <span className="mt-1 text-xs font-medium text-[var(--accent-ink)]">Aktueller Monat</span>}
                       </div>
                       <span className="text-[0.625rem] font-black text-stone-400 bg-stone-50 border border-stone-200/50 px-2.5 py-1 rounded-lg">
                         SW {monthWeeks[0]?.sw || 0} - {monthWeeks[monthWeeks.length - 1]?.sw || 0}
@@ -1640,7 +1640,7 @@ export default function YearlyPlan() {
                         <p className="text-[0.625rem] font-black uppercase tracking-wider text-stone-400">Keine Themen geplant</p>
                       </div>
                     ) : (
-                      <div className="flex-1 space-y-2.5 overflow-y-auto max-h-[260px] pr-1 scrollbar-thin">
+                      <div className="flex-1 space-y-2 overflow-y-auto max-h-[320px] pr-1 scrollbar-thin">
                         {items.map((item, idx) => {
                           const isHolidayType = item.type === 'holiday';
                           const isSA = item.type === 'sa';
@@ -1662,7 +1662,7 @@ export default function YearlyPlan() {
                           else if (isSonstiges) badgeColor = 'bg-rose-50 border-rose-200 text-rose-850 font-bold';
 
                           return (
-                            <div key={idx} className={`p-2.5 rounded-2xl border text-[0.6875rem] transition-all shadow-sm flex flex-col gap-1 hover:brightness-[0.98] ${badgeColor}`}>
+                            <div key={idx} className={`min-w-0 p-3 rounded-lg border text-xs flex flex-col gap-1 ${badgeColor}`}>
                               <div className="flex items-start justify-between gap-2">
                                 <span className="font-black text-[0.5rem] uppercase tracking-wider shrink-0 bg-white/60 px-1.5 py-0.5 rounded border border-black/5">
                                   SW {item.sw} / KW {item.kw}
