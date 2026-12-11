@@ -39,7 +39,7 @@ export default function StudentDossierHub() {
 
   return (
     <div data-student-dossier-hub className="mx-auto w-full max-w-[1500px] space-y-4 px-3 py-4 sm:px-5 sm:py-5">
-      <header className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      <header className="border-b border-[var(--border)] pb-4 sm:pb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Klasse</p>
@@ -62,7 +62,7 @@ export default function StudentDossierHub() {
           onChange={event => setSearch(event.target.value)}
           placeholder="Kind suchen …"
           aria-label="Kind im Schülerdossier suchen"
-          className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-3 pl-11 pr-4 text-sm font-semibold text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+          className="min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] py-3 pl-11 pr-4 text-sm font-semibold text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
         />
       </div>
 
@@ -78,7 +78,7 @@ export default function StudentDossierHub() {
               key={student.id}
               type="button"
               onClick={() => setSelectedStudentId(student.id)}
-              className="group flex min-h-[4.5rem] items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition hover:border-[var(--accent)]/35 hover:bg-[var(--accent-soft)]/30"
+              className="group flex min-h-[4.5rem] items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition hover:border-[var(--accent)]/35 hover:bg-[var(--accent-soft)]/30"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                 <GraduationCap size={20} />
