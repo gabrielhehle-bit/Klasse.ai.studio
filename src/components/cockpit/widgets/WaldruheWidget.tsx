@@ -346,7 +346,7 @@ export function WaldruheWidget({ widget, isMinimized, showSettings, onCloseSetti
     <div data-practice-root="waldruhe" data-waldruhe-scene={scene} data-waldruhe-mode={mode}
       className="flex h-full min-h-0 w-full flex-col gap-1.5 overflow-hidden p-2 text-slate-900 dark:text-slate-100">
       <div className="relative min-h-0 flex-1">
-        <div className="relative isolate flex h-full min-h-0 flex-col gap-1 overflow-hidden rounded-xl bg-emerald-950 bg-cover bg-center p-1.5 [container-type:size]"
+        <div className="relative isolate flex h-full min-h-0 flex-col gap-1 overflow-hidden rounded-lg bg-emerald-950 bg-cover bg-center p-1.5 [container-type:size]"
           data-waldruhe-landscape data-waldruhe-still={signal !== 'quiet' || !running}
           aria-hidden={showSettings || undefined}
           style={{ backgroundImage: `linear-gradient(#071e24b3, transparent 32%, transparent 68%, #071e2480), url(${setting.background})` }}>
@@ -387,9 +387,9 @@ export function WaldruheWidget({ widget, isMinimized, showSettings, onCloseSetti
         </div>
 
         {showSettings && (
-          <div className="absolute inset-0 z-10 overflow-y-auto overscroll-contain rounded-xl border border-slate-300 bg-slate-50 p-2 text-sm text-slate-900" aria-label="Waldruhe-Einstellungen" role="region">
+          <div className="absolute inset-0 z-10 overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-slate-50 p-2 text-sm text-slate-900" aria-label="Waldruhe-Einstellungen" role="region">
             <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-              <fieldset className="col-span-2 min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+              <fieldset className="col-span-2 min-w-0 rounded-md border border-slate-200 bg-white p-2">
                 <legend className="px-1 font-semibold">Lautstärke für die Arbeitsform</legend>
                 <div className="flex flex-wrap gap-1.5">
                   {workModes.map(workMode => (
