@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { DashboardTodayOverviewProps } from './DashboardTodayOverview';
+import { getDashboardPrimaryLesson } from '../lib/dashboardDayContext';
 
 export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) {
   const { app } = useApp();
@@ -25,8 +26,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
   const visiblePersonalItems = showAllTasks ? personalItems : personalItems.slice(0, 1);
   const visibleItemCount = visibleTodayItems.length + visiblePersonalItems.length;
 
-  const lesson = p.freeDayGreeting ? null : isPreview
-    ? p.todayLessonsList[0] : p.currentLesson || p.nextLesson;
+  const lesson = getDashboardPrimaryLesson(p.todayLessonsList, p.currentLesson, p.nextLesson, isPreview, Boolean(p.freeDayGreeting));
   const lessonLabel = isPreview ? 'Erste Stunde' : p.currentLesson ? 'Jetzt im Unterricht' : 'Nächste Stunde';
   const lessonAction = !isPreview && !p.freeDayGreeting && p.currentLesson ? 'cockpit' : 'wochenplanung';
   const attendanceOpen = !isPreview && p.attendanceRequired && !p.attendanceRecorded;
