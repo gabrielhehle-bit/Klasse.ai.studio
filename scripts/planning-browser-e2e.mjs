@@ -1111,6 +1111,30 @@ async function main() {
     console.log('PASS real handover A4 PDF: two non-blank pages, saved lesson and instruction together.');
 
 
+
+    // Exercise the real diagnostic start page and each destination, without
+    // creating any additional diagnostic records.
+    await clickSidebar(client,'Leistungen');
+    await waitFor(client,'performance hub ready',`Boolean(document.querySelector('[data-performance-hub]'))`);
+    await evaluate(client,`[...document.querySelectorAll('[data-performance-hub] button')].find(b=>b.textContent.includes('Diagnostik'))?.click()`);
+    await waitFor(client,'V2 diagnostic home',`Boolean(document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]'))`);
+    for(const width of [1440,820,390]){
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'V2 diagnostic cards at '+width+'px',`(() => {
+        const root=document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]');
+        const cards=[...(root?.querySelectorAll('button[data-diagnostic-mode]')||[])];
+        return cards.length===3 && cards.every(b=>{const r=b.getBoundingClientRect();return r.height>=44 && r.right<=innerWidth+2 && r.left>=-1;});
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-diagnostik-'+width+'.png'));
+    }
+    for(const [mode,selector] of [['individual','#input-search-student-diagnostic'],['class','[id^="btn-class-domain-"]'],['results','#tab-perspective-kind']]){
+      await evaluate(client,`document.querySelector('[data-diagnostic-mode="'+${q(mode)}+'"]')?.click()`);
+      await waitFor(client,'V2 diagnostic destination '+mode,`Boolean(document.querySelector(${q(selector)})) && document.querySelector('#btn-diagnostic-back')?.getBoundingClientRect().height>=44`);
+      await evaluate(client,`document.querySelector('#btn-diagnostic-back')?.click()`);
+      await waitFor(client,'diagnostic back '+mode,`Boolean(document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]'))`);
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 diagnostic navigation and responsive cards.');
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
   } catch (error) {
