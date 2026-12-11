@@ -1,5 +1,6 @@
 import type { AppState, VertretungsVorbereitung } from '../types';
-import { getKW } from './utils';
+import { getKW, getSchulstartKW, getStartYear, kwToMonday } from './utils';
+import { MAX_LESSON_SLOTS } from '../constants';
 import { toLocalDateInputValue } from './handoverUtils';
 
 export const DEFAULT_COVER_CHECKLIST = [
@@ -41,9 +42,43 @@ export function getCoverDates(draft: Pick<VertretungsVorbereitung, 'rangeMode' |
 }
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-export function getCoverLesson(app: Pick<AppState, 'wochenplanung' | 'stammplan'>, date: Date, hour: number) {
+type CoverPlanSource = Pick<AppState, 'wochenplanung' | 'stammplan'> & Partial<Pick<AppState, 'schuljahr' | 'bundesland'>>;
+
+/** Use exactly the week range offered by buildSchoolYearWeekList. The stored
+ * weekly plan only has KW keys, so a date from another school year must not
+ * accidentally import a lesson with the same week number.
+ */
+export function isCoverDateInSchoolYear(app: Partial<Pick<AppState, 'schuljahr' | 'bundesland'>>, date: Date): boolean {
+  if (!Number.isFinite(date.getTime())) return false;
+  if (!app.schuljahr) return true;
+  const startYear = getStartYear(app.schuljahr);
+  const firstMonday = kwToMonday(getSchulstartKW(app.schuljahr, app.bundesland), startYear);
+  const monday = new Date(date);
+  monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  monday.setHours(12, 0, 0, 0);
+  firstMonday.setHours(12, 0, 0, 0);
+  return monday >= firstMonday && monday < new Date(startYear + 1, 7, 1, 12);
+}
+
+export function getCoverWeeklyEntry(app: CoverPlanSource, date: Date, hour: number) {
+  if (!isCoverDateInSchoolYear(app, date) || !Number.isInteger(hour) || hour < 1 || hour > MAX_LESSON_SLOTS) return undefined;
+  const day = date.getDay();
+  if (day < 1 || day > 5) return undefined;
+  const week = app.wochenplanung?.[getKW(date)];
+  const named = week?.[WEEKDAYS[day]];
+  const numeric = week?.[String(day - 1)];
+  // Same precedence as the planning overview: named slot wins; a legacy
+  // numeric day may supply other slots that do not exist in the named day.
+  return Object.prototype.hasOwnProperty.call(named || {}, hour - 1)
+    ? named?.[hour - 1] : numeric?.[hour - 1];
+}
+
+export function getCoverLesson(app: CoverPlanSource, date: Date, hour: number) {
+  if (!isCoverDateInSchoolYear(app, date) || !Number.isInteger(hour) || hour < 1 || hour > MAX_LESSON_SLOTS) {
+    return { fach: '', thema: '', material: '', hausuebung: '' };
+  }
   const weekday = WEEKDAYS[date.getDay()];
-  const entry: any = app.wochenplanung?.[getKW(date)]?.[weekday]?.[hour - 1] || {};
+  const entry: any = getCoverWeeklyEntry(app, date, hour) || {};
   return {
     fach: String(entry.fach || app.stammplan?.[weekday]?.[hour] || ''),
     thema: String(entry.thema || entry.inhalt || ''),
