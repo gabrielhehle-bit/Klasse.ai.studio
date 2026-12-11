@@ -281,7 +281,7 @@ export const DiagnosticClass: React.FC<DiagnosticClassProps> = ({
   }
 
   return (
-    <div className="max-w-5xl mx-auto py-3 px-2 sm:px-4 space-y-4">
+    <div className="mx-auto w-full max-w-[90rem] space-y-4 py-2 sm:py-3">
       {screeningErrorMessage && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
           <span className="text-xs font-bold text-rose-800">{screeningErrorMessage}</span>

@@ -2037,7 +2037,8 @@ export default function WeeklyPlan() {
 
   const planContent = (
     <div 
-      className={`weekly-plan-shell flex flex-col bg-[#f4f7f3] ${
+      data-klassio-design-pilot="v2-wochenplan"
+      className={`weekly-plan-shell flex flex-col bg-[var(--surface2)] ${
         isFullscreen 
           ? "fixed inset-0 z-[450] w-screen h-[100dvh] overflow-hidden p-2 sm:p-4" 
           : ""
@@ -2072,16 +2073,16 @@ export default function WeeklyPlan() {
       </svg>
       
       {/* 1. FIXED TOP HEADER CONTROL */}
-      <div ref={headerRef} className="bg-[#f4f7f3] border-b border-slate-200 flex flex-col pt-1 shrink-0" data-zoom={app?.settings?.zoomLevel}>
+      <div ref={headerRef} className="bg-[var(--surface2)] border-b border-[var(--border)] flex flex-col pt-1 shrink-0" data-zoom={app?.settings?.zoomLevel}>
         <div className="py-2 sm:py-3">
-          <div data-weekly-header className="flex flex-col bg-white border border-slate-200 rounded-2xl p-3 gap-3 w-full">
+          <div data-weekly-header className="flex min-w-0 flex-col bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 sm:p-4 gap-3 w-full">
             
             {/* Row 1: Title, Date Info, Navigation & Primary Actions */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Wochenplanung</h1>
-                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[0.625rem] font-extrabold rounded-full">
+                  <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text)] tracking-tight">Wochenplanung</h1>
+                  <span className="px-2 py-1 bg-[var(--accent-soft)] text-[var(--accent-ink)] text-xs font-semibold rounded-md tabular-nums">
                     KW {activeKW}
                   </span>
                   {sw && (
@@ -2099,7 +2100,7 @@ export default function WeeklyPlan() {
               {/* Navigation & Actions */}
               <div className="flex min-w-0 flex-1 items-center justify-start lg:justify-end gap-2 flex-wrap">
                 {/* Week Navigation */}
-                <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <div className="flex max-w-full items-center bg-[var(--surface2)] p-0.5 rounded-lg border border-[var(--border)]">
                   <button 
                     onClick={() => {
                       const d = new Date(monday);
@@ -2114,7 +2115,7 @@ export default function WeeklyPlan() {
                   </button>
                   <button 
                     onClick={() => setApp(p => ({ ...p, currentKW: actualKW }))}
-                    className={`min-h-11 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${activeKW === actualKW ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                    className={`min-h-11 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${activeKW === actualKW ? 'bg-white text-emerald-700 shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
                     title="Zur aktuellen Woche springen"
                   >
                     Diese Woche
@@ -2144,7 +2145,7 @@ export default function WeeklyPlan() {
                 {/* Primary Action Button: Wochenplan für Kinder erstellen */}
                 <button
                   onClick={() => setShowSchuelerWochenplanModal(true)}
-                  className="min-h-11 px-3 py-2 bg-amber-50 hover:bg-amber-100 !text-amber-900 font-semibold text-sm rounded-xl border border-amber-300 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 px-3 py-2 bg-[var(--accent-soft)] hover:opacity-90 text-[var(--accent-ink)] font-semibold text-sm rounded-lg border border-[var(--accent)] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   title="Erstellt aus dem aktuellen Wochenplan einen kindgerechten Arbeits-/Aufgabenplan für die Kinder"
                 >
                   <CheckSquare size={16} strokeWidth={2.5} />
@@ -2198,7 +2199,7 @@ export default function WeeklyPlan() {
                   {showWeekMenu && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setShowWeekMenu(false)} />
-                      <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 flex flex-col gap-1 text-left">
+                      <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto overscroll-contain bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl p-2 z-50 flex flex-col gap-1 text-left">
                         <button onClick={() => { setShowWeekMenu(false); setShowSchuelerWochenplanModal(true); }} className="btn !bg-white !text-indigo-700 hover:!bg-indigo-50 !justify-start !text-left text-[0.75rem] leading-tight gap-3 font-bold">
                           <CheckSquare size={14} /> Wochenplan für Kinder erstellen
                         </button>
@@ -2274,26 +2275,26 @@ export default function WeeklyPlan() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
               {/* View Mode */}
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex max-w-full flex-wrap bg-slate-100 p-0.5 rounded-xl border border-slate-200" data-planning-view aria-label="Ansicht wählen">
+                <div className="flex max-w-full flex-wrap bg-[var(--surface2)] p-0.5 rounded-lg border border-[var(--border)]" data-planning-view aria-label="Ansicht wählen">
                   <button
                     type="button"
                     aria-pressed={viewMode === 'grid'}
                     onClick={() => setViewMode('grid')}
-                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all cursor-pointer ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'}`}
+                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all cursor-pointer ${viewMode === 'grid' ? 'bg-[var(--surface)] text-[var(--accent-ink)] shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
                   >
                     <Layout size={12} />
                     <span>Wochenplan</span>
                   </button>
                   <button type="button" onClick={() => setViewMode('day')}
                     aria-pressed={viewMode === 'day'}
-                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all ${viewMode === 'day' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all ${viewMode === 'day' ? 'bg-[var(--surface)] text-[var(--accent-ink)] shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}>
                     <Calendar size={12} /> <span>Tag</span>
                   </button>
                   <button
                     type="button"
                     aria-pressed={viewMode === 'klassenbuch'}
                     onClick={() => setViewMode('klassenbuch')}
-                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all cursor-pointer ${viewMode === 'klassenbuch' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'}`}
+                    className={`min-h-11 px-2.5 py-1 rounded-lg font-semibold text-xs flex items-center gap-1 transition-all cursor-pointer ${viewMode === 'klassenbuch' ? 'bg-[var(--surface)] text-[var(--accent-ink)] shadow-sm' : 'text-[var(--text2)] hover:text-[var(--text)]'}`}
                   >
                     <BookOpen size={12} />
                     <span>Klassenbuch</span>
@@ -2592,7 +2593,7 @@ export default function WeeklyPlan() {
           </div>
         </div>
       ) : viewMode === 'day' ? (
-        <section aria-label="Tagesansicht des Wochenplans" className="w-full rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <section aria-label="Tagesansicht des Wochenplans" className="w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
           <div className="mb-3 flex flex-col gap-3">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">Tagesplanung · {selectedDay}</h2>

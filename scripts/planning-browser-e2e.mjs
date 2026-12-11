@@ -792,6 +792,31 @@ async function main() {
         }
         const layout = await evaluate(client, '(() => {const surface=document.querySelector('+q(selector)+');const controls=Array.from(surface.querySelectorAll("button, #planning-week-picker")).filter(b=>b.getBoundingClientRect().width>0);return {overflow:document.documentElement.scrollWidth>innerWidth+3,heading:surface.querySelector("h1")?.textContent.trim(),smallTargets:controls.filter(b=>b.getBoundingClientRect().height<43).map(b=>b.getAttribute("id")||b.textContent.trim()),selected:Array.from(surface.querySelectorAll("[data-planning-view] button[aria-pressed=true]")).map(b=>b.textContent.trim())};})()');
         if(layout.overflow || !layout.heading || layout.smallTargets.length) throw new Error(page+' layout at '+width+': '+JSON.stringify(layout));
+        if (key === 'yearly') {
+          await waitFor(client,'V2 yearly table scroll region at '+width+'px',`(() => {
+            const root=document.querySelector('[data-klassio-design-pilot="v2-jahresplan"]');
+            const scroll=root?.querySelector('[data-yearly-table-scroll]');
+            const bounds=scroll?.getBoundingClientRect();
+            return !!root && !!scroll && scroll.tabIndex===0 && bounds.width>0 && bounds.right<=innerWidth+3;
+          })()`);
+          await clickButton(client,'Monatsübersicht');
+          await waitFor(client,'V2 yearly month cards at '+width+'px',`(() => {
+            const grid=document.querySelector('[data-yearly-month-grid]');
+            const cards=[...(grid?.querySelectorAll('[data-yearly-month]')||[])];
+            return cards.length>0 && cards.every(card=>card.getBoundingClientRect().right<=innerWidth+3 && card.scrollWidth<=card.clientWidth+2);
+          })()`);
+          await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-yearly-month-'+width+'.png'));
+          await clickButton(client,'Tabelle',true);
+          await waitFor(client,'yearly table restored',`Boolean(document.querySelector('[data-yearly-table-scroll]'))`);
+        }
+        if (key === 'hub' || key === 'weekly') {
+          const pilotSelector = '[data-klassio-design-pilot="' + (key === 'hub' ? 'v2-planung' : 'v2-wochenplan') + '"]';
+          await waitFor(client, 'V2 '+key+' design surface at '+width+'px', `(() => {
+            const root=document.querySelector(${q(pilotSelector)});
+            return !!root && root.getBoundingClientRect().right<=innerWidth+3;
+          })()`);
+          await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-design-v2-'+key+'-'+width+'.png'));
+        }
         await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-'+key+'-'+width+'.png'));
       }
       console.log('✓ '+page+': responsive controls and no page overflow at 390/820/1440px.');
@@ -852,6 +877,141 @@ async function main() {
     })()`);
     if (!closedEditor) throw new Error('Weekly editor close control missing');
     await waitFor(client, 'weekly lesson editor closed without changes', `!document.querySelector('[data-weekly-lesson-editor]')`);
+    // Preview a real saved teaching day through the existing date controls.
+    // On the same weekday, use the already saved lesson in the following week.
+    const previewOffset = await evaluate(client, `(() => {
+      const now = new Date();
+      const names = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+      const idx = names.indexOf(${q(clickedLesson.day)});
+      if (idx < 0) return null;
+      const delta = idx - ((now.getDay()+6)%7);
+      return delta === 0 ? 7 : delta;
+    })()`);
+    if (previewOffset === null) throw new Error('Cannot identify the dashboard preview day');
+    const previewTopic = previewOffset === 7 ? existingTarget : topic;
+    await client.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await clickSidebar(client, 'Heute');
+    await waitFor(client, 'compact Heute view renders', `Boolean(document.querySelector('[data-dashboard-overview]'))`);
+    await clickButton(client, 'Weitere Übersichten & Widgets', true);
+    await waitFor(client, 'extended Heute date controls render', `Boolean(document.querySelector('button[title="Gestern"]')) && !document.querySelector('[data-dashboard-overview]')`);
+    for (let step=0;step<Math.abs(previewOffset);step++) {
+      const moved = await evaluate(client, `(() => {const button = document.querySelector('button[title="' + ${q(previewOffset<0?'Gestern':'Morgen')} + '"]'); if(!button)return false;button.click();return true;})()`);
+      if (!moved) throw new Error('Dashboard date navigation missing');
+      await sleep(120);
+    }
+    const previewCheck = `(() => {
+      const lessons = [...document.querySelectorAll('[data-dashboard-day-lesson]')];
+      const first = lessons[0]?.querySelector('[data-dashboard-day-subject]')?.textContent.trim();
+      const primary = document.querySelector('[data-dashboard-primary-subject]')?.textContent.trim();
+      return Boolean(first && primary === first && lessons.some(el=>el.textContent.includes(${q(previewTopic)})) &&
+        lessons.every(el=>!['frei','pause','unterrichtsfrei'].includes(el.querySelector('[data-dashboard-day-subject]')?.textContent.trim().toLowerCase())));
+    })()`;
+    await waitFor(client, 'extended Heute preview focuses first actual lesson on selected day', previewCheck);
+    await clickButton(client, 'Zur kompakten Startseite', true);
+    await waitFor(client, 'compact Heute preview agrees with extended view', `Boolean(document.querySelector('[data-dashboard-overview]')) && ${previewCheck}`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await waitFor(client, 'compact Heute preview remains correct on mobile', previewCheck);
+    // Responsive sidebar animates out for 300ms after desktop-to-phone resize.
+    // If it is explicitly open, close it using the real backdrop control.
+    await sleep(400);
+    await evaluate(client, `(() => {
+      const nav = document.querySelector('nav[aria-label="Hauptnavigation"]');
+      const sidebar = nav?.closest('aside');
+      const backdrop = sidebar?.previousElementSibling;
+      if (sidebar?.getBoundingClientRect().right > 1 && backdrop && getComputedStyle(backdrop).pointerEvents !== 'none') backdrop.click();
+      return true;
+    })()`);
+    await waitFor(client, 'mobile Heute sidebar is fully closed', `(() => {
+      const sidebar = document.querySelector('nav[aria-label="Hauptnavigation"]')?.closest('aside');
+      return Boolean(sidebar && sidebar.getBoundingClientRect().right <= 1);
+    })()`);
+    await waitFor(client, 'mobile Heute focus is visible and not covered by navigation', `(() => {
+      const el = document.querySelector('[data-dashboard-primary-subject]');
+      if (!el) return false;
+      el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+      const rect = el.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1 && el.contains(top) && document.documentElement.scrollWidth <= innerWidth + 1;
+    })()`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-heute-preview-390.png'));
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS Heute preview: matching lesson focus in both views, saved topic and mobile viewport.');
+    // Design pilot: review the actual application at all three screen sizes.
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'Heute V2 design at '+width+'px',`(() => {
+        const root = document.querySelector('[data-klassio-design-pilot="v2-heute"]');
+        const priority = root?.querySelector('[data-dashboard-day-priority]');
+        const cards = priority ? [...priority.children] : [];
+        if(cards.length!==2) return false;
+        const bounds = priority.getBoundingClientRect();
+        const a=cards[0].getBoundingClientRect(), b=cards[1].getBoundingClientRect();
+        const vertical = b.top >= a.bottom-1;
+        const horizontal = b.left >= a.right-1;
+        return root.scrollWidth<=root.clientWidth+2 && bounds.right<=innerWidth+2 &&
+          a.left>=bounds.left-2 && b.right<=bounds.right+2 &&
+          (innerWidth<640 ? vertical : (vertical || horizontal)) &&
+          [...priority.querySelectorAll('button')].every(button=>button.getBoundingClientRect().height>=44);
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-heute-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS Heute V2 pilot: responsive priority cards, readable width and touch targets at 1440, 820 and 390px.');
+    // Preserve desktop rail preference while opening the full mobile drawer.
+    await evaluate(client, `document.querySelector('button[aria-label="Seitenleiste einklappen"]')?.click()`);
+    await waitFor(client,'desktop collapsed rail', `document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail === 'true'`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await evaluate(client, `document.querySelector('button[aria-label="Navigation öffnen"]')?.click()`);
+    await waitFor(client,'mobile drawer restores labels despite collapsed desktop preference', `(() => {
+      const rail = document.querySelector('[data-klassio-design-navigation]');
+      const item = rail?.querySelector('[data-menu-id="klasse"]');
+      const r=rail?.getBoundingClientRect();
+      return rail?.dataset.compactRail==='false' && item?.textContent.trim()==='Klasse' && r?.left>=-1 && r?.right<=innerWidth+1;
+    })()`);
+    await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-navigation-390.png'));
+    await evaluate(client, `document.querySelector('[data-menu-id="klasse"]')?.click()`);
+    await waitFor(client,'mobile drawer navigates to class',`Boolean(document.querySelector('[data-class-hub]'))`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await waitFor(client,'desktop rail preference still saved',`document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail==='true'`);
+    await evaluate(client,`document.querySelector('button[aria-label="Seitenleiste ausklappen"]')?.click()`);
+    await waitFor(client,'desktop sidebar restored',`document.querySelector('[data-klassio-design-navigation]')?.dataset.compactRail==='false'`);
+    await setInputByPlaceholder(client,'z. B. Sitzplan, Ausflug, Eltern, Checkliste','Sitzplan');
+    await waitFor(client,'class function search remains usable',`Boolean(document.querySelector('[data-class-module="sitzplan"]')) && document.querySelectorAll('[data-class-module]').length===1`);
+    await evaluate(client,`document.querySelector('button[aria-label="Funktionssuche leeren"]')?.click()`);
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'class V2 responsive at '+width+'px',`(() => {
+        const root = document.querySelector('[data-klassio-design-pilot="v2-klasse"]');
+        const cards = [...(root?.querySelectorAll('[data-class-module]') || [])];
+        return !!root && cards.length>=6 && root.scrollWidth<=root.clientWidth+2 &&
+          cards.every(card=>card.getBoundingClientRect().right<=innerWidth+2 && card.getBoundingClientRect().height>=44);
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-klasse-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 navigation and class: mobile labels, desktop preference, search and responsive module cards.');
+    await evaluate(client,`document.querySelector('[data-class-module="schueler"]')?.click()`);
+    await waitFor(client,'V2 class list opens',`Boolean(document.querySelector('[data-klassio-design-pilot="v2-klassenliste"]'))`);
+    await clickButton(client,'Liste',true);
+    await waitFor(client,'V2 student table displays fictional children',`Boolean(document.querySelector('[data-student-list-scroll] tbody tr'))`);
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'V2 class list controls and name column at '+width+'px',`(() => {
+        const region = document.querySelector('[data-student-list-scroll]');
+        const name = region?.querySelector('tbody tr td:nth-child(2)');
+        const dossier = name?.querySelector('button[title="Schülerdossier öffnen"]');
+        const search = document.querySelector('input[placeholder="Name oder Schülernummer suchen..."]');
+        const bounds=region?.getBoundingClientRect();
+        return !!name && !!search && bounds?.right<=innerWidth+2 &&
+          getComputedStyle(name).position==='sticky' && dossier?.getBoundingClientRect().height>=44 &&
+          search.getBoundingClientRect().height>=44;
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-klassenliste-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 class list: sticky student names, touch targets and responsive scroll region.');
+
+
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
     const handoverDate = await evaluate(client, `(() => {
@@ -951,6 +1111,30 @@ async function main() {
     console.log('PASS real handover A4 PDF: two non-blank pages, saved lesson and instruction together.');
 
 
+
+    // Exercise the real diagnostic start page and each destination, without
+    // creating any additional diagnostic records.
+    await clickSidebar(client,'Leistungen');
+    await waitFor(client,'performance hub ready',`Boolean(document.querySelector('[data-performance-hub]'))`);
+    await evaluate(client,`[...document.querySelectorAll('[data-performance-hub] button')].find(b=>b.textContent.includes('Diagnostik'))?.click()`);
+    await waitFor(client,'V2 diagnostic home',`Boolean(document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]'))`);
+    for(const width of [1440,820,390]){
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'V2 diagnostic cards at '+width+'px',`(() => {
+        const root=document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]');
+        const cards=[...(root?.querySelectorAll('button[data-diagnostic-mode]')||[])];
+        return cards.length===3 && cards.every(b=>{const r=b.getBoundingClientRect();return r.height>=44 && r.right<=innerWidth+2 && r.left>=-1;});
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-diagnostik-'+width+'.png'));
+    }
+    for(const [mode,selector] of [['individual','#input-search-student-diagnostic'],['class','[id^="btn-class-domain-"]'],['results','#tab-perspective-kind']]){
+      await evaluate(client,`document.querySelector('[data-diagnostic-mode="'+${q(mode)}+'"]')?.click()`);
+      await waitFor(client,'V2 diagnostic destination '+mode,`Boolean(document.querySelector(${q(selector)})) && document.querySelector('#btn-diagnostic-back')?.getBoundingClientRect().height>=44`);
+      await evaluate(client,`document.querySelector('#btn-diagnostic-back')?.click()`);
+      await waitFor(client,'diagnostic back '+mode,`Boolean(document.querySelector('[data-klassio-design-pilot="v2-diagnostik"]'))`);
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 diagnostic navigation and responsive cards.');
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
   } catch (error) {

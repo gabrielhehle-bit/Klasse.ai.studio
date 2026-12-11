@@ -63,7 +63,7 @@ export const DiagnosticResults: React.FC<DiagnosticResultsProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto py-3 px-2 sm:px-4 space-y-5">
+    <div className="mx-auto w-full max-w-[90rem] space-y-5 py-2 sm:py-3">
       {/* 1. Navigation Header */}
       <DiagnosticNavigationHeader
         title="Ergebnisse & Entwicklung"
@@ -78,11 +78,12 @@ export const DiagnosticResults: React.FC<DiagnosticResultsProps> = ({
 
       {/* 2. Perspective Toggle: Kind (Standard) vs. Klasse */}
       <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-        <div className="inline-flex p-1 bg-slate-100/90 rounded-2xl border border-slate-200/60 shadow-2xs">
+        <div className="inline-flex max-w-full flex-wrap gap-1 p-1 bg-[var(--surface2)] rounded-xl border border-[var(--border)]">
           <button
             id="tab-perspective-kind"
+            aria-pressed={perspective === 'kind'}
             onClick={() => setPerspective('kind')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               perspective === 'kind'
                 ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-900/5'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
@@ -94,8 +95,9 @@ export const DiagnosticResults: React.FC<DiagnosticResultsProps> = ({
 
           <button
             id="tab-perspective-klasse"
+            aria-pressed={perspective === 'klasse'}
             onClick={() => setPerspective('klasse')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               perspective === 'klasse'
                 ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-900/5'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'

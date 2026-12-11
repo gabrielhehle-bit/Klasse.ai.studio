@@ -447,65 +447,65 @@ export default function DossierLeistungen({
     return (
       <div className="space-y-6">
         {/* Compact subject header: navigation + current state + daily classroom data */}
-        <section data-dossier-performance-header className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 lg:flex-row lg:items-center lg:justify-between">
+        <section data-dossier-performance-header data-klassio-dossier-performance="v2" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={() => setSelectedSubject(null)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+              <button type="button" onClick={() => setSelectedSubject(null)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text2)] transition hover:bg-[var(--surface2)]">
                 <ArrowLeft size={14}/> Fächer
               </button>
-              <span className="hidden text-[0.65rem] font-bold uppercase tracking-wider text-slate-400 sm:inline">Ganzes Schuljahr</span>
+              <span className="hidden text-[0.65rem] font-bold uppercase tracking-wider text-[var(--text3)] sm:inline">Ganzes Schuljahr</span>
             </div>
             <div className="flex min-w-0 items-center gap-1.5">
-              <button type="button" aria-label="Vorheriges Fach" disabled={faecher.indexOf(s.fach) === 0} onClick={() => setSelectedSubject(faecher[faecher.indexOf(s.fach)-1])} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-30"><ArrowLeft size={15}/></button>
+              <button type="button" aria-label="Vorheriges Fach" disabled={faecher.indexOf(s.fach) === 0} onClick={() => setSelectedSubject(faecher[faecher.indexOf(s.fach)-1])} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] disabled:opacity-30"><ArrowLeft size={15}/></button>
               <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
-                <select aria-label="Fach auswählen" value={s.fach} onChange={e=>setSelectedSubject(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-black text-slate-800">
+                <select aria-label="Fach auswählen" value={s.fach} onChange={e=>setSelectedSubject(e.target.value)} className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-3 text-sm font-black text-[var(--text)]">
                   {faecher.map(f=><option key={f} value={f}>{f}</option>)}
                 </select>
               </div>
-              <button type="button" aria-label="Nächstes Fach" disabled={faecher.indexOf(s.fach) === faecher.length-1} onClick={() => setSelectedSubject(faecher[faecher.indexOf(s.fach)+1])} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-30"><ChevronRight size={15}/></button>
+              <button type="button" aria-label="Nächstes Fach" disabled={faecher.indexOf(s.fach) === faecher.length-1} onClick={() => setSelectedSubject(faecher[faecher.indexOf(s.fach)+1])} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] disabled:opacity-30"><ChevronRight size={15}/></button>
             </div>
           </div>
 
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-lg font-black text-slate-900">{s.fach}</h3>
-                <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.65rem] font-bold text-slate-700">{getModeBadge(s.mode)}</span>
-                {s.trend.direction !== 'none' && <span className={`rounded-full px-2 py-0.5 text-[0.62rem] font-bold ${s.trend.direction==='down'?'bg-rose-100 text-rose-800':s.trend.direction==='up'?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-700'}`}>{s.trend.label}</span>}
+                <h3 className="text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">{s.fach}</h3>
+                <span className="rounded-md border border-[var(--border)] bg-[var(--surface2)] px-2 py-0.5 text-[0.65rem] font-bold text-[var(--text2)]">{getModeBadge(s.mode)}</span>
+                {s.trend.direction !== 'none' && <span className={`rounded-full px-2 py-0.5 text-[0.62rem] font-bold ${s.trend.direction==='down'?'bg-rose-100 text-rose-800':s.trend.direction==='up'?'bg-emerald-100 text-emerald-800':'bg-[var(--surface2)] text-[var(--text2)]'}`}>{s.trend.label}</span>}
               </div>
-              <p className="mt-1 text-xs text-slate-500">{s.itemsCount} {s.itemsCount===1?'Leistungsnachweis':'Leistungsnachweise'} · Daten aus derselben Notenmappe</p>
+              <p className="mt-1 text-xs text-[var(--text2)]">{s.itemsCount} {s.itemsCount===1?'Leistungsnachweis':'Leistungsnachweise'} · Daten aus derselben Notenmappe</p>
             </div>
-            <button type="button" onClick={() => handleOpenAddModal(s.fach)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-slate-800">
+            <button type="button" onClick={() => handleOpenAddModal(s.fach)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 text-sm font-semibold text-[var(--btn-text)] transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
               <Plus size={14}/> Leistungsnachweis eintragen
             </button>
           </div>
 
-          <div data-dossier-performance-glance className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/55 p-3">
+          <div data-dossier-performance-glance className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-lg border border-indigo-100 bg-indigo-50/55 p-3">
               <div className="text-[0.62rem] font-black uppercase tracking-wider text-indigo-500">Bewertungsstand</div>
-              <div className="mt-1 text-lg font-black text-slate-900">{s.currentDisplay}</div>
-              <div className="mt-0.5 text-[0.65rem] text-slate-500">{s.endnote ? 'Endnote fixiert: '+s.endnote : getModeBadge(s.mode)}</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{s.currentDisplay}</div>
+              <div className="mt-0.5 text-[0.65rem] text-[var(--text2)]">{s.endnote ? 'Endnote fixiert: '+s.endnote : getModeBadge(s.mode)}</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <div className="text-[0.62rem] font-black uppercase tracking-wider text-slate-400">Nachweise</div>
-              <div className="mt-1 text-lg font-black text-slate-900">{s.itemsCount}</div>
-              <div className="mt-0.5 truncate text-[0.65rem] text-slate-500">{s.latestItem ? 'Zuletzt: '+s.latestItem.label : 'Noch keine Bewertung erfasst'}</div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3">
+              <div className="text-[0.62rem] font-black uppercase tracking-wider text-[var(--text3)]">Nachweise</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{s.itemsCount}</div>
+              <div className="mt-0.5 break-words text-xs text-[var(--text2)]">{s.latestItem ? 'Zuletzt: '+s.latestItem.label : 'Noch keine Bewertung erfasst'}</div>
             </div>
-            <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
+            <div className="rounded-lg border border-amber-100 bg-amber-50/60 p-3">
               <div className="flex items-center gap-1 text-[0.62rem] font-black uppercase tracking-wider text-amber-700"><Star size={11}/>Mitarbeit</div>
-              <div className="mt-1 text-lg font-black text-slate-900">{s.participation.total}</div>
-              <div className="mt-0.5 text-[0.65rem] text-slate-500">{s.participation.total === 1 ? 'Fachstern' : 'Fachsterne'}</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{s.participation.total}</div>
+              <div className="mt-0.5 text-[0.65rem] text-[var(--text2)]">{s.participation.total === 1 ? 'Fachstern' : 'Fachsterne'}</div>
             </div>
-            <div className="rounded-xl border border-rose-100 bg-rose-50/55 p-3">
+            <div className="rounded-lg border border-rose-100 bg-rose-50/55 p-3">
               <div className="flex items-center gap-1 text-[0.62rem] font-black uppercase tracking-wider text-rose-700"><CheckCircle2 size={11}/>Hausübungen</div>
-              <div className="mt-1 text-lg font-black text-slate-900">{s.homework.tracked ? s.homework.missing : '–'}</div>
-              <div className="mt-0.5 text-[0.65rem] text-slate-500">{s.homework.tracked ? 'fehlende HÜ' : 'nicht erfasst'}</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{s.homework.tracked ? s.homework.missing : '–'}</div>
+              <div className="mt-0.5 text-[0.65rem] text-[var(--text2)]">{s.homework.tracked ? 'fehlende HÜ' : 'nicht erfasst'}</div>
             </div>
           </div>
 
-          <details className="mt-3 border-t border-slate-100 pt-3">
-            <summary className="cursor-pointer text-xs font-semibold text-slate-500">Gewichtung, Lernziele & weitere Details</summary>
-            <p className="mt-2 text-xs text-slate-500">Gewichtung: {s.weightsSummary}</p>
+          <details className="mt-3 border-t border-[var(--border)] pt-3">
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--text2)]">Gewichtung, Lernziele & weitere Details</summary>
+            <p className="mt-2 text-xs text-[var(--text2)]">Gewichtung: {s.weightsSummary}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {onNavigateTab && <button type="button" onClick={() => onNavigateTab('lernziele', { fach: s.fach })} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-xs font-bold text-indigo-800"><Target size={13}/> Lernziele zu {s.fach} anzeigen</button>}
               {diagnosticsForSelectedSubject.length > 0 && onNavigateTab && <button type="button" onClick={() => onNavigateTab('diagnostik')} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-bold text-blue-800"><Stethoscope size={13}/> {diagnosticsForSelectedSubject.length} Diagnostik-Einträge vorhanden</button>}

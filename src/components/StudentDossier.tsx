@@ -351,31 +351,31 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
         : 'mx-auto w-full max-w-7xl flex flex-col gap-4 min-h-[85vh] pb-20 px-3 sm:px-5 lg:px-7'
     } animate-in fade-in slide-in-from-bottom-4 duration-500`}>
       {/* COMPACT STUDENT NAVIGATION — single shared header for normal and focus mode */}
-      <div data-student-dossier-nav className={`print:hidden flex flex-col gap-2 rounded-2xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${app.dossierFocusMode?'mx-3 mt-3 border-slate-700 bg-slate-900 text-white':'border-slate-200 bg-white'}`}>
+      <div data-student-dossier-nav data-klassio-design-pilot="v2-dossier" className={`print:hidden flex flex-col gap-2 rounded-2xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${app.dossierFocusMode?'mx-3 mt-3 border-slate-700 bg-slate-900 text-white':'border-[var(--border)] bg-[var(--surface)]'}`}>
         <div className="flex min-w-0 items-center gap-2.5">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+              className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-[var(--border)] bg-[var(--surface2)] text-[var(--text2)] hover:bg-[var(--surface3)] hover:text-[var(--text)]'}`}
               title={backLabel}
               aria-label={backLabel}
             >
               <ArrowLeft size={15} />
             </button>
           )}
-          <div aria-label="Initialen" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xs font-black ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-200':'border-slate-200 bg-slate-100 text-slate-700'}`}>
+          <div aria-label="Initialen" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xs font-black ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-200':'border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
             {student.vorname.charAt(0)}{student.nachname.charAt(0)}
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <p className={`truncate text-sm font-black ${app.dossierFocusMode?'text-white':'text-slate-900'}`}>{student.vorname} {student.nachname}</p>
+              <p className={`break-words text-lg font-semibold tracking-tight ${app.dossierFocusMode?'text-white':'text-[var(--text)]'}`}>{student.vorname} {student.nachname}</p>
               {isBirthdayToday&&<span className="rounded-md bg-pink-100 px-1.5 py-0.5 text-[0.58rem] font-black text-pink-700">🎉 Geburtstag</span>}
               {isSpf&&<span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[0.58rem] font-black text-rose-700">SPF</span>}
               {isEspf&&<span className="rounded-md border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[0.58rem] font-black text-cyan-700">ESPF</span>}
               {isDaz&&<span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[0.58rem] font-black text-amber-700">DAZ</span>}
             </div>
-            <p className={`truncate text-[0.62rem] font-semibold ${app.dossierFocusMode?'text-slate-400':'text-slate-500'}`}>Schülerdossier · {app.klassenbezeichnung || 'Klasse'} · {app.schuljahr || 'Schuljahr'} · Geschlecht: {getStudentGenderLabel(student.geschlecht)}</p>
+            <p className={`break-words text-xs font-medium ${app.dossierFocusMode?'text-slate-400':'text-[var(--text2)]'}`}>Schülerdossier · {app.klassenbezeichnung || 'Klasse'} · {app.schuljahr || 'Schuljahr'} · Geschlecht: {getStudentGenderLabel(student.geschlecht)}</p>
           </div>
         </div>
 
@@ -385,7 +385,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
             onClick={() => switchStudent(previousStudent?.id)}
             disabled={!previousStudent}
             aria-label={previousStudent ? `Vorheriges Kind: ${previousStudent.vorname} ${previousStudent.nachname}` : 'Kein vorheriges Kind'}
-            className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-30 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+            className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-30 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] hover:bg-[var(--surface2)]'}`}
           >
             <ArrowLeft size={14} />
           </button>
@@ -395,7 +395,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
               aria-label="Kind im Schülerdossier auswählen"
               value={student.id}
               onChange={(e) => onStudentChange && onStudentChange(e.target.value)}
-              className={`min-h-11 w-full appearance-none rounded-xl border px-3 py-2 pr-8 text-xs font-black outline-none transition focus:ring-2 focus:ring-indigo-400 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-white':'border-slate-200 bg-slate-50 text-slate-800'}`}
+              className={`min-h-11 w-full appearance-none rounded-xl border px-3 py-2 pr-8 text-xs font-black outline-none transition focus:ring-2 focus:ring-indigo-400 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-white':'border-[var(--border)] bg-[var(--surface2)] text-[var(--text)]'}`}
               disabled={!onStudentChange}
             >
               {app.schueler.map((s) => <option key={s.id} value={s.id}>{s.vorname} {s.nachname}</option>)}
@@ -408,7 +408,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
             onClick={() => switchStudent(nextStudent?.id)}
             disabled={!nextStudent}
             aria-label={nextStudent ? `Nächstes Kind: ${nextStudent.vorname} ${nextStudent.nachname}` : 'Kein nächstes Kind'}
-            className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-30 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+            className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-30 ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700':'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] hover:bg-[var(--surface2)]'}`}
           >
             <ChevronRight size={14} />
           </button>
@@ -429,12 +429,12 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
       <div className={`flex-1 min-w-0 overflow-visible ${
         app.dossierFocusMode 
           ? 'bg-white rounded-none border-0 shadow-none p-3 md:p-5' 
-          : 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 md:p-6'
+          : 'bg-[var(--surface)] rounded-xl border border-[var(--border)] p-3 sm:p-5 md:p-6'
       } min-h-[70vh] flex flex-col justify-between print:p-0 print:border-none print:shadow-none print:rounded-none`}>
         <div>
           {/* Dossierbereiche: one compact navigation level */}
           {!app.dossierFocusMode && (
-          <div data-student-dossier-areas className="mb-4 border-b border-slate-100 pb-3 print:hidden">
+          <div data-student-dossier-areas className="mb-4 border-b border-[var(--border)] pb-3 print:hidden">
               <span className="sr-only">4 Bereiche</span>
               <p id="dossier-mobile-main-nav-hint" data-dossier-mobile-nav-hint
                 className="mb-1.5 text-right text-[11px] font-medium text-slate-500 sm:hidden">
@@ -468,13 +468,13 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => handleSelectArea(area.id)}
-                      className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-black transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                      className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${
                         isActive
-                          ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] hover:bg-[var(--surface2)] hover:text-[var(--text)]'
                       }`}
                     >
-                      <AreaIcon size={14} className={isActive ? 'text-indigo-300' : 'text-slate-400'} />
+                      <AreaIcon size={14} className={isActive ? 'text-[var(--accent-ink)]' : 'text-[var(--text3)]'} />
                       <span>{area.label}</span>
                       {badgeNode}
                     </button>

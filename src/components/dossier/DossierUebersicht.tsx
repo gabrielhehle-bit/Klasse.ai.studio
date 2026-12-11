@@ -182,14 +182,14 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
     weekend:'bg-slate-50 ring-1 ring-inset ring-slate-100',
   };
   const chartAxes=<><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0"/><XAxis dataKey="label" tick={{fontSize:10}} axisLine={false} tickLine={false} minTickGap={20}/></>;
-  const card='min-w-0 rounded-2xl border border-slate-200 bg-white p-4';
+  const card='min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5';
 
-  return <div className="space-y-4" data-dossier-overview>
-    <section data-dossier-cockpit data-klassio-area aria-label="Schnellüberblick" className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
+  return <div className="space-y-5 sm:space-y-6" data-dossier-overview data-klassio-dossier-content="v2">
+    <section data-dossier-cockpit data-klassio-area aria-label="Schnellüberblick" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[0.62rem] font-black uppercase tracking-[0.18em] text-slate-400">Auf einen Blick</p>
-          <h2 className="mt-0.5 text-lg font-black text-slate-900">Wie läuft es gerade?</h2>
+          <h2 className="mt-0.5 text-lg font-black text-slate-900">Lernalltag im Überblick</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[0.68rem] font-semibold text-slate-500">Ganzes Schuljahr · Details per Klick</span>
@@ -199,23 +199,23 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
           </button>}
         </div>
       </div>
-      <div aria-label="Kernüberblick" className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('beobachtungen_verlauf')} className="rounded-xl border border-teal-100 bg-white p-3 text-left transition hover:border-teal-200">
+      <div aria-label="Kernüberblick" className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 xl:grid-cols-4">
+        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('beobachtungen_verlauf')} className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           <span className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-wider text-teal-700"><CalendarDays size={14}/>Anwesenheit</span>
-          <strong className="mt-2 block truncate text-base font-black text-slate-900">{todayStatus}</strong>
+          <strong className="mt-2 block break-words text-base font-semibold text-[var(--text)]">{todayStatus}</strong>
           <span className="mt-1 block text-[0.68rem] leading-snug text-slate-500">{yearStats.excused+yearStats.unexcused} Fehlstunden im Schuljahr</span>
         </button>
-        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('leistungen')} className="rounded-xl border border-amber-100 bg-white p-3 text-left transition hover:border-amber-200">
+        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('leistungen')} className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           <span className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-wider text-amber-700"><Star size={14}/>Mitarbeit</span>
           <strong className="mt-2 block text-lg font-black text-slate-900">{totalParticipation} ★</strong>
           <span className="mt-1 block text-[0.68rem] leading-snug text-slate-500">{participationSubjects}/{subjects.length||0} Fächer mit Einträgen</span>
         </button>
-        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('beobachtungen_verlauf')} className="rounded-xl border border-violet-100 bg-white p-3 text-left transition hover:border-violet-200">
+        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('beobachtungen_verlauf')} className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           <span className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-wider text-violet-700"><Activity size={14}/>Verhalten & Befinden</span>
-          <strong className="mt-2 block truncate text-sm font-black text-slate-900">{latestStage?latestStage.icon+' '+latestStage.label:'Noch kein Verhalten'}</strong>
-          <span className="mt-1 block truncate text-[0.68rem] text-slate-500">{mood?mood.emoji+' '+mood.label:`${yearStats.moodCount} Befindens-Rückmeldungen`}</span>
+          <strong className="mt-2 block break-words text-base font-semibold text-[var(--text)]">{latestStage?latestStage.icon+' '+latestStage.label:'Noch kein Verhalten'}</strong>
+          <span className="mt-1 block break-words text-xs text-[var(--text2)]">{mood?mood.emoji+' '+mood.label:`${yearStats.moodCount} Befindens-Rückmeldungen`}</span>
         </button>
-        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('leistungen')} className="rounded-xl border border-indigo-100 bg-white p-3 text-left transition hover:border-indigo-200">
+        <button data-dossier-summary-card data-klassio-interactive type="button" onClick={()=>onTabChange('leistungen')} className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           <span className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-wider text-indigo-700"><BarChart3 size={14}/>Lernentwicklung</span>
           <strong className="mt-2 block text-lg font-black text-slate-900">{assessedSubjects}/{subjects.length||0} Fächer</strong>
           <span className={`mt-1 block text-[0.68rem] leading-snug ${missingHomework>0?'font-semibold text-rose-700':'text-slate-500'}`}>{totalAssessments} Nachweise · {homeworkCoreText}</span>
@@ -227,7 +227,7 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[0.62rem] font-black uppercase tracking-[0.18em] text-slate-400">Mitarbeit, Verhalten, Befinden & Anwesenheit</p>
-          <h2 className="mt-0.5 text-base font-bold text-slate-900">Verläufe, die etwas sagen</h2>
+          <h2 className="mt-0.5 text-base font-bold text-slate-900">Entwicklung im Zeitverlauf</h2>
           <p className="mt-1 text-xs text-slate-500">Zeitverlauf statt dekorativer Kennzahlen · Werte per Tipp oder Mauszeiger</p>
         </div>
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Zeitraum der Alltagsdiagramme">
@@ -323,17 +323,17 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
             className="flex min-h-16 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-3 text-left transition hover:border-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
             <span className="min-w-0"><strong className="block truncate text-sm font-bold text-slate-800">{cardData.fach}</strong><span className="mt-0.5 block text-[0.68rem] text-slate-500">Noch keine Bewertung oder Mitarbeit erfasst</span></span><ArrowRight size={16} className="shrink-0 text-slate-400"/>
           </button>;
-          return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)} className="group rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><span className="block truncate text-sm font-black text-slate-900">{cardData.fach}</span><span className="mt-0.5 block text-[0.62rem] font-semibold text-slate-400">{cardData.mode==='grades'?'Noten 1–5':cardData.mode==='percent'?'Prozent':'Punkte'}</span></div>
-              <div className="shrink-0 text-right"><strong className={`block text-base font-black ${cardData.avg===null&&!cardData.hasFinal?'text-slate-400':'text-indigo-700'}`}>{cardData.hasFinal?'Endnote ':cardData.mode==='grades'&&cardData.avg!==null?'Ø ':''}{cardData.display}</strong><span className="text-[0.62rem] font-semibold text-slate-500">{cardData.trendLabel}</span></div>
+          return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)} data-dossier-subject-card data-assessment-state={cardData.normalizedCurrent === null ? "missing" : "recorded"} className="group min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 text-left transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0"><span className="block break-words text-base font-semibold text-[var(--text)]">{cardData.fach}</span><span className="mt-0.5 block text-[0.62rem] font-semibold text-slate-400">{cardData.mode==='grades'?'Noten 1–5':cardData.mode==='percent'?'Prozent':'Punkte'}</span></div>
+              <div className="min-w-0 sm:text-right"><strong className={`block break-words text-lg font-semibold tabular-nums ${cardData.avg===null&&!cardData.hasFinal?'text-[var(--text2)]':'text-[var(--accent-ink)]'}`}>{cardData.hasFinal?'Endnote ':cardData.mode==='grades'&&cardData.avg!==null?'Ø ':''}{cardData.display}</strong><span className="text-[0.62rem] font-semibold text-slate-500">{cardData.trendLabel}</span></div>
             </div>
-            <div className="mt-3 grid grid-cols-[1fr_5.5rem] items-center gap-3">
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
               <div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-label={`Bewertungsstand ${cardData.fach}`}><div className="h-full rounded-full bg-indigo-500 transition-all" style={{width:`${cardData.normalizedCurrent??0}%`}}/></div>
+                {cardData.normalizedCurrent === null ? <span data-dossier-assessment-missing className="text-xs text-[var(--text2)]">Bewertungsstand noch offen</span> : <div data-dossier-assessment-bar role="meter" aria-label={`Bewertungsstand ${cardData.fach}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={cardData.normalizedCurrent} aria-valuetext={cardData.display} className="h-2 overflow-hidden rounded-full bg-[var(--surface3)]"><div className="h-full rounded-full bg-[var(--accent)] transition-colors" style={{width:`${cardData.normalizedCurrent}%`}}/></div>}
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.65rem] text-slate-600"><span>{cardData.assessmentCount === 0 && (cardData.avg !== null || cardData.hasFinal) ? 'Keine Einzelbewertung erfasst' : `${cardData.assessmentCount} ${cardData.assessmentCount === 1 ? 'Nachweis' : 'Nachweise'}`}</span><span className={cardData.participation.hasData?'':'text-slate-400'}>{participationText}</span><span className={!cardData.homework.tracked?'text-slate-400':cardData.homework.missing>0?'font-bold text-rose-700':''}>{homeworkText}</span></div>
               </div>
-              <div data-subject-sparkline className="h-9 text-indigo-500">{points?<svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label={`Verlauf ${cardData.fach}`}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="100" cy={27-(Math.max(0,Math.min(100,cardData.trendValues[cardData.trendValues.length-1]))*0.22)} r="3" fill="currentColor"/></svg>:<div className="flex h-full items-center justify-center rounded-lg bg-slate-50 px-1 text-center text-[0.58rem] font-semibold leading-tight text-slate-400">Trend ab 2</div>}</div>
+              <div data-subject-sparkline className="h-9 min-w-0 text-[var(--accent-ink)]">{points?<svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label={`Verlauf ${cardData.fach}`}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="100" cy={27-(Math.max(0,Math.min(100,cardData.trendValues[cardData.trendValues.length-1]))*0.22)} r="3" fill="currentColor"/></svg>:<div className="flex h-full items-center justify-center rounded-lg bg-slate-50 px-1 text-center text-[0.58rem] font-semibold leading-tight text-slate-400">Trend ab 2</div>}</div>
             </div>
           </button>;
         })}

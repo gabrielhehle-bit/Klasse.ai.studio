@@ -29,13 +29,13 @@ export function CockpitWidgetArchive({ savedTypes, pinnedTypes, onOpenWidget, on
   const ordered = archiveItems.filter(item => hasSavedData(item.type) && matchesCockpitWidgetSearch(item, query));
 
   return createPortal(
-    <dialog ref={dialogRef} onClose={onClose} aria-labelledby="cockpit-archive-title"
+    <dialog data-klassio-design-pilot="v2-cockpit-archive" ref={dialogRef} onClose={onClose} aria-labelledby="cockpit-archive-title"
       onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-      className="fixed inset-0 m-auto h-[min(78dvh,42rem)] w-[min(94vw,36rem)] max-w-none rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">
+      className="fixed inset-0 m-auto h-[min(78dvh,42rem)] w-[min(94vw,36rem)] max-w-none rounded-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50">
       <div className="flex h-full min-h-0 flex-col">
         <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
           <div>
-            <h2 id="cockpit-archive-title" className="text-lg font-black">Widget-Archiv</h2>
+            <h2 id="cockpit-archive-title" className="text-lg font-semibold tracking-tight">Widget-Archiv</h2>
             <p className="mt-1 text-sm text-slate-600">Alte Werkzeuge und ihre gespeicherten Einstellungen für diese Tafelseite.</p>
           </div>
           <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Widget-Archiv schließen"
@@ -46,7 +46,7 @@ export function CockpitWidgetArchive({ savedTypes, pinnedTypes, onOpenWidget, on
         <label className="mx-4 my-3 flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-300 px-3 focus-within:border-accent sm:mx-5">
           <Search size={17} className="shrink-0 text-slate-500" aria-hidden="true" />
           <input type="search" autoFocus aria-label="Archivierte Widgets suchen" placeholder="Archiv durchsuchen" value={query}
-            onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+            onChange={event => setQuery(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
         </label>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5">
           <p role="status" className="mb-2 text-xs text-slate-600">{ordered.length} {ordered.length === 1 ? 'Widget' : 'Widgets'}</p>

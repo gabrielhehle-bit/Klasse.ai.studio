@@ -275,6 +275,18 @@ try {
   await clickButton(client, 'Druckzentrum');
   await waitFor(client, 'print center', 'Boolean(document.querySelector("#print-center-catalog") && document.querySelector("[data-testid=print-center-primary-print]"))');
 
+
+  for (const width of [1440,820,360]) {
+    await client.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+    await waitFor(client,'V2 print catalogue at '+width+'px',`(() => {
+      const root=document.querySelector('[data-klassio-design-pilot="v2-druckzentrum"]');
+      const cards=[...(root?.querySelectorAll('[data-testid="print-template-grid"] button')||[])];
+      const search=root?.querySelector('[data-testid="print-template-search"]');
+      const selected=root?.querySelector('[data-testid="print-selected-template"]');
+      const fit=el=>{const r=el?.getBoundingClientRect();return !!r && r.height>=44 && r.left>=-1 && r.right<=innerWidth+2;};
+      return innerWidth===${width} && cards.length>=5 && cards.every(fit) && fit(search) && fit(selected);
+    })()`);
+  }
   // Real Chrome phone layout: entry points must stay legible, tappable,
   // and horizontally reachable at 360 CSS pixels before checking A4 printing.
   await client.send('Emulation.setDeviceMetricsOverride', {

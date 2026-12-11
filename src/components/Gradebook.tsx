@@ -1734,7 +1734,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
   }
 
   return (
-    <div data-gradebook data-gradebook-fullscreen={isFullscreen} className={`min-w-0 space-y-2 pb-6 ${isFullscreen ? 'fixed inset-0 z-[9000] overflow-auto bg-white p-2 sm:p-3' : ''}`}>
+    <div data-gradebook data-klassio-design-pilot="v2-notenmappe" data-gradebook-fullscreen={isFullscreen} className={`min-w-0 space-y-2 pb-6 ${isFullscreen ? 'fixed inset-0 z-[9000] overflow-auto bg-white p-2 sm:p-3' : ''}`}>
       {istSekundarstufe(app.schulart) && (
         <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 print:hidden">
           Die Notenmappe dokumentiert deine Bewertungen. Die schulartspezifische amtliche Beurteilung – insbesondere die Leistungsniveaus der Mittelschule – wird hier noch nicht automatisch abgebildet. Prüfe Zeugnisnoten unabhängig davon.
@@ -1784,7 +1784,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
         .gradebook-table--dense tbody tr { height: 2.6rem; }
         .gradebook-table--dense input[data-col] {
           min-height: 2rem; min-width: 2.8rem; max-width: 5rem;
-          border: 1px solid #b7c9c1; border-radius: 0.5rem;
+          border: 1px solid #b7c9c1; border-radius: 0.375rem;
           background-color: rgba(255,255,255,0.96);
           box-shadow: 0 1px 2px rgba(15,23,42,0.045);
           font-size: 0.8125rem;
@@ -1863,10 +1863,10 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
       `}} />
 
       {/* Primary gradebook actions sit beside the subject selector. */}
-      <header data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm print:hidden" aria-label="Notenmappe – Fach und Werkzeuge">
+      <header data-gradebook-header className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 sm:px-4 print:hidden" aria-label="Notenmappe – Fach und Werkzeuge">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {activeView === 'verhalten' ? <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">Verhalten · Klassenübersicht</p></div> : <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">{app.klassenbezeichnung || 'Deine Klasse'}</p></div>
+          {activeView === 'verhalten' ? <div><h1 className="text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">Verhalten · Klassenübersicht</p></div> : <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <div><h1 className="text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">{app.klassenbezeichnung || 'Deine Klasse'}</p></div>
             <label className="sr-only" htmlFor="gradebook-active-subject">Schulfach auswählen</label>
             <select id="gradebook-active-subject" value={activeFach}
               onChange={event => {
@@ -1882,7 +1882,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                   setActiveView('noten');
                 }
               }}
-              className="min-h-11 max-w-full sm:max-w-[15rem] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              className="min-h-11 max-w-full sm:max-w-[15rem] rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-sm font-semibold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]">
               {availableSubjects.length === 0 && <option value="">Bitte zuerst im Klassen-Setup Fächer anlegen</option>}
               {availableSubjects.map(fach => <option key={fach} value={fach}>{fach}</option>)}
             </select>
@@ -1909,7 +1909,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                   aria-haspopup="dialog"
                   aria-expanded={showAddAssessmentModal}
                   onClick={() => { setActiveView('noten'); setShowWeights(false); setShowAddAssessmentModal(true); }}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:flex-none"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--btn-text)] transition-colors hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:flex-none"
                 >
                   <Plus size={16} strokeWidth={3} />
                   <span>Bewertung hinzufügen</span>
@@ -2064,9 +2064,9 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
       ) : (
         <div className="contents">
           {/* Streamlined Top Control Bar */}
-          {!showWeights && <div data-gradebook-actions className="rounded-xl border border-slate-200 bg-white p-1 no-print">
+          {!showWeights && <div data-gradebook-actions className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 no-print">
             {/* Main View Tabs */}
-            <div data-performance-view aria-label="Bewertungsbereich wählen" className="relative z-10 flex w-full flex-wrap gap-0.5 rounded-lg bg-slate-100/80 p-0.5">
+            <div data-performance-view aria-label="Bewertungsbereich wählen" className="relative z-10 flex w-full flex-wrap gap-0.5 rounded-lg bg-[var(--surface2)] p-0.5">
               {(isFachActive
                 ? [
                     { id: 'noten', label: 'Bewertungen' },
@@ -2086,14 +2086,14 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                     key={tab.id}
                     aria-pressed={isSel}
                     onClick={() => setActiveView(tab.id as any)}
-                    className={`relative min-h-10 shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md text-[0.8125rem] font-bold tracking-tight transition-all flex items-center justify-center gap-2 flex-1 cursor-pointer select-none leading-none z-10 ${
-                      isSel ? 'text-slate-950 font-extrabold' : 'text-slate-600 hover:text-slate-900'
+                    className={`relative min-h-11 shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md text-sm font-semibold tracking-tight transition-colors flex items-center justify-center gap-2 flex-1 cursor-pointer select-none leading-none z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                      isSel ? 'text-[var(--accent-ink)]' : 'text-[var(--text2)] hover:text-[var(--text)]'
                     }`}
                   >
                     {isSel && (
                       <motion.div
                         layoutId="activeViewPill"
-                        className="absolute inset-0 bg-white rounded-lg shadow-xs border border-slate-200/40 z-[-1]"
+                        className="absolute inset-0 bg-[var(--surface)] rounded-md border border-[var(--border)] z-[-1]"
                         transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                       />
                     )}
@@ -3614,7 +3614,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
               />
             )}
             {activeView === 'noten' && (
-              <div data-gradebook-compact-toolbar className="relative z-[80] border-b border-slate-200 bg-white px-2.5 py-2 print:hidden" hidden={Boolean(isolatedCol)}>
+              <div data-gradebook-compact-toolbar className="relative z-[80] border-b border-[var(--border)] bg-[var(--surface)] px-3 py-3 print:hidden" hidden={Boolean(isolatedCol)}>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                   <div data-gradebook-assessment-filters className="flex w-full min-w-0 gap-2 sm:w-auto">
                     <label className="min-w-0 flex-1 space-y-1 text-xs font-semibold text-slate-700 sm:w-44 sm:flex-none">
@@ -3720,7 +3720,7 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
                 data-gradebook-scroll-container role="region" tabIndex={0}
                 data-gradebook-column-entry={isolatedCol ? '' : undefined}
                 aria-label="Notentabelle – horizontal und vertikal scrollbar" aria-describedby="gradebook-keyboard-hint"
-                className="gradebook-scroll-area w-full max-h-[72dvh] overflow-auto relative rounded-b-2xl border border-t-0 border-slate-200 shadow-sm bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 print:max-h-none print:overflow-visible">
+                className="gradebook-scroll-area w-full max-h-[72dvh] overflow-auto relative rounded-b-xl border border-t-0 border-[var(--border)] bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] print:max-h-none print:overflow-visible">
               <table className={`w-full border-separate border-spacing-0 text-[0.875rem] leading-snug table-fixed print:table-auto gradebook-table ${denseGradebookRows ? 'gradebook-table--dense' : ''} ${isolatedCol ? '' : simpleDashboardMode ? 'min-w-[650px]' : 'min-w-[1200px]'}`}>
                 <thead>
                   <tr className="sticky top-0 z-30 text-[0.6rem] font-bold uppercase tracking-wider text-text-muted text-center print:break-inside-avoid">

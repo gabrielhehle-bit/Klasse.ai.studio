@@ -829,19 +829,72 @@ async function main() {
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
     const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector(${q(archiveDialog)}))`)) return;
+      // A native dialog dispatches close asynchronously. Do not reopen while
+      // the previous dialog is still mounted awaiting its close handler.
+      await waitFor(client,'previous archive fully unmounted',`!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
-        await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
-        await clickButton(client, 'Widget-Archiv', true);
+        if(!await evaluate(client,`Boolean(document.querySelector('#klassio-cockpit-settings'))`))
+          await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
+        await waitFor(client,'cockpit settings menu ready',`Boolean(document.querySelector('#klassio-cockpit-settings'))`);
+        await evaluate(client,`[...document.querySelectorAll('#klassio-cockpit-settings button')].find(b=>b.textContent.trim()==='Widget-Archiv').click()`);
       }
       await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
     };
+    // Fresh demo boards and historic boards have different archive contents.
+    // Test both without making retired widgets addable in the real application.
     await openArchiveCatalog();
+    const initialArchiveTypes = await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`);
+    console.log('Fresh demo archive:', initialArchiveTypes);
+    await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
+    await waitFor(client, 'archive catalogue closes', `!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
+
+    // The full audit exercises old widget implementations as well. Model a
+    // previously pinned legacy collection using the existing settings callback
+    // on this throwaway demo vault only. The real UI must open them via Archive.
+    const { COCKPIT_ARCHIVED_WIDGETS } = await import(process.cwd() + '/src/lib/cockpitRegularCatalog.ts');
+    const legacyTypes = COCKPIT_ARCHIVED_WIDGETS.map(item => item.type);
+    if (!legacyTypes.includes('dienste')) throw Error('Expected legacy Klassendienste in archive catalog');
+    await evaluate(client, `(() => {
+      const dock = document.querySelector('.klassio-widget-dock');
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber' + String.fromCharCode(36)));
+      for(let fiber=dock?.[key];fiber;fiber=fiber.return){
+        const props=fiber.memoizedProps;
+        if(typeof props?.onChange!=='function'||typeof props?.onOpenWidget!=='function'||!Array.isArray(props.settings?.itemIds)) continue;
+        props.onChange(current=>({...current,itemIds:[...new Set([...current.itemIds,...${q(legacyTypes)}])]}));
+        return true;
+      }
+      throw Error('Legacy audit fixture could not update demo favorites');
+    })()`);
+    await waitFor(client,'legacy demo pins saved without exposing them in teaching dock',`(() => {
+      const dock = document.querySelector('.klassio-widget-dock');
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber' + String.fromCharCode(36)));
+      for(let fiber=dock?.[key];fiber;fiber=fiber.return){
+        const props=fiber.memoizedProps;
+        if(typeof props?.onOpenWidget!=='function'||!Array.isArray(props.settings?.itemIds)) continue;
+        const legacy=${q(legacyTypes)};
+        return legacy.every(type=>props.settings.itemIds.includes(type)) &&
+          !Array.from(dock.querySelectorAll('[data-dock-favorite-id]')).some(el=>legacy.includes(el.dataset.dockFavoriteId));
+      }
+      return false;
+    })()`);
+    await openArchiveCatalog();
+    await waitFor(client,'saved legacy widgets available through archive',`(() => {
+      const actual=new Set(Array.from(document.querySelectorAll('[data-archived-widget]'),node=>node.dataset.archivedWidget));
+      return ${q(legacyTypes)}.every(type=>actual.has(type));
+    })()`);
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
-    await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
+    await waitFor(client, 'legacy archive catalogue closes', `!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
 
+    const returnToTeachingBoard = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
+        await clickButton(client,'Zurück zur Tafel',true);
+      }
+      await waitFor(client,'teaching dock returns',`Boolean(document.querySelector('.klassio-widget-dock'))`);
+    };
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
       if (await evaluate(client, frame)) return;
@@ -849,10 +902,7 @@ async function main() {
         await openArchiveCatalog();
         await clickSelector(client, `[data-archived-widget="${type}"]`);
       } else {
-        if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
-          await clickButton(client, 'Zurück zur Tafel', true);
-          await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
-        }
+        await returnToTeachingBoard();
         await evaluate(client, `(() => {
           const dock = document.querySelector('.klassio-widget-dock');
           const fiberKey = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
@@ -870,6 +920,104 @@ async function main() {
       await evaluate(client, `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}]')).find(el=>el.getClientRects().length).querySelector('button[aria-label="Widget-Menü öffnen"]').click()`);
       await clickButton(client, action, true);
     };
+
+    // Independent visual acceptance run; never changes the production application.
+    if(process.env.KLASSIO_E2E_WIDGET_GALLERY === '1') {
+      const {COCKPIT_REGULAR_WIDGETS}=await import(process.cwd()+'/src/lib/cockpitRegularCatalog.ts');
+      const items=[...COCKPIT_REGULAR_WIDGETS.map(({id,label})=>({id,label})),{id:'randomname',label:'Zufallsauswahl'},{id:'pet',label:'Klassenmaskottchen'}];
+      const failures=[];
+      await client.send('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
+      for(const {id,label} of items) {
+        try {
+          await openAuditWidget(id,label);
+          const frameSelector='[data-widget-type="'+id+'"][data-widget-minimized="false"]';
+          await waitFor(client,'gallery widget content '+id,`Boolean(document.querySelector(${q(frameSelector+' [data-widget-content]')}))`,15000);
+          await sleep(350);
+          await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'.png'));
+          console.log('GALLERY CAPTURED '+id+' '+label);
+          const modeSpec = id === 'timer'
+            ? {attribute:'data-time-tool-mode',panel:'data-time-tool-panel',modes:['timer','stopwatch','clock']}
+            : id === 'randomname'
+              ? {attribute:'data-random-selection-mode',panel:'data-random-selection-panel',modes:['names','wheel','fair']}
+              : null;
+          if(modeSpec) {
+            for(const mode of modeSpec.modes) {
+              const control=frameSelector+' ['+modeSpec.attribute+'="'+mode+'"]';
+              const panel=frameSelector+' ['+modeSpec.panel+'="'+mode+'"]';
+              await clickSelector(client,control);
+              await waitFor(client,'gallery mode '+id+' '+mode,`document.querySelector(${q(control)})?.getAttribute('aria-pressed')==='true' && Boolean(document.querySelector(${q(panel)})?.getClientRects().length)`);
+              await sleep(250);
+              await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'-'+mode+'.png'));
+            }
+          }
+
+          const captureMode = async (mode,ready) => {
+            await waitFor(client,'gallery '+id+' '+mode,ready,15000);
+            await sleep(250);
+            await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'-'+mode+'.png'));
+            console.log('GALLERY MODE '+id+' '+mode);
+          };
+          const clickLocalText=async (label,scope=frameSelector)=>{
+            await waitFor(client,'gallery control '+id+' '+label,`[...document.querySelectorAll(${q(scope+' button')})].some(b=>b.getClientRects().length&&b.textContent.trim()===${q(label)})`);
+            await evaluate(client,`[...document.querySelectorAll(${q(scope+' button')})].find(b=>b.getClientRects().length&&b.textContent.trim()===${q(label)}).click()`);
+          };
+          if(id==='zahlenraum'){
+            for(const mode of ['quantity','numberline']){
+              await clickSelector(client,frameSelector+' .cockpit-widget-settings-trigger');
+              await waitFor(client,'number space settings',`Boolean(document.querySelector('dialog[open][aria-label="Zahlenraum einstellen"]'))`);
+              await clickSelector(client,'#zahlenraum-mode-'+mode+'-btn');
+              await clickSelector(client,'button[aria-label="Zahlenraum-Einstellungen schließen"]');
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-zahlenraum-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='kopfrechnen'){
+            for(const [mode,label] of [['flash','Blitzrechnen'],['tables','Einmaleins'],['chain','Kette']]){
+              await clickLocalText(label);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-mental-math-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='vocabulary'){
+            for(const mode of ['cards','spelling','alphabet']){
+              await clickSelector(client,frameSelector+' #mode-btn-'+mode);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-learning-word-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='wortsatzwerkstatt'){
+            if(!await evaluate(client,`Boolean(document.querySelector(${q(frameSelector+' [data-reading-mode]')}))`))await clickLocalText('Leseanfang');
+            for(const [mode,label] of [['syllables','Silben legen'],['letters','Wörter bauen'],['stories','Bilderfolge'],['trail','Lesespur'],['sentences','Sätze bauen']]){
+              await clickLocalText(label,frameSelector+' [aria-label="Übung wählen"]');
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-reading-mode="'+mode+'"]')}))`);
+            }
+            await clickLocalText('Alle Übungen');
+            for(const mode of ['word','compound','sentence']){
+              await clickSelector(client,frameSelector+' #tab-mode-'+mode);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-language-workshop-mode="'+mode+'"]')})) && !document.querySelector(${q(frameSelector+' [data-reading-mode]')})`);
+            }
+          }
+          if(id==='sounds'){
+            const selector=frameSelector+' select[aria-label="Musik & Klänge: Bereich auswählen"]';
+            for(const mode of ['signals','piano','rhythm','tonetrainer','ambient']){
+              await waitFor(client,'music selector',`Boolean(document.querySelector(${q(selector)}))`);
+              await evaluate(client,`(() => {const e=document.querySelector(${q(selector)});Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${q(mode)});e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+              await captureMode(mode,`document.querySelector(${q(selector)})?.value===${q(mode)}`);
+            }
+          }
+          if(id==='pet') {
+            await clickSelector(client,'button[aria-label="Klassenmaskottchen ausblenden"]');
+          } else {
+            await auditMenu(id,'Widget schließen');
+          }
+          await waitFor(client,'gallery widget closed '+id,`!document.querySelector(${q(frameSelector)})`,10000);
+        } catch(error) {
+          failures.push(id+': '+String(error));
+          console.error('GALLERY ERROR '+id+': '+String(error));
+          try { await auditMenu(id,'Widget schließen'); } catch {}
+        }
+      }
+      console.log('GALLERY SUMMARY '+(items.length-failures.length)+'/'+items.length+'; failures: '+JSON.stringify(failures));
+      if(failures.length)throw Error('Widget gallery incomplete: '+failures.join('; '));
+      return;
+    }
     const readLongWidgetText = async (type, text, title) => {
       const trigger = `[data-widget-type="${type}"] [data-widget-text-reader="true"]`;
       await waitFor(client, 'long '+title+' has explicit reading action', `Boolean(document.querySelector('${trigger}'))`);
@@ -1297,10 +1445,13 @@ async function main() {
     await clickButton(client, 'Tafelfläche', true);
     await evaluate(client, `document.querySelector('[data-widget-type="calculator"] button[aria-label="Größeneinstellung schließen"]').click()`);
     await sleep(400);
-    await waitFor(client, 'board-size preset leaves room for its lower grips above the dock', `(() => {
-      const frame = document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();
-      const dock = document.querySelector('.klassio-widget-dock').getBoundingClientRect();
-      return frame.bottom + 12 <= dock.top;
+    await waitFor(client, 'board-size preset leaves room for lower grips within the active board', `(() => {
+      const frame = document.querySelector('[data-widget-type="calculator"]')?.getBoundingClientRect();
+      const stage = document.querySelector('#widget-board-stage')?.getBoundingClientRect();
+      const dock = document.querySelector('.klassio-widget-dock')?.getBoundingClientRect();
+      // The archive intentionally has no teaching dock. Keep the same grip
+      // clearance against the actual lower clipping edge in either view.
+      return !!frame && !!stage && frame.bottom + 12 <= Math.min(stage.bottom, dock?.top ?? stage.bottom);
     })()`);
     const resizeBox = () => evaluate(client, `(() => {const r=document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);
     const dragResize = async (direction, dx, dy) => {
@@ -1337,8 +1488,14 @@ async function main() {
       if(overlap) throw new Error('Compass covers its explanation at zoom ' + zoom);
     }
     await evaluate(client, `document.documentElement.style.zoom='1'`);
-    await clickButton(client, 'Üben', true);
-    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);
+    await evaluate(client,`[...document.querySelectorAll('[data-widget-type="compass"] button')].find(b=>b.textContent.trim()==='Üben')?.click()`);
+    await waitFor(client,'compass practice task for the active difficulty',`(() => {
+      const root=document.querySelector('[data-widget-type="compass"]');
+      const practice=[...(root?.querySelectorAll('button')||[])].find(b=>b.textContent.trim()==='Üben');
+      const explanation=root?.querySelector('[data-compass-explanation]');
+      return practice?.getAttribute('aria-pressed')==='true' && explanation?.textContent.includes('Aufgabe') &&
+        /^(Stelle die Nadel|Norden ist oben|Du blickst|Du gehst)/.test(explanation.querySelector('h3')?.textContent.trim()||'');
+    })()`);
     const compassDrag=await evaluate(client,`(() => {const r=document.querySelector('[data-widget-type="compass"]').getBoundingClientRect();return {x:r.x+80,y:r.y+23};})()`);
     await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...compassDrag});
     await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...compassDrag,button:'left',clickCount:1});
@@ -1399,7 +1556,8 @@ async function main() {
       await auditMenu(type,'Widget schließen');
     }
     // The regular time entry is one working tool, with independent state per mode.
-    await clickButton(client, 'Widget hinzufügen');
+    await returnToTeachingBoard();
+    await clickSelector(client,'button[aria-label="Weitere Widgets hinzufügen"]');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');
     await waitFor(client, 'time search opens one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-timer"] [data-widget-card-action="variants"]')`);
@@ -1570,8 +1728,20 @@ async function main() {
     await auditMenu('starsreview', 'Widget schließen');
     await openAuditWidget('kidattendance', 'Ich bin da!', 'Ich bin da!');
     const checkInRoot = `Array.from(document.querySelectorAll('[data-widget-type="kidattendance"]')).find(el=>el.getClientRects().length)`;
-    const checkInContent = `${checkInRoot}?.querySelector('[data-widget-content]')?.textContent`;
-    const checkInBefore = await evaluate(client, checkInContent);
+    // Text content varies with responsive pagination and transient badges.
+    // Read every child's four actual attendance controls in the teacher dialog,
+    // including the exact absence code, before and after the statistics view.
+    const attendanceDialog='[role="dialog"][aria-label="Lehrer-Anwesenheitskorrektur"]';
+    const attendanceState=`JSON.stringify([...document.querySelectorAll(${q(attendanceDialog+' [role="group"][aria-label^="Anwesenheit von "]')})].map(group=>({name:group.getAttribute('aria-label'),choices:[...group.querySelectorAll('button[aria-pressed]')].map(button=>[button.getAttribute('aria-label'),button.getAttribute('aria-pressed')])})).sort((a,b)=>a.name.localeCompare(b.name)))`;
+    const readCheckInState=async()=>{
+      await evaluate(client,`${checkInRoot}.querySelector('button[aria-label="Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt"]').click()`);
+      await waitFor(client,'teacher attendance dialog shows all pupil status controls',`(() => {const rows=JSON.parse(${attendanceState});return rows.length>0&&rows.every(row=>row.choices.length===4);})()`);
+      const snapshot=await evaluate(client,attendanceState);
+      await evaluate(client,`[...document.querySelectorAll(${q(attendanceDialog+' button')})].find(b=>b.textContent.trim()==='Schließen').click()`);
+      await waitFor(client,'teacher attendance dialog closed',`!document.querySelector(${q(attendanceDialog)})`);
+      return snapshot;
+    };
+    const checkInBefore=await readCheckInState();
     const statsTabs = `${checkInRoot}?.querySelector('[data-presence-behavior-stats] [role="tablist"]')`;
     for (let attempt = 0; attempt < 2; attempt++) {
       await evaluate(client, `${checkInRoot}.querySelector('button[aria-label="Ich bin da Statistik öffnen"]').click()`);
@@ -1587,7 +1757,10 @@ async function main() {
       await evaluate(client, `Array.from(${statsTabs}.querySelectorAll('[role="tab"]')).find(b=>b.textContent==='Letzte 6 Wochen').click()`);
       await waitFor(client, 'check-in statistics returns to recent weeks', `${statsTabs}?.querySelector('[aria-selected="true"]')?.textContent === 'Letzte 6 Wochen'`);
       await evaluate(client, `Array.from(${checkInRoot}.querySelectorAll('button')).find(b=>b.textContent.trim()==='Zur Anwesenheit zurück').click()`);
-      await waitFor(client, 'check-in attendance survives statistics round trip', `!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && ${checkInContent} === ${q(checkInBefore)}`);
+      await waitFor(client,'check-in returns to actual attendance controls',`!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && Boolean(${checkInRoot}?.querySelector('button[aria-label="Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt"]'))`);
+      const checkInAfter=await readCheckInState();
+      if(checkInAfter!==checkInBefore)throw Error('Attendance status or absence code changed during statistics round trip');
+      console.log('✓ check-in attendance survives statistics round trip for all pupil status controls');
     }
     await auditMenu('kidattendance', 'Widget schließen');
     console.log('✓ Check-in widget: statistics opens twice, recent/year switches, selected year survives minimize, attendance remains unchanged.');
@@ -1713,12 +1886,9 @@ async function main() {
       await waitFor(client, type+' confirmed reset clears only count', `(${goalState})?.count===0 && (${goalState})?.goal===3 && (${goalState})?.style===${q(style)} && document.querySelector('${goalRoot}').textContent.includes('Gemeinsames Testziel')`);
       await auditMenu(type, 'Widget schließen');
     }
-    // One class goal, three direct visualizations; display changes never reset progress.
-    await clickButton(client, 'Widget hinzufügen');
-    await clickButton(client, 'Kernwidgets');
-    await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');
-    await waitFor(client, 'goal variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-klassenglas"] [data-widget-card-action="variants"]')`);
-    await clickSelector(client, '[data-testid="cockpit-core-group-klassenglas"] [data-widget-card-action="primary"]');
+    // The historic class-goal widget is now archive-only; retain its complete
+    // integrated three-mode state/interaction audit via the real archive entry.
+    await openAuditWidget('klassenglas','Klassenziel');
     const integratedGoal = '[data-widget-type="klassenglas"] #class-reward-widget-root';
     const integratedGoalState = `(() => {const r=document.querySelector('${integratedGoal}');return r&&{count:Number(r.dataset.classGoalCount),goal:Number(r.dataset.classGoalGoal),style:r.dataset.classGoalStyle};})()`;
     await clickSelector(client, integratedGoal+' #reward-add-btn');
@@ -1794,11 +1964,32 @@ async function main() {
       const calmState = `document.querySelector('${calm} [data-calm-playing]')`;
       const masterLabel = await evaluate(client, `Array.from(document.querySelectorAll('${calm} input[type="range"]')).find(i=>['Gesamtlautstärke','Master-Lautstärke'].includes(i.getAttribute('aria-label'))).getAttribute('aria-label')`);
       await setInputByLabel(client, masterLabel, '35');
-      const windChip = calm+' #calmrain-track-btn-wind';
-      if(await evaluate(client, `document.querySelector('${windChip}')?.getAttribute('aria-pressed')!=='true'`)) await clickSelector(client, windChip);
-      await evaluate(client, `Array.from(document.querySelectorAll('${calm} button')).find(b=>b.textContent.trim()==='Regler').click()`);
-      await waitFor(client, 'focus sound mixer exposes wind volume', `Boolean(document.querySelector('${calm} [aria-label="Lautstärke für Wind"]'))`);
-      await setInputByLabel(client, 'Lautstärke für Wind', '25');
+      // Both real layouts expose the same sound tracks: compact chips plus
+      // detail sliders, or large cards with directly accessible sliders.
+      const trackSlider=track=>calm+' input[aria-label='+q('Lautstärke für '+track)+'], '+calm+' input[aria-label='+q('Lautstärke '+track)+']';
+      const ensureMixerSliders=async()=>{
+        if(!await evaluate(client,`Boolean(document.querySelector(${q(trackSlider('Wind'))}))`)){
+          await evaluate(client,`[...document.querySelectorAll('${calm} button')].find(b=>b.textContent.trim()==='Regler').click()`);
+        }
+        await waitFor(client,'focus sound mixer exposes wind volume',`Boolean(document.querySelector(${q(trackSlider('Wind'))}))`);
+      };
+      await ensureMixerSliders();
+      const windSlider=trackSlider('Wind');
+      if(await evaluate(client,`document.querySelector(${q(windSlider)})?.disabled`)){
+        await evaluate(client,`(() => {
+          const slider=document.querySelector(${q(windSlider)});
+          let parent=slider.parentElement;
+          while(parent&&!parent.matches('[data-calm-mixer]')){
+            const toggle=parent.querySelector('button[aria-label="Wind aktivieren"],input[type="checkbox"]');
+            if(toggle){toggle.click();return true;}
+            parent=parent.parentElement;
+          }
+          throw Error('Wind activation control is missing');
+        })()`);
+      }
+      await waitFor(client,'wind track is enabled',`document.querySelector(${q(windSlider)})?.disabled===false`);
+      const windLabel=await evaluate(client,`document.querySelector(${q(windSlider)}).getAttribute('aria-label')`);
+      await setInputByLabel(client,windLabel,'25');
       await clickSelector(client, calm+' [aria-label="Klangdauer 5m"]');
       await clickSelector(client, calm+' [id^="calmrain-toggle-btn-"]');
       await waitFor(client, 'focus sounds start a genuine Chrome audio context and timer', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>290 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].state==='running' && Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
@@ -1807,7 +1998,8 @@ async function main() {
       await auditMenu('calmrain', 'Minimieren');
       await openAuditWidget('calmrain', 'Fokus-Klänge');
       await waitFor(client, 'focus sounds retain playing muted state and timer on restore', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>280 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].auditGains[0].gain.value===0 && document.querySelector('${calm} [aria-label="Klangdauer 5m"]')?.getAttribute('aria-pressed')==='true'`);
-      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.value==='25' && document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.disabled===false`);
+      await ensureMixerSliders();
+      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector(${q(windSlider)})?.value==='25' && document.querySelector(${q(windSlider)})?.disabled===false`);
       await setInputByLabel(client, masterLabel, '35');
       await waitFor(client, 'focus sounds restore selected audible gain', `Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
       await clickSelector(client, calm+' [aria-label="Klangdauer Endlos"]');
@@ -1816,7 +2008,7 @@ async function main() {
       await waitFor(client, 'focus sounds stop and close audio resources', `${calmState}?.dataset.calmPlaying==='false' && window.__auditCalmContexts.every(c=>c.state==='closed')`);
       await waitFor(client, 'master slider has a 44px interaction surface', `Array.from(document.querySelectorAll('${calm} input[type="range"]')).filter(i=>['Gesamtlautstärke','Master-Lautstärke'].includes(i.getAttribute('aria-label'))).every(i=>i.getBoundingClientRect().height>=44)`);
       for (const track of ['Regen','Wind','Kaminfeuer','Waldvögel','Waldbach']) {
-        const slider = calm+' input[aria-label='+q('Lautstärke für '+track)+']';
+        const slider = trackSlider(track);
         await evaluate(client, `document.querySelector(${q(slider)}).scrollIntoView({block:'nearest'})`);
         await waitFor(client, 'mixer reaches '+track+' with primary controls always visible', `(() => {const root=${calmState},r=root.getBoundingClientRect(),m=root.querySelector('[data-calm-mixer]').getBoundingClientRect(),s=document.querySelector(${q(slider)}).getBoundingClientRect();return s.top>=m.top-1&&s.bottom<=m.bottom+1&&Array.from(root.querySelectorAll('[data-calm-primary] button,[data-calm-primary] input')).every(b=>{const t=b.getBoundingClientRect();return t.width>=44&&t.height>=44&&t.left>=r.left&&t.right<=r.right+1&&t.top>=r.top&&t.bottom<=r.bottom+1;});})()`);
       }
@@ -1972,7 +2164,20 @@ async function main() {
       await openAuditWidget(type,search);
       const frame='[data-widget-type="'+type+'"]', root=frame+' [data-mental-math-mode]';
       const state=`document.querySelector(${q(root)})`, task=`document.querySelector(${q(root+' [data-mental-math-question]')})`;
-      await waitFor(client,type+' opens its migrated mode',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      if(type==='kopfrechnen'){
+        // A new main studio starts at the active class's grade preset, not
+        // necessarily the historical flash default. Check the real preset
+        // and deliberately select the mode used by the independent math audit.
+        await waitFor(client,'main mental math studio offers a valid mode',`['flash','tables','chain'].includes(${state}?.dataset.mentalMathMode)`);
+        const initialMode=await evaluate(client,`${state}.dataset.mentalMathMode`);
+        const initialLevel=await evaluate(client,`Number(${state}.querySelector('select')?.value)`);
+        const expectedPreset=['','flash','flash','tables','chain'][initialLevel];
+        if(expectedPreset && initialMode!==expectedPreset)throw Error('Mental math grade preset disagrees with active mode: '+initialLevel+' / '+initialMode);
+        await clickMathText(root,'Blitzrechnen');
+        await waitFor(client,'main mental math changes to flash through the actual control',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      } else {
+        await waitFor(client,type+' opens its migrated mode',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      }
       await auditWidgetMinimum(type);
       await clickSelector(client,frame+' button[aria-label$="Einstellungen öffnen"]');
       await waitFor(client,type+' opens a native settings dialog',`Boolean(document.querySelector(${q(mathDialog)}))`);
@@ -3497,7 +3702,8 @@ async function main() {
     await clickSelector(client,fairRoot+' [aria-label="Runden-Übersicht schließen"]');await waitFor(client,'paused classmates do not produce false completion',`!document.querySelector(${q(fairRoot)}).textContent.includes('Alle waren einmal dran!')&&document.querySelector(${q(fairRoot+' [aria-label="Nächstes Kind aufrufen"]')}).disabled`);
     await clickSelector(client,fairRoot+' [aria-label="Neue Runde"]');await practiceScreen('faircall');await auditMenu('faircall','Widget schließen');
 
-    await clickButton(client, 'Widget hinzufügen');
+    await returnToTeachingBoard();
+    await clickSelector(client,'button[aria-label="Weitere Widgets hinzufügen"]');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Glücksrad');
     await waitFor(client, 'random variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-groups"] [data-widget-card-action="variants"]')`);

@@ -91,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [360, 820]
+        width: [360, 820, 1366]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -119,6 +119,7 @@ jobs:
           LEHRERAPP_ACCESS_EXTERNAL: ci-classroom-routine-external-code-2026
           KLASSIO_DATA_DIR: /tmp/klassio-classroom-routine-e2e-data
           KLASSIO_E2E_WIDTH: ${{ matrix.width }}
+          KLASSIO_E2E_WIDGET_GALLERY: ${{ matrix.width == 1366 && '1' || '0' }}
           KLASSIO_E2E_BASE_URL: http://localhost:3100/login
           KLASSIO_E2E_ACCESS_CODE: ci-classroom-routine-access-code-2026
           KLASSIO_CHROME_DEBUG_URL: http://127.0.0.1:9252

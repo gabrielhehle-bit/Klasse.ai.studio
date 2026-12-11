@@ -24,14 +24,14 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
   actionSlot,
 }) => {
   return (
-    <div className="mb-6">
+    <div data-diagnostic-v2-navigation className="mb-5">
       {/* Breadcrumb Navigation & Back Button */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             id="btn-diagnostic-back"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-xs"
+            className="inline-flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-medium text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-lg hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] transition-colors"
             title="Zurück zum vorherigen Schritt"
           >
             <ArrowLeft className="w-4 h-4 text-slate-500" />
@@ -39,7 +39,7 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
           </button>
 
           {breadcrumbs.length > 0 && (
-            <nav className="flex items-center gap-1.5 text-sm text-slate-500 ml-2" aria-label="Breadcrumb">
+            <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-[var(--text2)]" aria-label="Breadcrumb">
               {breadcrumbs.map((crumb, idx) => {
                 const isLast = idx === breadcrumbs.length - 1;
                 return (
@@ -48,7 +48,7 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
                     {crumb.onClick && !isLast ? (
                       <button
                         onClick={crumb.onClick}
-                        className="hover:text-indigo-600 font-medium transition-colors cursor-pointer text-left"
+                        className="min-h-11 hover:text-[var(--accent-ink)] font-medium transition-colors cursor-pointer text-left"
                       >
                         {crumb.label}
                       </button>
@@ -69,7 +69,7 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
 
       {/* Main Title & Subtitle */}
       <div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">{title}</h2>
+        <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text)] tracking-tight">{title}</h2>
         {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
     </div>

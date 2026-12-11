@@ -32,19 +32,19 @@ function ClassCard({
     <button
       type="button"
       onClick={() => onOpen(item.id)}
-      data-klassio-module-card className="group flex min-h-28 items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--border2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      data-klassio-module-card data-class-module={item.id} className="group flex min-h-24 items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--border2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface2)] text-[var(--text2)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)]">
         <Icon size={21} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-3">
-          <span className="text-base font-semibold text-[var(--text)]">{item.title}</span>
+          <span className="text-base font-semibold tracking-tight text-[var(--text)]">{item.title}</span>
           <ChevronRight size={18} className="mt-0.5 shrink-0 text-[var(--text3)] transition-colors group-hover:text-[var(--accent)]" />
         </span>
         <span className="mt-1 block text-sm leading-relaxed text-[var(--text2)]">{item.description}</span>
         {item.meta && (
-          <span className="mt-2 inline-flex rounded-md bg-[var(--surface2)] px-2.5 py-1 text-xs font-medium text-[var(--text2)]">
+          <span className="mt-2 block text-xs font-medium text-[var(--text3)]">
             {item.meta}
           </span>
         )}
@@ -204,10 +204,11 @@ export default function KlasseHub() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6" data-class-hub>
+    <div className="mx-auto w-full max-w-[90rem] space-y-5 py-2 sm:space-y-6 sm:py-3" data-class-hub data-klassio-design-pilot="v2-klasse">
       <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)] break-words">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)]">Klassenverwaltung</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)] break-words sm:text-3xl">
             {className ? `Klasse ${className}` : 'Deine Klasse'}
           </h1>
           <p className="mt-1 text-sm text-[var(--text2)]">
@@ -242,8 +243,9 @@ export default function KlasseHub() {
         )}
       </header>
 
+      <div className="grid items-start gap-3 lg:grid-cols-2" data-class-search-region>
       {students.length > 0 && (
-        <section aria-labelledby="class-student-search-label" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
+        <section aria-labelledby="class-student-search-label" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
           <label id="class-student-search-label" htmlFor="class-student-search" className="mb-2 block text-sm font-semibold text-[var(--text)]">Schülerdossier finden</label>
           <div className="relative">
             <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text3)]" />
@@ -274,7 +276,7 @@ export default function KlasseHub() {
         </section>
       )}
 
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4" data-class-function-search>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4" data-class-function-search>
         <label htmlFor="class-function-search" className="mb-2 block text-sm font-semibold text-[var(--text)]">Was möchtest du erledigen?</label>
         <div className="relative">
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text3)]" />
@@ -299,6 +301,8 @@ export default function KlasseHub() {
         )}
       </div>
 
+      </div>
+
       {functionQuery.trim() && matchingFunctions === 0 && (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center" data-class-search-empty>
           <p className="text-sm font-semibold text-[var(--text)]">Keine passende Funktion gefunden</p>
@@ -316,7 +320,7 @@ export default function KlasseHub() {
             Kinder & Alltag
           </h2>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
           {visibleDailyItems.map(item => (
             <ClassCard key={item.id} item={item} onOpen={openItem} />
           ))}
@@ -330,7 +334,7 @@ export default function KlasseHub() {
               Organisation & Gemeinschaft
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             {visibleOrganizationItems.map(item => (
               <ClassCard key={item.id} item={item} onOpen={setPage} />
             ))}

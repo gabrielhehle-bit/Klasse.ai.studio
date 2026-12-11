@@ -66,9 +66,9 @@ function PlanningCard({
     <button
       type="button"
       onClick={() => onOpen(item.id)}
-      data-klassio-module-card className="group flex min-h-28 items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--border2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      data-klassio-module-card className="group flex min-h-24 items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--border2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface2)] text-[var(--text2)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)]">
         <Icon size={21} />
       </span>
       <span className="min-w-0 flex-1">
@@ -118,19 +118,20 @@ export default function PlanungHub() {
   };
 
   return (
-    <div data-planning-hub className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+    <div data-planning-hub data-klassio-design-pilot="v2-planung" className="mx-auto w-full max-w-[90rem] space-y-5 py-2 sm:space-y-6 sm:py-3">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">Planung</h1>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)]">Unterricht vorbereiten</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)] sm:text-3xl">Planung</h1>
           <p className="mt-1 text-sm text-[var(--text2)]">{app.klassenbezeichnung || 'Deine Klasse'} · {app.schuljahr}</p>
         </div>
       </header>
 
       <section data-planning-week-overview aria-labelledby="planung-wochenblick"
-        className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+        className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h2 id="planung-wochenblick" aria-live="polite" className="text-base font-semibold text-[var(--text)]">
+            <h2 id="planung-wochenblick" aria-live="polite" className="text-lg font-semibold tracking-tight text-[var(--text)] sm:text-xl">
               Ausgewählte Planungswoche · KW {activeKW}
             </h2>
             <p className="text-xs text-[var(--text2)]">
@@ -193,14 +194,14 @@ export default function PlanungHub() {
             Wochen-Check öffnen
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {weekOverview.map(day => {
             const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + day.index);
             return (
               <div key={day.day} data-planning-day-summary={day.day}
-                className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+                className={`min-w-0 rounded-lg border p-3 ${isCurrentCalendarWeek && date.toDateString() === now.toDateString() ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--border)] bg-[var(--surface2)]"}`}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <strong className="text-sm text-[var(--text)]">{day.day}</strong>
+                  <strong className="break-words text-sm font-semibold text-[var(--text)]">{day.day}</strong>
                   <span className="text-xs text-[var(--text3)]">{date.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' })}</span>
                 </div>
                 <p className="mt-2 text-xs font-semibold text-[var(--text)]">
@@ -220,7 +221,7 @@ export default function PlanungHub() {
                             style={{ '--fach-card-bg': fachTheme.bgLight, '--fach-card-stripe': fachTheme.hex } as React.CSSProperties}
                             className="min-h-11 w-full min-w-0 rounded-md border-l-4 border-solid px-2 py-1.5 text-left hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                             <span className="block break-words font-semibold text-[var(--text)]">{lesson.hour}. {lesson.subject}</span>
-                            <span className="mt-0.5 line-clamp-2 break-words">{lesson.topic || 'Thema fehlt'}</span>
+                            <span className={`mt-0.5 line-clamp-2 break-words ${!lesson.topic ? "italic" : ""}`}>{lesson.topic || 'Thema fehlt'}</span>
                           </button>
                         </li>
                       );

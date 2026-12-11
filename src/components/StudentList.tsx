@@ -289,44 +289,44 @@ export default function StudentList() {
         </div>
       ) : (
         <>
-          <div className={`${isCompact ? "space-y-2" : isLarge ? "space-y-4" : "space-y-3"} print:hidden`}>
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm px-3 py-2 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-700">
-            <span className="font-extrabold text-slate-900">{schueler.length} Kinder</span>
+          <div data-klassio-design-pilot="v2-klassenliste" className={`${isCompact ? "space-y-2" : isLarge ? "space-y-4" : "space-y-3"} print:hidden`}>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-[var(--text2)]">
+            <span className="font-extrabold text-[var(--text)]">{schueler.length} Kinder</span>
             <span>{maleCount} Jungen · {femaleCount} Mädchen{diverseCount ? ` · ${diverseCount} divers` : ''}{unknownGenderCount ? ` · ${unknownGenderCount} offen` : ''}</span>
             <span>DaZ {dazCount} · SPF {spfCount} · ESPF {espfCount}</span>
             <button type="button" aria-expanded={showClassStatistics} aria-controls="klassio-class-statistics"
               onClick={() => setShowClassStatistics(open => !open)}
-              className="ml-auto rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 font-bold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">
+              className="ml-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[var(--text2)] font-bold hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
               {showClassStatistics ? 'Statistik ausblenden' : 'Klassenstatistik anzeigen'}
             </button>
           </div>
           {showClassStatistics && <div id="klassio-class-statistics"><ClassOverviewStats students={schueler} /></div>}
         </div>
 
-        <div className={`flex flex-col gap-3 bg-white border border-slate-200 shadow-sm print:hidden ${
+        <div className={`flex flex-col gap-3 bg-[var(--surface)] border border-[var(--border)] print:hidden ${
           isCompact ? 'p-2 rounded-xl' : isLarge ? 'p-4 rounded-2xl' : 'p-2.5 sm:p-3 rounded-xl'
         }`}>
           {/* Top row: Title and Add button */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 sm:gap-3 w-full">
             <div className="flex items-center gap-2.5 sm:gap-3">
-              <div className={`bg-slate-50 rounded-lg flex items-center justify-center text-slate-400 border border-slate-100 shrink-0 ${
+              <div className={`bg-[var(--surface2)] rounded-lg flex items-center justify-center text-slate-400 border border-slate-100 shrink-0 ${
                 isCompact ? 'w-7 h-7' : isLarge ? 'w-10 h-10' : 'w-8 h-8 sm:w-9 sm:h-9'
               }`}>
                 <GraduationCap size={isCompact ? 13 : isLarge ? 18 : 15} />
               </div>
               <div>
                 <h3 className={`${isCompact ? 'text-[0.55rem]' : isLarge ? 'text-[0.7rem]' : 'text-[0.55rem] sm:text-[0.65rem]'} font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-slate-400 leading-none`}>Klassenliste</h3>
-                <p className={`${isCompact ? 'text-[0.7rem]' : isLarge ? 'text-[0.95rem]' : 'text-[0.7rem] sm:text-[0.8rem]'} text-slate-900 font-black mt-0.5 sm:mt-1`}>
+                <p className={`${isCompact ? 'text-[0.7rem]' : isLarge ? 'text-[0.95rem]' : 'text-[0.7rem] sm:text-[0.8rem]'} text-[var(--text)] font-black mt-0.5 sm:mt-1`}>
                   {filteredStudents.length} {activeFilters.length > 0 || searchTerm ? `von ${schueler.length}` : ''} Schüler/innen
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-center sm:justify-end">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
               <button 
                 onClick={() => setIsKlassenlistImportOpen(true)}
                 title="Klassenliste importieren"
-                className={`flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer ${
-                  isCompact ? 'w-7 h-7' : isLarge ? 'w-11 h-11 rounded-xl' : 'w-8 h-8 sm:w-10 sm:h-10'
+                className={`flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-[var(--text2)] border border-[var(--border)] rounded-lg transition-all active:scale-95 shrink-0 cursor-pointer ${
+                  isCompact ? 'w-10 h-10' : 'w-11 h-11'
                 }`}
               >
                 <FileUp size={isCompact ? 11 : isLarge ? 17 : 14} />
@@ -335,7 +335,7 @@ export default function StudentList() {
                 onClick={() => setShowColumnOptions(open => !open)}
                 aria-expanded={showColumnOptions}
                 aria-controls="klassio-student-column-options"
-                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface2)]">
                 Spalten anpassen
               </button>
               <button 
@@ -343,8 +343,8 @@ export default function StudentList() {
                   setEditingStudent({ plz: '', ort: '', niveau: 3 });
                   setIsModalOpen(true);
                 }}
-                className={`flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-black uppercase tracking-wider flex justify-center items-center transition-all shadow-md active:scale-95 cursor-pointer ${
-                  isCompact ? 'px-2 py-1 text-[0.55rem] gap-1' : isLarge ? 'px-5 py-3 text-[0.75rem] gap-2 rounded-xl' : 'px-3.5 py-2.5 text-[0.6875rem] gap-1.5'
+                className={`min-h-11 flex-1 sm:flex-none bg-[var(--accent)] hover:opacity-90 text-[var(--btn-text)] rounded-lg font-semibold flex justify-center items-center transition-colors cursor-pointer ${
+                  isCompact ? 'px-3 py-2 text-xs gap-1.5' : 'px-4 py-2 text-sm gap-2'
                 }`}
               >
                 <UserPlus size={isCompact ? 11 : isLarge ? 16 : 13} />
@@ -355,15 +355,15 @@ export default function StudentList() {
 
           {showColumnOptions && (
             <div id="klassio-student-column-options"
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3"
               role="group" aria-label="Sichtbare Spalten in der Schülerliste">
-              <span className="text-xs font-semibold text-slate-600">Name immer sichtbar · zusätzlich anzeigen:</span>
+              <span className="text-xs font-semibold text-[var(--text2)]">Name immer sichtbar · zusätzlich anzeigen:</span>
               {([
                 ['birthday', 'Geburtstag'], ['funding', 'Förderung'],
                 ['firstLanguage', 'Erstsprache'], ['secondLanguage', 'Zweitsprache'],
                 ['religion', 'Religion'], ['gender', 'Geschlecht'], ['level', 'Niveau'],
               ] as const).map(([key, label]) => (
-                <label key={key} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label key={key} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text2)] cursor-pointer">
                   <input type="checkbox" checked={visibleColumns[key]}
                     onChange={event => setVisibleColumns(previous => ({ ...previous, [key]: event.target.checked }))}
                     className="accent-indigo-600" />
@@ -375,7 +375,7 @@ export default function StudentList() {
                   birthday: true, funding: true, firstLanguage: false, secondLanguage: false,
                   religion: false, gender: false, level: false,
                 })}
-                className="text-xs font-bold text-indigo-700 hover:underline">
+                className="text-xs font-bold text-[var(--accent-ink)] hover:underline">
                 Standardansicht
               </button>
             </div>
@@ -383,11 +383,11 @@ export default function StudentList() {
 
           {/* Middle row: Search, Sort, Filters */}
           <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-            <div className="flex flex-1 gap-2">
-              <div className="relative flex-1">
+            <div className="flex flex-1 min-w-0 flex-wrap gap-2">
+              <div className="relative min-w-[10rem] flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                 <DebouncedInput 
-                  className={`w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[0.8125rem] leading-tight font-medium focus:outline-none focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all placeholder:text-slate-500 ${
+                  className={`min-h-11 w-full pl-9 pr-8 py-2 bg-[var(--surface2)] border border-[var(--border)] rounded-xl text-[0.8125rem] leading-tight font-medium focus:outline-none focus:border-indigo-600 focus:bg-[var(--surface)] focus:ring-4 focus:ring-indigo-500/10 transition-all placeholder:text-[var(--text3)] ${
                     isCompact ? 'text-[0.7rem] py-1 pl-7 pr-7' : isLarge ? 'text-[0.825rem] py-2 pl-9 pr-9' : ''
                   }`}
                   placeholder="Name oder Schülernummer suchen..."
@@ -400,7 +400,7 @@ export default function StudentList() {
                     onClick={() => setSearchTerm('')}
                     aria-label="Suche zurücksetzen"
                     title="Suche zurücksetzen"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-350 hover:text-slate-600 transition-colors p-0.5 rounded-full hover:bg-slate-200/50"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-350 hover:text-[var(--text2)] transition-colors p-0.5 rounded-full hover:bg-slate-200/50"
                   >
                     <X size={12} />
                   </button>
@@ -408,7 +408,7 @@ export default function StudentList() {
               </div>
               <select 
                 aria-label="Schülerliste sortieren nach"
-                className={`bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[0.6875rem] font-medium outline-none focus:border-indigo-600 transition-all cursor-pointer ${
+                className={`min-h-11 bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-[0.6875rem] font-medium outline-none focus:border-indigo-600 transition-all cursor-pointer ${
                   isCompact ? 'w-24 text-[0.625rem] py-1' : isLarge ? 'w-36 text-[0.75rem] py-2' : 'w-28 sm:w-32'
                 }`}
                 value={sortBy}
@@ -420,7 +420,8 @@ export default function StudentList() {
               </select>
               <button 
                 onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-                className={`px-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-all font-black uppercase flex items-center justify-center shrink-0 ${
+                aria-label={sortOrder === 'asc' ? 'Absteigend sortieren' : 'Aufsteigend sortieren'}
+                className={`min-h-11 min-w-11 px-2 bg-[var(--surface2)] border border-[var(--border)] rounded-lg hover:bg-slate-100 transition-all font-black uppercase flex items-center justify-center shrink-0 ${
                   isCompact ? 'text-[0.55rem] h-7' : isLarge ? 'text-[0.75rem] h-10 w-10' : 'text-[0.625rem]'
                 }`}
               >
@@ -428,10 +429,10 @@ export default function StudentList() {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-50 border border-slate-200 px-2 py-1.5" aria-label="Förderkennzeichen kombinierbar filtern">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--surface2)] border border-[var(--border)] px-2 py-1.5" aria-label="Förderkennzeichen kombinierbar filtern">
               <button type="button" onClick={() => setActiveFilters([])}
                 aria-pressed={activeFilters.length === 0}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${activeFilters.length === 0 ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:bg-white'}`}>
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${activeFilters.length === 0 ? 'bg-[var(--surface)] text-[var(--accent-ink)]' : 'text-[var(--text2)] hover:bg-[var(--surface)]'}`}>
                 Alle {schueler.length}
               </button>
               {([
@@ -445,7 +446,7 @@ export default function StudentList() {
                   onClick={() => setActiveFilters(previous => previous.includes(filter)
                     ? previous.filter(item => item !== filter)
                     : [...previous, filter])}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${activeFilters.includes(filter) ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200' : 'text-slate-600 hover:bg-white'}`}>
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${activeFilters.includes(filter) ? 'bg-[var(--surface)] text-[var(--accent-ink)] ring-1 ring-indigo-200' : 'text-[var(--text2)] hover:bg-[var(--surface)]'}`}>
                   {label} {count}
                 </button>
               ))}
@@ -453,44 +454,44 @@ export default function StudentList() {
           </div>
 
           {/* Bottom row: View modes */}
-          <div className={`flex bg-slate-50 border border-slate-200 overflow-x-auto no-scrollbar width-full auto-cols-auto ${
+          <div className={`flex bg-[var(--surface2)] border border-[var(--border)] overflow-x-auto no-scrollbar w-full auto-cols-auto ${
           isCompact ? 'p-0.5 rounded-md' : isLarge ? 'p-1.5 rounded-xl' : 'p-1 rounded-xl'
           }`}>
             <button 
                 onClick={() => setViewMode('list')}
-                className={`flex-1 flex items-center justify-center transition-all whitespace-nowrap ${
+                className={`min-h-11 flex-1 flex items-center justify-center transition-colors whitespace-nowrap ${
                   isCompact 
                     ? 'px-2 py-1 text-[0.5rem] gap-1 rounded-sm' 
                     : isLarge 
                       ? 'px-4 py-2.5 text-[0.6875rem] gap-2 rounded-lg' 
                       : 'px-3 py-1.5 text-[0.5625rem] gap-1.5 rounded-md'
-                } ${viewMode === 'list' ? 'bg-white text-slate-900 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-700'}`}
+                } ${viewMode === 'list' ? 'bg-[var(--surface)] text-[var(--text)] border border-slate-100' : 'text-[var(--text3)] hover:text-[var(--text2)]'}`}
             >
                 <div className="flex gap-0.5"><div className="w-1.5 h-1.5 bg-current rounded-sm" /><div className="w-1.5 h-1.5 bg-current rounded-sm" /></div>
                 <span>Liste</span>
             </button>
             <button 
                 onClick={() => setViewMode('grid')}
-                className={`flex-1 flex items-center justify-center transition-all whitespace-nowrap ${
+                className={`min-h-11 flex-1 flex items-center justify-center transition-colors whitespace-nowrap ${
                   isCompact 
                     ? 'px-2 py-1 text-[0.5rem] gap-1 rounded-sm' 
                     : isLarge 
                       ? 'px-4 py-2.5 text-[0.6875rem] gap-2 rounded-lg' 
                       : 'px-3 py-1.5 text-[0.5625rem] gap-1.5 rounded-md'
-                } ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-700'}`}
+                } ${viewMode === 'grid' ? 'bg-[var(--surface)] text-[var(--text)] border border-slate-100' : 'text-[var(--text3)] hover:text-[var(--text2)]'}`}
             >
                 <div className="grid grid-cols-2 gap-0.5"><div className="w-1 h-1 bg-current rounded-sm" /><div className="w-1 h-1 bg-current rounded-sm" /><div className="w-1 h-1 bg-current rounded-sm" /><div className="w-1 h-1 bg-current rounded-sm" /></div>
                 <span>Kacheln</span>
             </button>
             <button 
                 onClick={() => setViewMode('map')}
-                className={`flex-1 flex items-center justify-center transition-all whitespace-nowrap ${
+                className={`min-h-11 flex-1 flex items-center justify-center transition-colors whitespace-nowrap ${
                   isCompact 
                     ? 'px-2 py-1 text-[0.5rem] gap-1 rounded-sm' 
                     : isLarge 
                       ? 'px-4 py-2.5 text-[0.6875rem] gap-2 rounded-lg' 
                       : 'px-3 py-1.5 text-[0.5625rem] gap-1.5 rounded-md'
-                } ${viewMode === 'map' ? 'bg-white text-slate-900 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-700'}`}
+                } ${viewMode === 'map' ? 'bg-[var(--surface)] text-[var(--text)] border border-slate-100' : 'text-[var(--text3)] hover:text-[var(--text2)]'}`}
             >
                 <Map size={isCompact ? 9 : isLarge ? 14 : 11} />
                 <span>Karte</span>
@@ -499,12 +500,12 @@ export default function StudentList() {
         </div>
 
   {filteredStudents.length === 0 ? (
-        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center print:hidden">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-300 mb-4">
+        <div className="bg-[var(--surface)] border border-dashed border-slate-300 rounded-2xl p-10 text-center print:hidden">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--surface2)] border border-slate-100 flex items-center justify-center text-slate-300 mb-4">
             <Search size={20} />
           </div>
-          <h4 className="font-black text-slate-900">Keine passenden Schüler:innen</h4>
-          <p className="text-sm text-slate-500 mt-1">Passe die Suche oder den Filter an.</p>
+          <h4 className="font-black text-[var(--text)]">Keine passenden Schüler:innen</h4>
+          <p className="text-sm text-[var(--text3)] mt-1">Passe die Suche oder den Filter an.</p>
           <button
             type="button"
             onClick={() => { setSearchTerm(''); setActiveFilters([]); }}
@@ -514,13 +515,13 @@ export default function StudentList() {
           </button>
         </div>
       ) : viewMode === 'list' ? (
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl print:hidden">
-          <div className="overflow-x-auto rounded-2xl">
-            <table className="w-full min-w-[620px] text-left text-sm text-slate-700">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl print:hidden">
+          <div data-student-list-scroll className="overflow-x-auto rounded-xl" tabIndex={0} role="region" aria-label="Klassenliste – weitere Spalten horizontal scrollen">
+            <table className="w-full min-w-[620px] text-left text-sm text-[var(--text2)]">
+              <thead className="bg-[var(--surface2)] border-b border-[var(--border)] text-xs font-extrabold text-[var(--text2)]">
                 <tr>
                   <th scope="col" className="w-10 px-3 py-2.5">#</th>
-                  <th scope="col" className="px-3 py-2.5">Schüler/in</th>
+                  <th scope="col" className="sticky left-0 z-10 bg-[var(--surface2)] px-3 py-2.5">Schüler/in</th>
                   {visibleColumns.birthday && <th scope="col" className="px-3 py-2.5 whitespace-nowrap">Geburtstag</th>}
                   {visibleColumns.funding && <th scope="col" className="px-3 py-2.5">Förderung</th>}
                   {visibleColumns.firstLanguage && <th scope="col" className="px-3 py-2.5">Erstsprache</th>}
@@ -531,16 +532,16 @@ export default function StudentList() {
                   <th scope="col" className="px-3 py-2.5 text-right">Aktionen</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--border)]">
                 {filteredStudents.map((student, index) => {
                   const birthday = isBirthdayToday(student.geburtstag);
                   return (
-                    <tr key={student.id} className={`hover:bg-indigo-50/40 ${birthday ? 'bg-amber-50/40' : ''}`}>
-                      <td className="px-3 py-2 text-slate-500 tabular-nums">{index + 1}</td>
-                      <td className="px-3 py-2">
+                    <tr key={student.id} className={`hover:bg-[var(--surface2)] ${birthday ? 'bg-amber-50/40' : ''}`}>
+                      <td className="px-3 py-2 text-[var(--text3)] tabular-nums">{index + 1}</td>
+                      <td className="sticky left-0 z-[1] bg-[var(--surface)] px-3 py-2">
                         <div className="flex items-center gap-1.5">
                           <button type="button" onClick={() => setSelectedFolderStudent(student.id)}
-                            className="text-left font-bold text-slate-900 hover:text-indigo-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+                            className="min-h-11 text-left font-semibold text-[var(--text)] hover:text-[var(--accent-ink)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                             title="Schülerdossier öffnen">
                             {student.nachname} {student.vorname}
                           </button>
@@ -564,13 +565,13 @@ export default function StudentList() {
                             <button type="button" onClick={() => updateStudent({ ...student, daz: !student.daz })}
                               aria-pressed={Boolean(student.daz)} aria-label={`DaZ bei ${student.vorname} ${student.nachname} umschalten`}
                               title="DaZ-Kennzeichen umschalten"
-                              className={`rounded border px-1.5 py-0.5 text-[0.6875rem] font-bold ${student.daz ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-amber-700'}`}>
+                              className={`rounded border px-1.5 py-0.5 text-[0.6875rem] font-bold ${student.daz ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-[var(--surface2)] text-slate-400 border-[var(--border)] hover:text-amber-700'}`}>
                               DaZ
                             </button>
                             <button type="button" onClick={() => updateStudent({ ...student, spf: !student.spf })}
                               aria-pressed={Boolean(student.spf)} aria-label={`SPF bei ${student.vorname} ${student.nachname} umschalten`}
                               title="SPF-Kennzeichen umschalten"
-                              className={`rounded border px-1.5 py-0.5 text-[0.6875rem] font-bold ${student.spf ? 'bg-violet-50 text-violet-800 border-violet-300' : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-violet-700'}`}>
+                              className={`rounded border px-1.5 py-0.5 text-[0.6875rem] font-bold ${student.spf ? 'bg-violet-50 text-violet-800 border-violet-300' : 'bg-[var(--surface2)] text-slate-400 border-[var(--border)] hover:text-violet-700'}`}>
                               SPF
                             </button>
                             {student.espf && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.6875rem] font-bold text-emerald-800">ESPF</span>}
@@ -590,14 +591,14 @@ export default function StudentList() {
                       <td className="px-3 py-2">
                         <div className="flex justify-end items-center gap-1.5">
                           <button type="button" onClick={() => { setEditingStudent(student); setIsModalOpen(true); }}
-                            className="rounded-lg p-2 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-[var(--text2)] hover:text-[var(--accent-ink)] hover:bg-[var(--accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                             aria-label={`${student.vorname} ${student.nachname} bearbeiten`} title="Bearbeiten">
                             <Edit2 size={16} />
                           </button>
                           <button type="button" onClick={() => setMenuStudentId(old => old === student.id ? null : student.id)}
                             aria-expanded={menuStudentId === student.id}
                             aria-label={`Weitere Aktionen für ${student.vorname} ${student.nachname}`}
-                            className="rounded-lg border border-slate-200 px-2 py-1.5 text-slate-600 hover:bg-slate-100" title="Weitere Aktionen">
+                            className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] px-2 py-1.5 text-[var(--text2)] hover:bg-[var(--surface2)]" title="Weitere Aktionen">
                             ⋯
                           </button>
                           {menuStudentId === student.id && (

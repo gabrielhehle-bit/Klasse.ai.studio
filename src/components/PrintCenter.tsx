@@ -1637,23 +1637,23 @@ export default function PrintCenter() {
       ` }} />
 
       {/* Screen View Cockpit Framework */}
-      <div className="print-center-overlay-parent max-w-7xl mx-auto space-y-4 pb-24 px-4 md:px-6 print:p-0" data-zoom-container={zoomLevel} data-print-theme={printTheme}>
+      <div data-klassio-design-pilot="v2-druckzentrum" className="print-center-overlay-parent max-w-[90rem] mx-auto space-y-5 pb-24 print:p-0" data-zoom-container={zoomLevel} data-print-theme={printTheme}>
         
         {/* Simplified Header */}
-        <div className="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/90 shadow-2xs relative no-print">
+        <div className="rounded-xl bg-[var(--surface)] p-3 sm:p-5 border border-[var(--border)] relative no-print">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-3xs">
+              <div className="w-10 h-10 bg-[var(--accent-soft)] text-[var(--accent-ink)] rounded-lg flex items-center justify-center shrink-0">
                 <Printer size={20} strokeWidth={2.5} />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg font-semibold text-slate-900 tracking-tight">Druckzentrum</h1>
+                  <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text)] tracking-tight">Druckzentrum</h1>
                   <span className="bg-slate-100 text-slate-700 text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full border border-slate-200">
                     Klasse {app?.klassenbezeichnung?.trim() || 'nicht angegeben'}
                   </span>
                 </div>
-                <p className="text-[0.6875rem] text-slate-400 font-semibold mt-0.5">
+                <p className="text-xs text-[var(--text2)] mt-1">
                   Dokumente auswählen, anpassen, als PDF speichern oder direkt ausdrucken
                 </p>
               </div>
@@ -1676,7 +1676,7 @@ export default function PrintCenter() {
                     // previously left the catalogue in a narrow category.
                     if (next.trim()) setActiveTaskCategory('all');
                   }}
-                  className="min-h-11 w-full pl-8 pr-12 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:bg-white transition-all"
+                  className="min-h-11 w-full pl-8 pr-12 py-2 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] transition-colors"
                 />
                 {templateSearch && (
                   <button
@@ -1790,7 +1790,7 @@ export default function PrintCenter() {
             <span className="text-[0.625rem] font-bold text-slate-400">Schnellzugriff auf oft benötigte Dokumente</span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
             {[
               { id: 'schuelerliste', label: 'Klassenliste', desc: 'Namens- & Stammdaten', icon: '📋', bg: 'hover:border-indigo-300' },
               { id: 'fehlstunden', label: 'Anwesenheit', desc: 'Fehlstunden & Absenzen', icon: '✓', bg: 'hover:border-emerald-300' },
@@ -1811,10 +1811,10 @@ export default function PrintCenter() {
                     if (f.id === 'smart_tools') setActiveSmartTool('tischschilder');
                     document.getElementById('print-center-configuration')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between h-24 ${f.bg} ${
+                  className={`min-h-24 p-3 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                     isActive
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/10'
-                      : 'bg-white text-slate-800 border-slate-200/80 hover:bg-slate-50 shadow-2xs'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)] border-[var(--accent)]'
+                      : 'bg-[var(--surface)] text-[var(--text)] border-[var(--border)] hover:bg-[var(--surface2)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -1823,7 +1823,7 @@ export default function PrintCenter() {
                   </div>
                   <div>
                     <h3 className="text-xs font-black leading-tight">{f.label}</h3>
-                    <p className={`text-[0.625rem] font-medium leading-tight mt-0.5 line-clamp-1 ${isActive ? 'text-slate-300' : 'text-slate-400'}`}>
+                    <p className={`text-[0.625rem] font-medium leading-tight mt-0.5 line-clamp-1 ${isActive ? 'text-[var(--accent-ink)]' : 'text-[var(--text2)]'}`}>
                       {f.desc}
                     </p>
                   </div>
@@ -1834,7 +1834,7 @@ export default function PrintCenter() {
         </div>}
 
         {/* Document catalogue: step 1 */}
-        <div id="print-center-catalog" className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3.5 no-print shadow-2xs scroll-mt-4">
+        <div id="print-center-catalog" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5 space-y-4 no-print scroll-mt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-semibold text-slate-900">1. Dokument auswählen</h2>
@@ -1888,7 +1888,7 @@ export default function PrintCenter() {
 
           {/* Grid of Templates */}
           {filteredTemplates.length > 0 ? (
-            <div data-testid="print-template-grid" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5">
+            <div data-testid="print-template-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
               {filteredTemplates.map(t => {
                 const IconComp = t.icon;
                 const isSel = activeTemplate === t.id;
@@ -1907,29 +1907,29 @@ export default function PrintCenter() {
                           document.getElementById('print-center-configuration')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                       }}
-                    className={`group min-h-20 rounded-xl border p-3 text-left flex items-center gap-3 transition-colors cursor-pointer sm:h-28 sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 ${
+                    className={`group min-h-20 rounded-lg border p-3 text-left flex items-center gap-3 transition-colors cursor-pointer sm:min-h-28 sm:flex-col sm:items-stretch sm:justify-between sm:gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                       isSel
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md ring-2 ring-emerald-600/20'
-                        : 'bg-slate-50/70 hover:bg-white border-slate-200/80 text-slate-700 hover:border-slate-300 shadow-3xs'
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)] border-[var(--accent)]'
+                        : 'bg-[var(--surface)] hover:bg-[var(--surface2)] border-[var(--border)] text-[var(--text)] hover:border-[var(--accent)]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className={`w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center ${
-                        isSel ? 'bg-white/20 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                        isSel ? 'bg-[var(--surface)] text-[var(--accent-ink)]' : 'bg-[var(--surface2)] text-[var(--text2)]'
                       }`}>
                         <IconComp size={15} />
                       </div>
                       <span className={`hidden sm:inline-flex text-[0.5625rem] font-black uppercase px-1.5 py-0.5 rounded ${
-                        isSel ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
+                        isSel ? 'bg-[var(--surface)] text-[var(--accent-ink)]' : 'bg-[var(--surface2)] text-[var(--text2)]'
                       }`}>
                         {t.badge}
                       </span>
                     </div>
 
                     <div className="min-w-0 flex-1 sm:flex-none">
-                      <div className="text-sm font-semibold leading-snug tracking-tight sm:text-xs">{t.label}</div>
+                      <div className="text-sm font-semibold leading-snug tracking-tight">{t.label}</div>
                       <div className={`mt-1 text-xs font-medium leading-snug line-clamp-2 sm:line-clamp-1 sm:text-[0.6875rem] ${
-                        isSel ? 'text-emerald-100' : 'text-slate-400'
+                        isSel ? 'text-[var(--accent-ink)]' : 'text-[var(--text2)]'
                       }`}>
                         {t.desc}
                       </div>
@@ -1955,14 +1955,14 @@ export default function PrintCenter() {
         </div>
 
         {/* The selected document stays visible even when the catalogue is filtered. */}
-        <div className="bg-slate-900 text-white p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 no-print shadow-sm" data-testid="print-selected-template">
+        <div className="bg-[var(--surface)] text-[var(--text)] p-3 sm:p-4 rounded-xl border border-[var(--accent)] flex flex-wrap items-center justify-between gap-3 no-print" data-testid="print-selected-template">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-black">
               ✓
             </span>
             <div className="text-xs font-bold">
-              <span className="text-slate-400 uppercase tracking-wider text-[0.625rem] block font-black">Gewähltes Dokument:</span>
-              <span className="text-white font-black text-sm">
+              <span className="text-[var(--text2)] text-xs block font-medium">Gewähltes Dokument:</span>
+              <span className="text-[var(--text)] font-semibold text-base">
                 {ALL_TEMPLATES.find(t => t.id === activeTemplate)?.label || 'Dokument'}
               </span>
             </div>
@@ -1970,11 +1970,11 @@ export default function PrintCenter() {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" onClick={() => document.getElementById('print-center-configuration')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="min-h-11 rounded-xl border border-emerald-400/40 bg-emerald-700 px-4 font-semibold text-white hover:bg-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              className="min-h-11 rounded-lg bg-[var(--accent)] px-4 font-semibold text-[var(--btn-text)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
               Angaben einstellen
             </button>
             <button type="button" onClick={() => document.getElementById('print-center-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="min-h-11 rounded-xl border border-slate-600 bg-slate-800 px-4 font-semibold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-4 font-semibold text-[var(--text)] hover:bg-[var(--surface3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
               A4-Vorschau ansehen
             </button>
           </div>

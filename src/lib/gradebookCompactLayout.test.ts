@@ -6,8 +6,8 @@ const source = readFileSync('src/components/Gradebook.tsx', 'utf8');
 const weightSettings = readFileSync('src/components/WeightSettings.tsx', 'utf8');
 
 test('gradebook uses a table-first compact workspace instead of stacking multiple full-width toolbars', () => {
-  assert.match(source, /data-gradebook data-gradebook-fullscreen=\{isFullscreen\} className=\{\`min-w-0 space-y-2 pb-6/);
-  assert.match(source, /data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2\.5/);
+  assert.match(source, /data-gradebook data-klassio-design-pilot="v2-notenmappe" data-gradebook-fullscreen=\{isFullscreen\} className=\{\`min-w-0 space-y-2 pb-6/);
+  assert.match(source, /data-gradebook-header className="rounded-xl border border-\[var\(--border\)\] bg-\[var\(--surface\)\] px-3 py-3/);
   assert.match(source, /data-gradebook-compact-toolbar/);
   assert.match(source, /data-gradebook-assessment-filters/);
   assert.equal((source.match(/data-gradebook-weight-trigger/g) || []).length, 1);

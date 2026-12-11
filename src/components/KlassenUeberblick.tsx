@@ -29,34 +29,34 @@ export default function KlassenUeberblick() {
   }, [app]);
   if (!stats.total) return null;
   return (
-    <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:hidden"
+    <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 print:hidden"
       data-testid="dashboard-klassenueberblick">
-      <summary className="cursor-pointer text-sm font-black text-slate-800">
+      <summary className="cursor-pointer text-sm font-semibold text-[var(--text)]">
         Klassenüberblick · {stats.total} Kinder
-        <span className="ml-2 text-xs font-medium text-slate-500">Dokumentation & Lernstand ansehen</span>
+        <span className="ml-2 text-xs font-medium text-[var(--text3)]">Dokumentation & Lernstand ansehen</span>
       </summary>
-      <p className="mt-2 text-xs text-slate-600">
+      <p className="mt-2 text-xs text-[var(--text2)]">
         Datenstand dieser Klasse, keine Bewertung der Kinder. Ohne Einträge wird keine Auffälligkeit abgeleitet.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           ['Leistungen', stats.grades], ['Anwesenheit', stats.attendance],
           ['Beobachtungen', stats.notes], ['Diagnostik', stats.diagnostics],
-        ].map(([label, count]) => <div key={label} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-          <span className="block text-xs font-semibold text-slate-600">{label}</span>
-          <strong className="text-base text-slate-900">{count} / {stats.total}</strong>
-          <span className="block text-[11px] text-slate-500">Kinder mit Daten</span>
+        ].map(([label, count]) => <div key={label} className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+          <span className="block text-xs font-semibold text-[var(--text2)]">{label}</span>
+          <strong className="text-base text-[var(--text)]">{count} / {stats.total}</strong>
+          <span className="block text-[11px] text-[var(--text3)]">Kinder mit Daten</span>
         </div>)}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => setPage('schueler')}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">Klassenliste öffnen</button>
+          className="min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface2)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Klassenliste öffnen</button>
         <button type="button" onClick={() => setPage('noten')}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">Zur Notenmappe</button>
+          className="min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface2)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Zur Notenmappe</button>
         <button type="button" onClick={() => setPage('antolin')}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">Antolin-Klassenberichte</button>
+          className="min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface2)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Antolin-Klassenberichte</button>
         <button type="button" onClick={() => setPage('dossier')}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">Schülerdossier</button>
+          className="min-h-11 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface2)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Schülerdossier</button>
       </div>
     </details>
   );
