@@ -384,7 +384,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
                   {navigationParent.label}
                 </span>
               )}
-              <span title={title} className="truncate text-sm font-semibold tracking-tight text-[var(--text)] sm:text-base xl:max-w-[320px]">
+              <span title={title} className="truncate text-sm font-semibold text-[var(--text)] tracking-tight sm:text-base xl:max-w-[320px]">
                 {title}
               </span>
             </div>
