@@ -52,7 +52,7 @@ test('Topbar shows a readable page title without frosted glass or microscopicall
 test('Module entry cards are consistent and never turn normal navigation into colorful tiles', () => {
   for (const source of hubs) {
     assert.match(source, /data-klassio-module-card/);
-    if (source.includes('data-klassio-design-pilot="v2-klasse"')) {
+    if (source.includes('data-klassio-design-pilot="v2-klasse"') || source.includes('data-klassio-design-pilot="v2-planung"')) {
       // The first V2 hub deliberately uses smaller, still touch-sized cards and the chosen theme accent.
       assert.match(source, /min-h-24 items-start gap-3 rounded-xl border border-\[var\(--border\)\]/);
       assert.match(source, /rounded-lg bg-\[var\(--accent-soft\)\] text-\[var\(--accent-ink\)\]/);
