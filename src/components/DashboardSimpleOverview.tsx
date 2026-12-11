@@ -38,7 +38,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
       : p.totalStudents === 0
         ? 'Keine Kinder angelegt'
         : isPreview
-          ? 'Am Unterrichtstag erfassen'
+          ? 'Noch nicht fällig'
         : !p.attendanceRequired
           ? 'Heute nicht erforderlich'
           : p.attendanceRecorded
@@ -59,7 +59,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
         </section>
       )}
       <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <button type="button" onClick={() => p.onNavigate('profil')}
             title="Mein Profil öffnen" aria-label="Profil auf dem Dashboard öffnen"
             className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hidden">
@@ -67,9 +67,9 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
           </button>
           <div className="min-w-0">
             <p className="text-sm font-medium text-[var(--text2)] lg:sr-only">{p.klasseLabel || 'Deine Klasse'}</p>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-ink)]">Tagesübersicht</p>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-ink)]">Tagesübersicht</p>
             <h1 className="text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{p.greeting}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text2)]"><CalendarDays size={15} aria-hidden="true" /><span className="font-semibold text-[var(--text)]">{dayLabel}</span> · {p.dateLabel}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text2)]"><CalendarDays size={15} aria-hidden="true" /><span className="font-semibold text-[var(--text)]">{dayLabel === 'Heute' || dayLabel === 'Morgen' ? dayLabel : 'Vorschau'}</span><span>{p.dateLabel}</span></p>
           </div>
 
         </div>
@@ -103,6 +103,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
             Anwesenheit · {dayLabel}
           </h2>
           <p role="status" className="text-xl font-semibold tracking-tight sm:text-2xl">{attendanceValue}</p>
+          {isPreview && p.totalStudents > 0 && !p.privacyMode && <p className="text-sm leading-relaxed text-[var(--text2)]">Die Anwesenheit wird am Unterrichtstag erfasst.</p>}
           {!isPreview && !p.privacyMode && p.attendanceRecorded && p.absentCount > 0 && (
             <p className="text-sm text-[var(--text2)]">{p.absentCount} abwesend</p>
           )}
@@ -155,7 +156,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-3">
-                        <p className="py-0.5 text-xs font-medium text-[var(--text3)]">
+                        <p className="py-0.5 whitespace-nowrap text-[11px] font-medium tabular-nums text-[var(--text3)] sm:text-xs">
                           {lesson.zeit || `${lesson.hourNum ?? index + 1}. Stunde`}
                         </p>
                         <p data-dashboard-day-subject className="break-words text-sm font-semibold text-[var(--text)]">
