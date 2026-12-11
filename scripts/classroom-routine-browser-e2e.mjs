@@ -944,6 +944,58 @@ async function main() {
               await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'-'+mode+'.png'));
             }
           }
+
+          const captureMode = async (mode,ready) => {
+            await waitFor(client,'gallery '+id+' '+mode,ready,15000);
+            await sleep(250);
+            await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'-'+mode+'.png'));
+            console.log('GALLERY MODE '+id+' '+mode);
+          };
+          const clickLocalText=async (label,scope=frameSelector)=>{
+            await waitFor(client,'gallery control '+id+' '+label,`[...document.querySelectorAll(${q(scope+' button')})].some(b=>b.getClientRects().length&&b.textContent.trim()===${q(label)})`);
+            await evaluate(client,`[...document.querySelectorAll(${q(scope+' button')})].find(b=>b.getClientRects().length&&b.textContent.trim()===${q(label)}).click()`);
+          };
+          if(id==='zahlenraum'){
+            for(const mode of ['quantity','numberline']){
+              await clickSelector(client,frameSelector+' .cockpit-widget-settings-trigger');
+              await waitFor(client,'number space settings',`Boolean(document.querySelector('dialog[open][aria-label="Zahlenraum einstellen"]'))`);
+              await clickSelector(client,'#zahlenraum-mode-'+mode+'-btn');
+              await clickSelector(client,'button[aria-label="Zahlenraum-Einstellungen schließen"]');
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-zahlenraum-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='kopfrechnen'){
+            for(const [mode,label] of [['flash','Blitzrechnen'],['tables','Einmaleins'],['chain','Kette']]){
+              await clickLocalText(label);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-mental-math-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='vocabulary'){
+            for(const mode of ['cards','spelling','alphabet']){
+              await clickSelector(client,frameSelector+' #mode-btn-'+mode);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-learning-word-mode="'+mode+'"]')}))`);
+            }
+          }
+          if(id==='wortsatzwerkstatt'){
+            if(!await evaluate(client,`Boolean(document.querySelector(${q(frameSelector+' [data-reading-mode]')}))`))await clickLocalText('Leseanfang');
+            for(const [mode,label] of [['syllables','Silben legen'],['letters','Wörter bauen'],['stories','Bilderfolge'],['trail','Lesespur'],['sentences','Sätze bauen']]){
+              await clickLocalText(label,frameSelector+' [aria-label="Übung wählen"]');
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-reading-mode="'+mode+'"]')}))`);
+            }
+            await clickLocalText('Alle Übungen');
+            for(const mode of ['word','compound','sentence']){
+              await clickSelector(client,frameSelector+' #tab-mode-'+mode);
+              await captureMode(mode,`Boolean(document.querySelector(${q(frameSelector+' [data-language-workshop-mode="'+mode+'"]')})) && !document.querySelector(${q(frameSelector+' [data-reading-mode]')})`);
+            }
+          }
+          if(id==='sounds'){
+            const selector=frameSelector+' select[aria-label="Musik & Klänge: Bereich auswählen"]';
+            for(const mode of ['signals','piano','rhythm','tonetrainer','ambient']){
+              await waitFor(client,'music selector',`Boolean(document.querySelector(${q(selector)}))`);
+              await evaluate(client,`(() => {const e=document.querySelector(${q(selector)});Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${q(mode)});e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+              await captureMode(mode,`document.querySelector(${q(selector)})?.value===${q(mode)}`);
+            }
+          }
           if(id==='pet') {
             await clickSelector(client,'button[aria-label="Klassenmaskottchen ausblenden"]');
           } else {
