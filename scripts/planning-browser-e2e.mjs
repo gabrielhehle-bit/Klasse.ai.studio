@@ -792,6 +792,14 @@ async function main() {
         }
         const layout = await evaluate(client, '(() => {const surface=document.querySelector('+q(selector)+');const controls=Array.from(surface.querySelectorAll("button, #planning-week-picker")).filter(b=>b.getBoundingClientRect().width>0);return {overflow:document.documentElement.scrollWidth>innerWidth+3,heading:surface.querySelector("h1")?.textContent.trim(),smallTargets:controls.filter(b=>b.getBoundingClientRect().height<43).map(b=>b.getAttribute("id")||b.textContent.trim()),selected:Array.from(surface.querySelectorAll("[data-planning-view] button[aria-pressed=true]")).map(b=>b.textContent.trim())};})()');
         if(layout.overflow || !layout.heading || layout.smallTargets.length) throw new Error(page+' layout at '+width+': '+JSON.stringify(layout));
+        if (key === 'hub' || key === 'weekly') {
+          const pilotSelector = '[data-klassio-design-pilot="' + (key === 'hub' ? 'v2-planung' : 'v2-wochenplan') + '"]';
+          await waitFor(client, 'V2 '+key+' design surface at '+width+'px', `(() => {
+            const root=document.querySelector(${q(pilotSelector)});
+            return !!root && root.getBoundingClientRect().right<=innerWidth+3;
+          })()`);
+          await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-design-v2-'+key+'-'+width+'.png'));
+        }
         await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-'+key+'-'+width+'.png'));
       }
       console.log('✓ '+page+': responsive controls and no page overflow at 390/820/1440px.');
