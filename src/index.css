@@ -2512,6 +2512,9 @@ div#root:nth-of-type(1) > div:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-
     0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent),
     0 18px 44px rgba(15, 23, 42, 0.16) !important;
 }
+.cockpit-widget-container[data-atlas-widget-frame][data-widget-focused="true"] {
+  box-shadow: 0 0 0 1px var(--accent), 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+}
 .cockpit-widget-container[data-widget-interacting] {
   transition-duration: 80ms !important;
 }
