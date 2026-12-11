@@ -44,6 +44,8 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
   const schulart = normalizeSchulart(app.schulart);
   const sek1 = istSekundarstufe(schulart);
   const isCollapsed = app?.settings?.sidebarCollapsed || false;
+  // The mobile drawer always shows labels, regardless of desktop rail preference.
+  const compactRail = isCollapsed && !isOpen;
   // Names can live in the newer split profile or the legacy teacher-name field.
   // Display all recorded variants without altering personal data or inventing a surname.
   const splitTeacherName = [app?.anrede, app?.vorname, app?.nachname]
@@ -270,12 +272,12 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
         className={`fixed inset-0 bg-black/40 z-[149] transition-opacity lg:hidden print:hidden ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} 
         onClick={() => setIsOpen(false)} 
       />
-      <aside className={`fixed lg:sticky top-0 h-dvh z-[150] bg-surface border-r border-border transition-all duration-300 ease-in-out print:hidden ${isOpen ? 'w-[240px] translate-x-0 shadow-2xl lg:shadow-none' : isCollapsed ? 'w-[240px] lg:w-[70px] -translate-x-full lg:translate-x-0' : 'w-[240px] lg:w-[240px] -translate-x-full lg:translate-x-0'}`}>
+      <aside data-klassio-design-navigation="v2" data-compact-rail={compactRail} className={`fixed lg:sticky top-0 h-dvh z-[150] bg-surface border-r border-border transition-all duration-300 ease-in-out print:hidden ${isOpen ? 'w-[240px] translate-x-0 shadow-2xl lg:shadow-none' : compactRail ? 'w-[240px] lg:w-[70px] -translate-x-full lg:translate-x-0' : 'w-[240px] lg:w-[240px] -translate-x-full lg:translate-x-0'}`}>
         <div className="h-full flex flex-col"> 
-          <div className="relative border-b border-[var(--border)] p-4 pb-4">
-            {!isCollapsed ? (
+          <div className="relative border-b border-[var(--border)] px-3 py-3">
+            {!compactRail ? (
               <>
-                <div className="mb-2 text-xs font-medium text-[var(--text2)]">Schuljahr {app.schuljahr || getCurrentSchuljahr()}</div>
+                <div className="mb-3 flex items-center gap-2 pr-8"><span className="text-sm font-bold tracking-[0.12em] text-[var(--accent-ink)]">KLASSIO</span><span className="text-[11px] tabular-nums text-[var(--text3)]">{app.schuljahr || getCurrentSchuljahr()}</span></div>
                 <button type="button" aria-label="Mein Profil öffnen" title="Mein Profil"
                   onClick={() => { setPage('profil'); if (window.innerWidth < 1024) setIsOpen(false); }}
                   className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
@@ -294,7 +296,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                 </button>
                 
                 <div className="mt-2 flex items-center justify-between gap-2 w-full">
-                  <span className="text-xs font-semibold tracking-wide text-[var(--text2)]">KLASSIO</span>
+                  <span className="text-[11px] font-medium text-[var(--text3)]">Arbeitsbereich</span>
                   <button
                     type="button"
                     onClick={() => setShowCustomizeModal(true)}
@@ -307,7 +309,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   </button>
                 </div>
                 
-                <div className="relative mt-4">
+                <div className="relative mt-3">
                   <div 
                     className={`inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                       showClassMenu 
@@ -400,8 +402,8 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
               </div>
             )}
             
-            {!isCollapsed && (
-              <div className="absolute right-3 top-6 hidden lg:block">
+            {!compactRail && (
+              <div className="absolute right-2 top-2 hidden lg:block">
                 <IconButton 
                   onClick={toggleCollapse}
                   variant="ghost"
@@ -415,9 +417,9 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
             )}
           </div>
         
-          <nav className="flex-1 py-3 overflow-y-auto no-scrollbar" aria-label="Hauptnavigation">
+          <nav className="flex-1 min-h-0 py-2 overflow-y-auto no-scrollbar" aria-label="Hauptnavigation">
             <div className="px-2 space-y-0.5">
-              {!isCollapsed && (
+              {!compactRail && (
                 <div className="px-3 pb-2 text-xs font-semibold text-[var(--text2)]">
                   Arbeitsbereich
                 </div>
@@ -429,12 +431,12 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   id={`tour-${item.id}`}
                   data-menu-id={item.id}
                   aria-current={currentPage === item.id ? 'page' : undefined}
-                  title={isCollapsed ? item.label : ''}
+                  title={compactRail ? item.label : ''}
                   className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                     currentPage === item.id
                       ? 'bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
                       : 'text-[var(--text2)] hover:bg-[var(--surface2)] hover:text-[var(--text)] group'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
+                  } ${compactRail ? 'justify-center px-0' : ''}`}
                   onClick={() => {
                     setPage(item.id);
                     if (window.innerWidth < 1024) setIsOpen(false);
@@ -460,7 +462,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                       />
                     )}
                   </span>
-                  {!isCollapsed && (
+                  {!compactRail && (
                     <>
                       <span className="text-wrap leading-tight break-words tracking-tight flex-1">
                         {sek1 && item.id === 'verhalten' ? 'Verhalten & Notizen' : sek1 && item.id === 'schueler' ? 'Schüler:innen' : sek1 && item.id === 'anwesenheit' ? 'Anwesenheit' : item.label}
@@ -469,7 +471,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                         <Flag
                           size={13}
                           fill="currentColor"
-                          className={currentPage === item.id ? "text-white/90 shrink-0" : "text-amber-500 shrink-0"}
+                          className={currentPage === item.id ? "text-[var(--accent-ink)] shrink-0" : "text-amber-500 shrink-0"}
                           aria-label="Angepinnt"
                         />
                       )}
@@ -482,13 +484,13 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                 <button
                   type="button"
                   onClick={() => setShowMorePages(value => !value)}
-                  className="w-full mt-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-border text-[0.8125rem] font-bold text-text-secondary hover:bg-surface2 hover:text-text-primary transition-colors"
+                  className={`w-full mt-2 min-h-11 flex items-center gap-3 rounded-lg text-sm font-medium text-text-secondary hover:bg-surface2 hover:text-text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${compactRail ? "justify-center px-0" : "px-3.5 py-2"}`}
                   aria-expanded={showMorePages}
                   aria-label={showMorePages ? 'Weniger Bereiche anzeigen' : `Mehr (${hiddenMainCount}) – weitere Bereiche anzeigen`}
                   title={showMorePages ? 'Weniger Bereiche anzeigen' : 'Alle Bereiche anzeigen'}
                 >
                   <LayoutGrid size={18} className="text-accent shrink-0" />
-                  {!isCollapsed && (
+                  {!compactRail && (
                     <span>
                       {showMorePages
                           ? 'Weniger Bereiche'
@@ -503,7 +505,7 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
           </nav>
 
           <div className="p-2 border-t border-border space-y-1" aria-label="Persönlich und Daten">
-            {!isCollapsed && (
+            {!compactRail && (
               <div className="px-3 pb-1 text-xs font-semibold text-[var(--text2)]">
                 Persönlich &amp; Daten
               </div>
@@ -522,10 +524,10 @@ const Sidebar = memo(({ currentPage, setPage, isOpen, setIsOpen, openSetup }: Si
                   currentPage === item.id
                     ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
                     : 'text-text-secondary hover:bg-[var(--surface2)]'
-                } ${isCollapsed ? 'justify-center px-0' : ''}`}
+                } ${compactRail ? 'justify-center px-0' : ''}`}
               >
                 {item.icon}
-                {!isCollapsed && <span>{item.label}</span>}
+                {!compactRail && <span>{item.label}</span>}
               </button>
             ))}
           </div>
