@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { reconcileCopiedLessonYearlyStatus, transferQuickPlannedLesson as transfer } from './quickPlanLessonTransfer';
+import { carryUnfinishedLessonsIntoWeek, reconcileCopiedLessonYearlyStatus, transferQuickPlannedLesson as transfer } from './quickPlanLessonTransfer';
 
 const source = { dayIdx: 0, hourIdx: 0 };
 const target = { dayIdx: 1, hourIdx: 2 };
@@ -156,4 +156,58 @@ test('Schnellplanung bietet bewusste Kopier-/Verschiebeaktion und schützt unges
   assert.match(weekly, /data-weekly-overview-transfer/);
   assert.match(weekly, /onClick=\{\(\) => handleOverviewLessonTransfer\('copy'\)\}/);
   assert.match(weekly, /onClick=\{\(\) => handleOverviewLessonTransfer\('move'\)\}/);
+});
+
+test('Vorwoche sicher ergänzen: offene Stunden kopieren, belegte und überdeckte Plätze sowie Kinderfreigaben schützen', () => {
+  const source = {
+    Montag: {
+      0: {id:'old-0',fach:'Deutsch',thema:'Lesen',imKinderWochenplan:true,materialIds:['m1']},
+      1: {fach:'Deutsch',thema:'Schon erledigt',erledigt:true},
+      2: {fach:'Mathematik',thema:'Nicht überschreiben'},
+      3: {fach:'Sachunterricht',thema:'Block',duration:2},
+      5: {fach:'Deutsch',thema:'Legacy erledigt',completed:true},
+    },
+    Dienstag: {0:{fach:'Deutsch',thema:'Doppelter Quellplatz'}},
+    '1': {0:{fach:'Mathematik',thema:'Anderer Quellplatz'}},
+    Mittwoch: {1:{fach:'Deutsch',thema:'Überdeckter Zielplatz'}},
+  };
+  const target = {
+    '0': {2:{thema:'Bestehende Notiz ohne Fach'}},
+    Montag: {4:{fach:'Musik',thema:'Bestehend'}},
+    Mittwoch: {0:{fach:'Werken',thema:'Bestehender Block',duration:2}},
+  };
+  const year = {};
+  const before = structuredClone({source,target,year});
+  const result = carryUnfinishedLessonsIntoWeek({
+    sourceWeek:source,targetWeek:target,year,copyIdPrefix:'new',updatedAt:'2026-12-11T00:00:00Z',
+  });
+  assert.equal(result.copied,1);
+  assert.equal(result.blocked,4);
+  const added = result.week.Montag[0];
+  assert.equal(added.id,'new-0-0');
+  assert.equal(added.thema,'Lesen');
+  assert.equal(added.erledigt,false);
+  assert.equal(added.imKinderWochenplan,false);
+  assert.deepEqual(added.materialIds,['m1']);
+  assert.deepEqual(result.week['0'],target['0']);
+  assert.deepEqual(result.week.Montag[4],target.Montag[4]);
+  assert.deepEqual(result.week.Mittwoch,target.Mittwoch);
+  assert.deepEqual({source,target,year},before);
+  const repeated = carryUnfinishedLessonsIntoWeek({
+    sourceWeek:source,targetWeek:result.week,year:result.year,copyIdPrefix:'newer',updatedAt:'later',
+  });
+  assert.equal(repeated.copied,0);
+  assert.equal(repeated.week,result.week);
+  assert.equal(repeated.year,result.year);
+});
+
+test('Vorwoche sicher ergänzen: leere Quelle erzeugt keine Änderungen', () => {
+  const target = {Montag:{0:{fach:'Deutsch',thema:'Bleibt'}}};
+  const year = {};
+  const result = carryUnfinishedLessonsIntoWeek({
+    sourceWeek:undefined,targetWeek:target,year,copyIdPrefix:'new',updatedAt:'now',
+  });
+  assert.equal(result.week,target);
+  assert.equal(result.year,year);
+  assert.equal(result.copied,0);
 });
