@@ -477,7 +477,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                     <p className={`mt-1 break-words text-xs ${
                       lesson.isCurrent ? "text-indigo-50" : "text-slate-600"
                     }`}>
-                      {lesson.thema}
+                      {privacyMode ? 'Thema verborgen' : lesson.thema}
                     </p>
                   )}
                 </div>
