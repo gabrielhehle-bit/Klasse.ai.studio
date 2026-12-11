@@ -146,8 +146,8 @@ export function CockpitWidgetDock({
       data-board-right-inset={Math.round(reservedRightPx)}
     >
       <div ref={dockAreaRef} className="relative flex w-full min-w-0 justify-center">
-      <nav aria-label="Meine Widget-Favoriten"
-        className="klassio-widget-dock relative flex w-fit max-w-full min-w-0 items-center gap-1 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 text-slate-900 shadow-lg backdrop-blur">
+      <nav data-atlas-cockpit-dock aria-label="Meine Widget-Favoriten"
+        className="klassio-widget-dock relative flex w-fit max-w-full min-w-0 items-center gap-1 rounded-lg border border-slate-300 bg-white p-1.5 text-slate-900 shadow-sm">
         <div className="klassio-dock-favorites flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Widget-Schnellzugriffe">
           {minimizedTypes.filter(type => !settings.enabled || !favorites.some(item => item.id === type)).map(type => (
@@ -185,16 +185,16 @@ export function CockpitWidgetDock({
               aria-label={editing ? item.label + ' in der Favoritenleiste verschieben' : actionLabel}
               aria-pressed={isActive && !isMinimized}
               data-minimized={isMinimized ? "true" : "false"}
-              className={`klassio-dock-favorite relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border py-1 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40 ${showFavoriteLabels ? 'px-2.5' : 'px-2'} ${editing ? 'touch-none select-none cursor-grab active:cursor-grabbing' : ''} ${draggedFavoriteId === item.id ? 'scale-95 opacity-60 ring-2 ring-accent' : ''} ${
+              className={`klassio-dock-favorite relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md border py-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40 ${showFavoriteLabels ? 'px-2.5' : 'px-2'} ${editing ? 'touch-none select-none cursor-grab active:cursor-grabbing' : ''} ${draggedFavoriteId === item.id ? 'scale-95 opacity-60 ring-2 ring-accent' : ''} ${
                 isMinimized
                   ? 'border-transparent'
                   : isActive
-                    ? 'border-accent bg-accent-soft text-accent shadow-sm'
+                    ? 'border-accent bg-accent-soft text-accent'
                     : 'border-transparent text-slate-800 hover:border-accent hover:bg-accent-soft'
               }`}>
               {isMinimized ? <span aria-hidden="true" className="size-2.5 rounded-full bg-black" /> : <span aria-hidden="true" className="text-lg leading-none">{item.icon}</span>}
               {!isMinimized && showFavoriteLabels && <span className="max-w-24 truncate text-[11px] font-semibold leading-tight">{shortDockLabels[item.id] ?? item.label}</span>}
-              {isActive && !isMinimized && <span className="absolute -bottom-0.5 left-1/2 h-1.5 w-5 -translate-x-1/2 rounded-full bg-accent" aria-hidden="true" />}
+              {isActive && !isMinimized && <span className="absolute -bottom-0.5 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-sm bg-accent" aria-hidden="true" />}
             </button>
           )})}
         </div>
@@ -202,9 +202,9 @@ export function CockpitWidgetDock({
         {timerControl}
         <button type="button" disabled={!hasClass} onClick={onAddWidget}
           aria-label="Weitere Widgets hinzufügen" title="Widget-Bibliothek öffnen"
-          className="klassio-dock-add klassio-dock-primary flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-3 text-accent-text shadow-sm transition-colors hover:bg-accent-hover hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40">
+          className="klassio-dock-add klassio-dock-primary flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-accent px-3 text-accent-text transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-40">
           <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden text-xs font-black sm:inline">Widgets</span>
+          <span className="hidden text-xs font-semibold sm:inline">Widgets</span>
         </button>
         <button type="button" disabled={!hasClass} onClick={() => setEditing(open => !open)}
           aria-label="Meine Widget-Leiste anpassen" aria-expanded={editing} title="Widget-Leiste anpassen"
@@ -223,10 +223,10 @@ export function CockpitWidgetDock({
 
         {editing && (
           <section role="dialog" aria-label="Widget-Leiste anpassen"
-            className="klassio-dock-config absolute bottom-full right-0 z-[1100] mb-2 flex max-h-[min(76dvh,640px)] w-[min(30rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
+            className="klassio-dock-config absolute bottom-full right-0 z-[1100] mb-2 flex max-h-[min(76dvh,640px)] w-[min(30rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-lg border border-slate-300 bg-white p-3 text-slate-900 shadow-lg">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="min-w-0">
-                <h2 className="text-base font-black">Widget-Leiste anpassen</h2>
+                <h2 className="text-base font-semibold tracking-tight">Widget-Leiste anpassen</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
                   Füge jedes Widget hinzu. Entfernen ist absichtlich zweistufig, damit nichts durch einen Fehlklick verschwindet.
                 </p>
@@ -235,7 +235,7 @@ export function CockpitWidgetDock({
                 className="min-h-11 min-w-11 shrink-0 rounded-xl border border-slate-200 bg-white text-lg hover:bg-slate-50">✕</button>
             </div>
 
-            <div className="mt-3 flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-2">
+            <div className="mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
               <div>
                 <p className="text-sm font-bold">Leiste anzeigen</p>
                 <p className="text-[11px] text-slate-500">{settings.itemIds.length} Widgets angeheftet</p>
@@ -249,7 +249,7 @@ export function CockpitWidgetDock({
               </label>
             </div>
 
-            <div className="mt-3 grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Widget-Leiste verwalten">
+            <div className="mt-3 grid shrink-0 grid-cols-2 gap-1 rounded-md border border-slate-200 bg-slate-100 p-1" role="tablist" aria-label="Widget-Leiste verwalten">
               <button type="button" role="tab" aria-selected={settingsTab === 'favorites'}
                 onClick={() => { setSettingsTab('favorites'); setSearch(''); setConfirmRemoveId(null); }}
                 className={`min-h-11 rounded-lg px-3 text-xs font-black transition-colors ${settingsTab === 'favorites' ? 'klassio-dock-accent bg-white text-accent shadow-sm' : 'text-slate-600 hover:bg-white/70'}`}>
