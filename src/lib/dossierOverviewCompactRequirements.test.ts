@@ -63,7 +63,7 @@ test('Dossierübersicht: Fachkarten priorisieren konkrete Daten und kleine Lerne
 });
 
 test('Dossierübersicht: Verläufe nutzen passende Diagrammtypen statt drei ähnlicher Balkencharts', () => {
-  assert.match(overview, /Verläufe, die etwas sagen/);
+  assert.match(overview, /Entwicklung im Zeitverlauf/);
   assert.match(overview, /data-dossier-trend-card="participation"/);
   assert.match(overview, /data-dossier-trend-card="wellbeing"/);
   assert.match(overview, /data-dossier-trend-card="attendance"/);
