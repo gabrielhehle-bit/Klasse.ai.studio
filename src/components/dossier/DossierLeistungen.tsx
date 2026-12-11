@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Student } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { getFachHexColor, hexToRgba } from '../../lib/fachColorUtils';
 import { getChildWeeklyDossierRows } from '../../lib/classroomWeeklyPlan';
 import { 
   BarChart3, ChevronRight, ArrowLeft, ArrowUpRight, ArrowRight, ArrowDownRight,
@@ -69,6 +70,10 @@ export default function DossierLeistungen({
   onNavigateTab
 }: DossierLeistungenProps) {
   const { app, setApp } = useApp();
+  const subjectStyle = (fach: string): React.CSSProperties => {
+    const hex = getFachHexColor(fach, app.fachConfig);
+    return { '--atlas-dossier-subject': hex, '--atlas-dossier-wash': hexToRgba(hex, 0.06) } as React.CSSProperties;
+  };
   const [selectedSubject, setSelectedSubject] = useState<string | null>(initialSubject || null);
   useEffect(() => { setSelectedSubject(initialSubject || null); }, [initialSubject, student.id]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'critical' | 'stable'>('all');
@@ -447,7 +452,7 @@ export default function DossierLeistungen({
     return (
       <div className="space-y-6">
         {/* Compact subject header: navigation + current state + daily classroom data */}
-        <section data-dossier-performance-header className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section data-dossier-performance-header data-atlas-dossier-subject={s.fach} style={subjectStyle(s.fach)} className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={() => setSelectedSubject(null)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
@@ -579,7 +584,7 @@ export default function DossierLeistungen({
                   <section
                     key={cat.key}
                     data-assessment-category={cat.key}
-                    className={`overflow-hidden rounded-2xl border bg-white shadow-xs ${categoryTone.shell}`}
+                    className={`overflow-hidden rounded-lg border bg-white ${categoryTone.shell}`}
                   >
                     <div className={`flex items-center justify-between gap-2 border-b px-3 py-2 ${categoryTone.header}`}>
                       <div className="flex min-w-0 items-center gap-2">
@@ -672,7 +677,7 @@ export default function DossierLeistungen({
         {/* Modal for adding/editing an assessment */}
         {isModalOpen && editingItem && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div data-dossier-assessment-editor className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+            <div data-dossier-assessment-editor className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                 <h4 className="text-sm font-bold text-slate-900">
                   Leistungsnachweis {editingItem.fach}
@@ -908,8 +913,8 @@ export default function DossierLeistungen({
         {filteredSummaries.map(s => {
           return (
             <div
-              key={s.fach}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between"
+              key={s.fach} data-atlas-dossier-subject={s.fach} style={subjectStyle(s.fach)}
+              className="rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-300 transition-colors flex flex-col justify-between"
             >
               <div>
                 {/* Header: Fachname, Modus-Badge, Trend */}
