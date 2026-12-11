@@ -842,7 +842,14 @@ async function main() {
     })()`);
     // Handover uses the same class-local weekly plan, but stores edits by
     // exact local date and hour. Check the real editor, not just its helper.
-    await clickButton(client, 'Abbrechen', true);
+    const closedEditor = await evaluate(client, `(() => {
+      const close = document.querySelector('[data-weekly-lesson-editor] #weekly-lesson-editor-heading')?.parentElement?.parentElement?.querySelector('button');
+      if (!close) return false;
+      close.click();
+      return true;
+    })()`);
+    if (!closedEditor) throw new Error('Weekly editor close control missing');
+    await waitFor(client, 'weekly lesson editor closed without changes', `!document.querySelector('[data-weekly-lesson-editor]')`);
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
     const handoverDate = await evaluate(client, `(() => {
