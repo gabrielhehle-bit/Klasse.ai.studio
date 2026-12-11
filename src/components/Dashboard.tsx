@@ -18,7 +18,7 @@ import {
   formatLocalDateKey,
 } from "../lib/utils";
 import { getFerien } from "../lib/ferienOesterreich";
-import { getDashboardDisplayDate, getDashboardLessonFocus, getDashboardFreeDayMessage, type DashboardPreviewMode } from "../lib/dashboardDayContext";
+import { getDashboardDisplayDate, getDashboardLessonFocus, getDashboardFreeDayMessage, isDashboardTeachingSubject, type DashboardPreviewMode } from "../lib/dashboardDayContext";
 import type { Bundesland } from "../lib/ferienOesterreich";
 import { VM_ZEITEN, STUNDEN_INFO, FAECHER_ALLE, AESTHETIC_THEMES, DASHBOARD_CURATED_FONTS, DASHBOARD_FONT_SIZES, MAX_LESSON_SLOTS, LESSON_SLOT_NUMBERS } from "../constants";
 import { berechne } from "../lib/GradeUtils";
@@ -2854,7 +2854,7 @@ Pädagogische Reflexionsnotiz: ${luuiseComment}`;
     const stammItems = app?.stammplan?.[tagName] || {};
     for (let id = 1; id <= MAX_LESSON_SLOTS; id++) {
       const fach = tagPlan[id - 1]?.fach || stammItems[id] || "";
-      if (fach) {
+      if (isDashboardTeachingSubject(fach)) {
         list.push({
           id,
           hourNum: id,
