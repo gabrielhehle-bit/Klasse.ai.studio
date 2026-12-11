@@ -6,6 +6,8 @@ const ACCESS_CODE = process.env.KLASSIO_E2E_ACCESS_CODE || 'ci-planning-access-c
 const VAULT_PASSWORD = process.env.KLASSIO_E2E_VAULT_PASSWORD || 'Klassio-Planning-E2E-2026!';
 const SCREENSHOT_PATH = process.env.KLASSIO_E2E_SCREENSHOT || '/tmp/klassio-mobile-attendance-e2e.png';
 
+const ARCHIVE_FIXTURE = process.env.KLASSIO_E2E_ARCHIVE_FIXTURE;
+
 const WIDTH = Number(process.env.KLASSIO_E2E_WIDTH || 360);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -293,6 +295,28 @@ async function clickSelector(client, selector) {
     throw new Error('Missing control: ' + selector);
   }
 }
+async function restoreArchiveFixture(client) {
+  const selector = 'input[type="file"][aria-label^="Klassio-Sicherungsdatei auswählen"]';
+  await client.send('Emulation.setDeviceMetricsOverride', {
+    width: 1360, height: 1000, deviceScaleFactor: 1, mobile: false,
+  });
+  await openPage(client, 'Datensicherung');
+  await waitFor(client, 'backup file input ready', `Boolean(document.querySelector(${q(selector)}))`);
+
+  let awaitingRestore = true;
+  client.on('Page.javascriptDialogOpening', event => {
+    if (!awaitingRestore || event.type !== 'confirm' ||
+        !event.message.startsWith('Diese Sicherung ersetzt den aktuellen lokalen Datenbestand vollständig.')) return;
+    awaitingRestore = false;
+    void client.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+  });
+  const { root } = await client.send('DOM.getDocument');
+  const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  if (!nodeId) throw new Error('Backup file input is missing.');
+  await client.send('DOM.setFileInputFiles', { nodeId, files: [ARCHIVE_FIXTURE] });
+  await waitFor(client, 'synthetic legacy backup restored', 'Boolean(document.querySelector("[data-dashboard-overview]"))');
+}
+
 async function openPupil(client, nameParts) {
   await openPage(client, 'Schülerdossier');
   await waitFor(client, 'pupil selection', 'Boolean(document.querySelector("input[placeholder=\\"Kind suchen …\\"]"))');
@@ -489,6 +513,7 @@ async function main() {
     await clickButton(client, 'Beispielklasse erkunden');
     await waitFor(client, 'dashboard ready',
       'Array.from(document.querySelectorAll("button")).some(b=>String(b.textContent||"").trim()==="Heute")', 30000);
+    if (ARCHIVE_FIXTURE) await restoreArchiveFixture(client);
     await waitFor(client, 'today shows lesson focus and attendance above the full plan', `(() => {
       const overview = document.querySelector('[data-dashboard-overview]');
       const priorities = overview?.querySelector('[data-dashboard-day-priority]');
@@ -580,6 +605,25 @@ async function main() {
     await waitFor(client, 'class search opens the matching dossier directly', `Boolean(document.querySelector('[data-student-dossier-nav]')?.textContent.includes('Anna Pichler'))`);
     await clickSelector(client, '[data-student-dossier-nav] button[aria-label="Zur Klassenübersicht"]');
     await waitFor(client, 'class overview restores the student search on return', `document.querySelector('#class-student-search')?.value === 'Pichler, anna'`);
+    // Test keyboard selection only when the search has exactly one match.
+    const submitClassSearch = async () => {
+      await evaluate(client, 'document.querySelector("#class-student-search").focus()');
+      await client.send('Input.dispatchKeyEvent', {type:'keyDown', key:'Enter', code:'Enter', windowsVirtualKeyCode:13, nativeVirtualKeyCode:13});
+      await client.send('Input.dispatchKeyEvent', {type:'keyUp', key:'Enter', code:'Enter', windowsVirtualKeyCode:13, nativeVirtualKeyCode:13});
+    };
+    await setInputByLabel(client, 'Schülerdossier finden', 'KeinTestkindMitDiesemNamen');
+    await waitFor(client, 'class search shows an honest empty result', `document.querySelector('section[aria-labelledby="class-student-search-label"] [role="status"]')?.textContent.includes('Keine passenden Namen')`);
+    await submitClassSearch();
+    await waitFor(client, 'Enter with zero results keeps the class overview', `Boolean(document.querySelector('[data-class-hub]')) && !document.querySelector('[data-student-dossier-nav]')`);
+    await setInputByLabel(client, 'Schülerdossier finden', 'Pichler, anna');
+    await waitFor(client, 'exactly one matching child before keyboard navigation', `document.querySelectorAll(${q(studentResult)}).length === 1`);
+    await submitClassSearch();
+    await waitFor(client, 'Enter opens the unique pupil dossier', `Boolean(document.querySelector('[data-student-dossier-nav]')?.textContent.includes('Anna Pichler'))`);
+    await clickSelector(client, '[data-student-dossier-nav] button[aria-label="Zur Klassenübersicht"]');
+    await waitFor(client, 'keyboard navigation restores the search', `document.querySelector('#class-student-search')?.value === 'Pichler, anna'`);
+    await clickSelector(client, 'button[aria-label="Schülersuche leeren"]');
+    await waitFor(client, 'clear search restores empty field and keyboard focus', `document.querySelector('#class-student-search')?.value === '' && document.activeElement?.id === 'class-student-search' && !document.querySelector(${q(studentResult)})`);
+    console.log('PASS class search: safe keyboard navigation, empty result, return and clear.');
     // Exercise the single sidebar view switch twice at a normal laptop viewport.
     await client.send('Emulation.setDeviceMetricsOverride', {
       width: 1280, height: 720, deviceScaleFactor: 1, mobile: false,
@@ -827,18 +871,20 @@ async function main() {
     await clickSelector(client, waldruheWidget + ' button[aria-label="Widget-Menü öffnen"]');
     await clickButton(client, 'Widget schließen', true);
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
-    const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
+    const archiveDialog = 'dialog[aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      await waitFor(client, 'previous archive dialog is dismissed', `!document.querySelector(${q(archiveDialog)})`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
         await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
         await clickButton(client, 'Widget-Archiv', true);
       }
-      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
+      await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog + '[open]')}))`);
     };
     await openArchiveCatalog();
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
+    if (ARCHIVE_FIXTURE && !archivedTypes.has('dienste')) throw new Error('Klassendienste is missing from the imported legacy board.');
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
     await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
@@ -4305,4 +4351,4 @@ async function main() {
   } finally { client.close(); }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+await main().catch(error => { console.error(error); process.exitCode = 1; });

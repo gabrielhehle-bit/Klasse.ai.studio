@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createBeispielklasse } from '../src/data/beispielklasse.ts';
+import { COCKPIT_ARCHIVED_WIDGETS } from '../src/lib/cockpitRegularCatalog.ts';
 
 // Re-run the full cross-module routine alongside the focused Gradebook #571 regression.
 // Do not treat the isolated green test as proof that the long end-to-end sequence is healthy.
@@ -83,10 +85,28 @@ if (!source.includes(compactOld)) {
 source = source.replace(compactOld, compactNew);
 source = source.replace("'whole class fits compact sidebar'", "'compact student sidebar remains usable'");
 
-const tempPath = path.join(os.tmpdir(), `klassio-classroom-routine-e2e-${process.pid}.mjs`);
-await fs.writeFile(tempPath, source, 'utf8');
+const testDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'klassio-classroom-routine-'));
+const scriptPath = path.join(testDirectory, 'classroom-routine.mjs');
+const backupPath = path.join(testDirectory, 'beispielklasse-altbestand.json');
+const fixture = createBeispielklasse();
+const cockpitLayout = COCKPIT_ARCHIVED_WIDGETS.map(({ type }) => ({
+  id: `widget-${type}`,
+  type,
+  x: 8, y: 10, w: 60, h: 70,
+  visible: false,
+  hasBeenOpened: true,
+}));
+
 try {
-  await import(pathToFileURL(tempPath).href + `?v=${Date.now()}`);
+  await fs.writeFile(scriptPath, source, 'utf8');
+  await fs.writeFile(backupPath, JSON.stringify({
+    ...fixture,
+    cockpitLayout,
+    classes: fixture.classes.map(room => ({ ...room, cockpitLayout })),
+  }), { mode: 0o600 });
+  process.env.KLASSIO_E2E_ARCHIVE_FIXTURE = backupPath;
+  await import(pathToFileURL(scriptPath).href);
 } finally {
-  await fs.rm(tempPath, { force: true });
+  delete process.env.KLASSIO_E2E_ARCHIVE_FIXTURE;
+  await fs.rm(testDirectory, { recursive: true, force: true });
 }
