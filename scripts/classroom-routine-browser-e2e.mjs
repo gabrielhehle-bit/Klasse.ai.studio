@@ -883,6 +883,12 @@ async function main() {
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
     await waitFor(client, 'legacy archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
+    const returnToTeachingBoard = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
+        await clickButton(client,'Zurück zur Tafel',true);
+      }
+      await waitFor(client,'teaching dock returns',`Boolean(document.querySelector('.klassio-widget-dock'))`);
+    };
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
       if (await evaluate(client, frame)) return;
@@ -890,10 +896,7 @@ async function main() {
         await openArchiveCatalog();
         await clickSelector(client, `[data-archived-widget="${type}"]`);
       } else {
-        if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
-          await clickButton(client, 'Zurück zur Tafel', true);
-          await waitFor(client, 'teaching dock returns', `Boolean(document.querySelector('.klassio-widget-dock'))`);
-        }
+        await returnToTeachingBoard();
         await evaluate(client, `(() => {
           const dock = document.querySelector('.klassio-widget-dock');
           const fiberKey = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber$'));
@@ -926,7 +929,26 @@ async function main() {
           await sleep(350);
           await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'.png'));
           console.log('GALLERY CAPTURED '+id+' '+label);
-          await auditMenu(id,'Widget schließen');
+          const modeSpec = id === 'timer'
+            ? {attribute:'data-time-tool-mode',panel:'data-time-tool-panel',modes:['timer','stopwatch','clock']}
+            : id === 'randomname'
+              ? {attribute:'data-random-selection-mode',panel:'data-random-selection-panel',modes:['names','wheel','fair']}
+              : null;
+          if(modeSpec) {
+            for(const mode of modeSpec.modes) {
+              const control=frameSelector+' ['+modeSpec.attribute+'="'+mode+'"]';
+              const panel=frameSelector+' ['+modeSpec.panel+'="'+mode+'"]';
+              await clickSelector(client,control);
+              await waitFor(client,'gallery mode '+id+' '+mode,`document.querySelector(${q(control)})?.getAttribute('aria-pressed')==='true' && Boolean(document.querySelector(${q(panel)})?.getClientRects().length)`);
+              await sleep(250);
+              await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'-'+mode+'.png'));
+            }
+          }
+          if(id==='pet') {
+            await clickSelector(client,'button[aria-label="Klassenmaskottchen ausblenden"]');
+          } else {
+            await auditMenu(id,'Widget schließen');
+          }
           await waitFor(client,'gallery widget closed '+id,`!document.querySelector(${q(frameSelector)})`,10000);
         } catch(error) {
           failures.push(id+': '+String(error));
@@ -1476,7 +1498,8 @@ async function main() {
       await auditMenu(type,'Widget schließen');
     }
     // The regular time entry is one working tool, with independent state per mode.
-    await clickButton(client, 'Widget hinzufügen');
+    await returnToTeachingBoard();
+    await clickSelector(client,'button[aria-label="Weitere Widgets hinzufügen"]');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');
     await waitFor(client, 'time search opens one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-timer"] [data-widget-card-action="variants"]')`);
@@ -1790,12 +1813,9 @@ async function main() {
       await waitFor(client, type+' confirmed reset clears only count', `(${goalState})?.count===0 && (${goalState})?.goal===3 && (${goalState})?.style===${q(style)} && document.querySelector('${goalRoot}').textContent.includes('Gemeinsames Testziel')`);
       await auditMenu(type, 'Widget schließen');
     }
-    // One class goal, three direct visualizations; display changes never reset progress.
-    await clickButton(client, 'Widget hinzufügen');
-    await clickButton(client, 'Kernwidgets');
-    await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');
-    await waitFor(client, 'goal variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-klassenglas"] [data-widget-card-action="variants"]')`);
-    await clickSelector(client, '[data-testid="cockpit-core-group-klassenglas"] [data-widget-card-action="primary"]');
+    // The historic class-goal widget is now archive-only; retain its complete
+    // integrated three-mode state/interaction audit via the real archive entry.
+    await openAuditWidget('klassenglas','Klassenziel');
     const integratedGoal = '[data-widget-type="klassenglas"] #class-reward-widget-root';
     const integratedGoalState = `(() => {const r=document.querySelector('${integratedGoal}');return r&&{count:Number(r.dataset.classGoalCount),goal:Number(r.dataset.classGoalGoal),style:r.dataset.classGoalStyle};})()`;
     await clickSelector(client, integratedGoal+' #reward-add-btn');
@@ -3574,7 +3594,8 @@ async function main() {
     await clickSelector(client,fairRoot+' [aria-label="Runden-Übersicht schließen"]');await waitFor(client,'paused classmates do not produce false completion',`!document.querySelector(${q(fairRoot)}).textContent.includes('Alle waren einmal dran!')&&document.querySelector(${q(fairRoot+' [aria-label="Nächstes Kind aufrufen"]')}).disabled`);
     await clickSelector(client,fairRoot+' [aria-label="Neue Runde"]');await practiceScreen('faircall');await auditMenu('faircall','Widget schließen');
 
-    await clickButton(client, 'Widget hinzufügen');
+    await returnToTeachingBoard();
+    await clickSelector(client,'button[aria-label="Weitere Widgets hinzufügen"]');
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Glücksrad');
     await waitFor(client, 'random variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-groups"] [data-widget-card-action="variants"]')`);
