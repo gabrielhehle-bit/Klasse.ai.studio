@@ -103,13 +103,29 @@ export function getDashboardFreeDayMessage(
 }
 
 
+/** Explicit free timetable slots are not lessons; keep real subject names intact. */
+export function isDashboardTeachingSubject(subject?: string): boolean {
+  const name = subject?.trim().toLocaleLowerCase('de-AT') || '';
+  return Boolean(name && !['frei', 'unterrichtsfrei', 'pause'].includes(name));
+}
+
+/** In a preview show the first real lesson, not a fictional current lesson.
+ * After the final lesson today, leave the focus empty rather than restarting. */
+export function getDashboardPrimaryLesson<T extends { fach?: string; zeit?: string }>(
+  lessons: readonly T[], current: T | null, next: T | null, preview: boolean, freeDay: boolean,
+): T | null {
+  if (freeDay) return null;
+  if (preview) return lessons.find(lesson => isDashboardTeachingSubject(lesson.fach)) ?? null;
+  return [current, next].find(lesson => lesson && isDashboardTeachingSubject(lesson.fach)) ?? null;
+}
+
 export function getDashboardLessonFocus<T extends { fach?: string; zeit?: string }>(
   lessons: readonly T[],
   minuteOfDay: number,
 ): { current: T | null; next: T | null } {
   const timed = lessons.flatMap(lesson => {
     const time = parseLessonTimeRange(lesson.zeit);
-    return lesson.fach?.trim() && time ? [{ lesson, ...time }] : [];
+    return isDashboardTeachingSubject(lesson.fach) && time ? [{ lesson, ...time }] : [];
   }).sort((a, b) => a.start - b.start);
 
   return {
