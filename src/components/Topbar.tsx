@@ -354,7 +354,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
         <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-4 w-full">
           
           {/* Linker Bereich: Navigation, Rückweg und Seitentitel */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-1 items-center gap-2 min-w-0">
             <IconButton
               variant="secondary"
               className="lg:hidden shrink-0"
@@ -384,14 +384,14 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
                   {navigationParent.label}
                 </span>
               )}
-              <span className="max-w-[96px] truncate text-sm font-semibold text-[var(--text)] sm:max-w-[180px] xl:max-w-[320px]">
+              <span title={title} className="truncate text-sm font-semibold tracking-tight text-[var(--text)] sm:text-base xl:max-w-[320px]">
                 {title}
               </span>
             </div>
           </div>
 
           {/* Rechter Bereich: Wetter & Schuljahr-Zeitdiagramm & PayPal & Fehler melden & Mehr */}
-          <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 min-w-0 items-center justify-end gap-1 sm:gap-2">
             <div className="hidden sm:block"><SaveSyncStatus /></div>
             <button
               type="button"
