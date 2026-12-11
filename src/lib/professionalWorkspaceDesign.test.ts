@@ -26,7 +26,8 @@ test('Professional default keeps a restrained neutral palette while preserving u
 
 test('Sidebar has no decorative gradient and keeps clear selected-page navigation', () => {
   assert.doesNotMatch(sidebar, /Elegant Top Ambient Accent bar|bg-gradient-to-r from-accent/);
-  assert.match(sidebar, /Schuljahr \{app\.schuljahr \|\| getCurrentSchuljahr\(\)\}/);
+  assert.match(sidebar, /<span className="sr-only">Schuljahr <\/span>\{app\.schuljahr \|\| getCurrentSchuljahr\(\)\}/);
+  assert.match(sidebar, /const compactRail = isCollapsed && !isOpen/);
   assert.match(sidebar, /aria-current=\{currentPage === item\.id \? 'page' : undefined\}/);
   assert.match(sidebar, /bg-\[var\(--accent-soft\)\] text-\[var\(--text\)\] font-semibold/);
   assert.match(sidebar, /bg-\[var\(--accent\)\]"/);
@@ -51,8 +52,14 @@ test('Topbar shows a readable page title without frosted glass or microscopicall
 test('Module entry cards are consistent and never turn normal navigation into colorful tiles', () => {
   for (const source of hubs) {
     assert.match(source, /data-klassio-module-card/);
-    assert.match(source, /min-h-28 items-start gap-3 rounded-xl border border-\[var\(--border\)\]/);
-    assert.match(source, /rounded-lg border border-\[var\(--border\)\] bg-\[var\(--surface2\)\] text-\[var\(--text2\)\]/);
+    if (source.includes('data-klassio-design-pilot="v2-klasse"')) {
+      // The first V2 hub deliberately uses smaller, still touch-sized cards and the chosen theme accent.
+      assert.match(source, /min-h-24 items-start gap-3 rounded-xl border border-\[var\(--border\)\]/);
+      assert.match(source, /rounded-lg bg-\[var\(--accent-soft\)\] text-\[var\(--accent-ink\)\]/);
+    } else {
+      assert.match(source, /min-h-28 items-start gap-3 rounded-xl border border-\[var\(--border\)\]/);
+      assert.match(source, /rounded-lg border border-\[var\(--border\)\] bg-\[var\(--surface2\)\] text-\[var\(--text2\)\]/);
+    }
     assert.doesNotMatch(source, /group-hover:translate-x-0\.5/);
     assert.match(source, /<ChevronRight/);
   }
