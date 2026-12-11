@@ -199,6 +199,15 @@ try{
     return field.left >= nameCell.getBoundingClientRect().right - 1 && field.right <= area.getBoundingClientRect().right && input.enterKeyHint === 'next';
   })()`);
   console.log('PASS Real populated grade inputs on 390px phone: 44px target, 16px font, sticky names');
+  await until(c,'V2 gradebook header fits phone and actions stay accessible',`(() => {
+    const root=document.querySelector('[data-klassio-design-pilot="v2-notenmappe"]');
+    const header=root?.querySelector('[data-gradebook-header]');
+    const subject=header?.querySelector('#gradebook-active-subject');
+    const add=header?.querySelector('#gradebook-add-assessment-trigger');
+    const fit=el=>{const r=el?.getBoundingClientRect();return !!r && r.height>=44 && r.left>=-1 && r.right<=innerWidth+2;};
+    return !!header && header.getBoundingClientRect().right<=innerWidth+2 && fit(subject) && fit(add);
+  })()`);
+
   const enterGrade=async (label,value,key)=>{
     const selector='[data-gradebook-scroll-container] input[data-col][aria-label='+q(label)+']';
     const inputExpr='(() => {const e=document.querySelector('+q(selector)+');if(!e)return false;' +
