@@ -1133,7 +1133,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
               : { top: mascotMenuBeside ? 0 : 'calc(100% + 8px)' }),
             maxHeight: stageSize.height > 0 ? Math.max(44, mascotMenuSpace - 8) : "45dvh",
           }}
-          className="mascot-quick-actions pointer-events-auto absolute z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+          className="mascot-quick-actions pointer-events-auto absolute z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-1.5 text-slate-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
           <button type="button" role="menuitem" className={mascotActionClass}
             onClick={event => { event.stopPropagation(); playMascotRitual(null); }}>
             Normal
