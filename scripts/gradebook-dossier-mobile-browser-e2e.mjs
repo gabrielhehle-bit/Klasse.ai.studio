@@ -342,6 +342,24 @@ try{
     throw new Error('Dossier horizontal navigation is not scrollable');
   if(dossier.smallTargets)throw new Error('Dossier tab touch targets below 44px');
   console.log('PASS Dossier phone tab scrolling, visible cue and unclipped content');
+  // The visual redesign must preserve the real grades and distinguish missing
+  // evidence from a documented zero. Check the actual overview on the phone.
+  await until(c,'V2 dossier overview keeps recorded and missing assessments distinct',`(() => {
+    const root=document.querySelector('[data-klassio-dossier-content="v2"]');
+    const cards=[...(root?.querySelectorAll('[data-dossier-subject-card]')||[])];
+    const recorded=cards.filter(card=>card.dataset.assessmentState==='recorded');
+    return !!root && recorded.length>0 && root.getBoundingClientRect().right<=innerWidth+2 &&
+      cards.every(card=>{
+        const bar=card.querySelector('[data-dossier-assessment-bar]');
+        const missing=card.querySelector('[data-dossier-assessment-missing]');
+        const value=Number(bar?.getAttribute('aria-valuenow'));
+        return card.dataset.assessmentState==='missing'
+          ? !bar && !!missing
+          : !!bar && !missing && Number.isFinite(value) && value>=0 && value<=100 &&
+            !!bar.getAttribute('aria-valuetext') && card.getBoundingClientRect().right<=innerWidth+2;
+      });
+  })()`);
+
 
   // The dossier initially opens its overview. Open the actual subject page,
   // where LzkAreaResults is rendered and its heading is simply "Lesen".
@@ -354,6 +372,12 @@ try{
       'Boolean(document.querySelector("[data-dossier-performance-header]"))');
   };
   await openDossierSubject(readingSubject);
+  await until(c,'V2 subject header keeps touch targets and visible subject selection',`(() => {
+    const header=document.querySelector('[data-klassio-dossier-performance="v2"]');
+    const controls=[...(header?.querySelectorAll('button[aria-label="Vorheriges Fach"],button[aria-label="Nächstes Fach"],select[aria-label="Fach auswählen"]')||[])];
+    return !!header && controls.length===3 && header.getBoundingClientRect().right<=innerWidth+2 &&
+      controls.every(el=>el.getBoundingClientRect().height>=44);
+  })()`);
   await until(c,'reading assessment arrives in the same pupil dossier',`(() => {
     const cards=[...document.querySelectorAll('[data-lzk-area-results] > ul > li')];
     const reading=cards.find(card => card.querySelector('h4')?.textContent.trim() === 'Lesen');
