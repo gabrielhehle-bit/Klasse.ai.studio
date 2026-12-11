@@ -473,6 +473,13 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                       {lesson.zeit}
                     </p>
                   )}
+                  {lesson.thema && (
+                    <p className={`mt-1 break-words text-xs ${
+                      lesson.isCurrent ? "text-indigo-50" : "text-slate-600"
+                    }`}>
+                      {lesson.thema}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
