@@ -853,7 +853,35 @@ async function main() {
     if (!legacyTypes.includes('dienste')) throw Error('Expected legacy Klassendienste in archive catalog');
     await evaluate(client, `(() => {
       const dock = document.querySelector('.klassio-widget-dock');
-      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber' + String.fromCharCode(36)));
+      for(let fiber=dock?.[key];fiber;fiber=fiber.return){
+        const props=fiber.memoizedProps;
+        if(typeof props?.onChange!=='function'||typeof props?.onOpenWidget!=='function'||!Array.isArray(props.settings?.itemIds)) continue;
+        props.onChange(current=>({...current,itemIds:[...new Set([...current.itemIds,...${q(legacyTypes)}])]}));
+        return true;
+      }
+      throw Error('Legacy audit fixture could not update demo favorites');
+    })()`);
+    await waitFor(client,'legacy demo pins saved without exposing them in teaching dock',`(() => {
+      const dock = document.querySelector('.klassio-widget-dock');
+      const key = Object.keys(dock || {}).find(key => key.startsWith('__reactFiber' + String.fromCharCode(36)));
+      for(let fiber=dock?.[key];fiber;fiber=fiber.return){
+        const props=fiber.memoizedProps;
+        if(typeof props?.onOpenWidget!=='function'||!Array.isArray(props.settings?.itemIds)) continue;
+        const legacy=${q(legacyTypes)};
+        return legacy.every(type=>props.settings.itemIds.includes(type)) &&
+          !Array.from(dock.querySelectorAll('[data-dock-favorite-id]')).some(el=>legacy.includes(el.dataset.dockFavoriteId));
+      }
+      return false;
+    })()`);
+    await openArchiveCatalog();
+    await waitFor(client,'saved legacy widgets available through archive',`(() => {
+      const actual=new Set(Array.from(document.querySelectorAll('[data-archived-widget]'),node=>node.dataset.archivedWidget));
+      return ${q(legacyTypes)}.every(type=>actual.has(type));
+    })()`);
+    const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
+    await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
+    await waitFor(client, 'legacy archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
