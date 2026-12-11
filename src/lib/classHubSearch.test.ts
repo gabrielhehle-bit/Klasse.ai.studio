@@ -57,3 +57,17 @@ test('Class Hub filters only visible options and never bypasses class-teacher pe
   assert.match(hub, /Checklisten und eigene Listen/);
   assert.match(hub, /onOpen=\{openItem\}/);
 });
+
+test('Class Hub accepts German umlaut transliterations without losing exact spellings or choosing an ambiguous child', () => {
+  const roster = [
+    { id: '1', vorname: 'Émilie', nachname: 'Müller' },
+    { id: '2', vorname: 'Anna', nachname: 'Mueller' },
+    { id: '3', vorname: 'Jörg', nachname: 'Schäfer' },
+  ];
+  const before = structuredClone(roster);
+  assert.deepEqual(findClassHubStudents(roster, 'Mueller, emilie').map(student => student.id), ['1']);
+  assert.deepEqual(findClassHubStudents(roster, 'Joerg Schaefer').map(student => student.id), ['3']);
+  assert.deepEqual(findClassHubStudents(roster, 'Muller').map(student => student.id), ['1']);
+  assert.deepEqual(new Set(findClassHubStudents(roster, 'mueller').map(student => student.id)), new Set(['1', '2']));
+  assert.deepEqual(roster, before);
+});
