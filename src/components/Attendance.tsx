@@ -923,25 +923,25 @@ export default function Attendance() {
   const validationErrors = getValidationErrors();
 
   return (
-    <div className="space-y-4 max-w-6xl mx-auto pb-12">
+    <div data-klassio-design-pilot="v2-anwesenheit" className="mx-auto max-w-[90rem] space-y-4 pb-12 sm:space-y-5">
       {/* ========================================================= */}
       {/* 3. SIMPLIFIED HEADER SECTION                             */}
       {/* ========================================================= */}
-      <header className="min-w-0 bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 print:hidden flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <header data-attendance-v2-header className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5 print:hidden flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
         {/* Title, Date & Class */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3 md:w-auto">
           <button
             onClick={() => navDate(-1)}
             aria-label="Vorheriger Schultag"
             title="Vorheriger Schultag"
-            className="flex h-10 w-10 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200/70 transition-all active:scale-95 cursor-pointer shrink-0"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] transition-colors cursor-pointer shrink-0"
           >
             <ChevronLeft size={20} />
           </button>
 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-              <h1 className="text-[0.9375rem] sm:text-[1.125rem] font-black text-slate-900 tracking-tight leading-none uppercase">
+              <h1 className="text-xl font-semibold text-[var(--text)] tracking-tight leading-tight sm:text-2xl">
                 Anwesenheit
               </h1>
               {classLabel && (
@@ -950,7 +950,7 @@ export default function Attendance() {
                 </span>
               )}
             </div>
-            <div className="flex min-w-0 items-center gap-1.5 mt-2 sm:mt-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 mt-2">
               <label className="text-[0.875rem] font-bold text-slate-600 hover:text-emerald-700 transition-colors cursor-pointer flex items-center gap-1.5">
                 <Calendar size={14} className="text-emerald-600" />
                 <span className="block min-w-0 truncate text-[0.75rem] sm:text-[0.875rem]">{formattedDate}</span>
@@ -974,19 +974,19 @@ export default function Attendance() {
             onClick={() => navDate(1)}
             aria-label="Nächster Schultag"
             title="Nächster Schultag"
-            className="flex h-10 w-10 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200/70 transition-all active:scale-95 cursor-pointer shrink-0"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text2)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] transition-colors cursor-pointer shrink-0"
           >
             <ChevronRight size={20} />
           </button>
         </div>
 
         {/* Main Header Actions */}
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:justify-end">
           <button
             type="button"
             onClick={() => setShowOnlyOpen(previous => !previous)}
             aria-pressed={showOnlyOpen}
-            className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
               showOnlyOpen ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
@@ -999,10 +999,10 @@ export default function Attendance() {
           <button
             onClick={handleCompleteCheck}
             disabled={isFree || sortedStudents.length === 0 || activeHours.length === 0 || isChecked}
-            className={`min-h-11 min-w-0 px-2 sm:px-4 py-2.5 rounded-xl text-[0.75rem] font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95 shadow-sm ${
+            className={`min-h-11 min-w-0 px-3 sm:px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-default disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
               isChecked
                 ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-600/10"
-                : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10"
+                : "bg-[var(--accent)] text-[var(--btn-text)] hover:opacity-90"
             }`}
           >
             <CheckCircle2 size={16} />
@@ -1013,6 +1013,8 @@ export default function Attendance() {
           <div className="relative" ref={mehrMenuRef}>
             <button
               onClick={() => setShowMehrMenu(!showMehrMenu)}
+              aria-label="Weitere Anwesenheitsaktionen"
+              aria-expanded={showMehrMenu}
               className="min-h-11 min-w-11 px-2 sm:px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-[0.75rem] font-bold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200/60"
             >
               <MoreHorizontal size={18} />
@@ -1130,7 +1132,7 @@ export default function Attendance() {
       {/* 4. COMPACT DAY STATUS BANNER                              */}
       {/* ========================================================= */}
       {!isFree && hasConfiguredHours && (
-        <div className="bg-slate-50/80 rounded-xl px-3 sm:px-4 py-2.5 border border-slate-200/60 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[0.8125rem] print:hidden">
+        <div data-attendance-v2-day-status className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3 text-sm print:hidden">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-semibold text-slate-700">
             <span className="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-100/60 px-2.5 py-0.5 rounded-full">
               <Check size={14} className="stroke-[3]" />
@@ -1171,7 +1173,7 @@ export default function Attendance() {
               <button
                 onClick={() => setShowOnlyOpen(true)}
                 title="Offene Kinder anzeigen, ohne Einträge zu verändern"
-                className="text-amber-800 font-bold text-[0.75rem] flex items-center gap-1 hover:underline cursor-pointer bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200"
+                className="min-h-11 text-amber-800 font-semibold text-xs flex items-center gap-1.5 hover:underline cursor-pointer bg-amber-50 px-3 py-2 rounded-lg border border-amber-200"
               >
                 <AlertCircle size={13} className="text-amber-600" />
                 {dayStats.untracked} noch offen
@@ -1274,7 +1276,7 @@ export default function Attendance() {
         /* ========================================================= */
         /* 5. SIMPLIFIED MAIN STUDENT LIST (COMPACT & HOURLY)        */
         /* ========================================================= */
-        <div className="min-w-0 bg-white rounded-2xl shadow-xs border border-slate-200/80 print:hidden overflow-hidden">
+        <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] print:hidden overflow-hidden">
           {showOnlyOpen && visibleStudents.length === 0 && sortedStudents.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
               <span>Keine offenen Anwesenheitseinträge mehr für diesen Tag.</span>
@@ -1283,7 +1285,7 @@ export default function Attendance() {
           )}
           {viewMode === "compact" ? (
             /* COMPACT SINGLE-SCREEN VIEW (DEFAULT) */
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--border)]">
               {sortedStudents.length === 0 && (
                 <div className="p-8 text-center text-sm font-bold text-slate-400">
                   {classLabel
@@ -1326,7 +1328,7 @@ export default function Attendance() {
                   <div
                     key={s.id}
                     data-attendance-student={s.id}
-                    className={`px-3 py-2 sm:px-4 sm:py-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2 sm:gap-2.5 transition-colors ${
+                    className={`px-3 py-3 sm:px-5 sm:py-2.5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2 sm:gap-3 transition-colors ${
                       isAbsent
                         ? isUnexcused
                           ? "bg-rose-50/25 hover:bg-rose-50/40"
@@ -1358,7 +1360,7 @@ export default function Attendance() {
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                           <button
                             onClick={() => setAbsencesModalSid(s.id)}
-                            className="min-w-0 text-[0.8125rem] sm:text-[0.875rem] font-bold text-slate-900 hover:text-emerald-700 transition-colors text-left leading-snug break-words focus:outline-none cursor-pointer"
+                            className="min-w-0 text-sm sm:text-base font-semibold text-[var(--text)] hover:text-[var(--accent-ink)] transition-colors text-left leading-snug break-words focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                           >
                             {s.nachname} <span className="font-semibold text-slate-600">{s.vorname}</span>
                           </button>
@@ -1418,7 +1420,8 @@ export default function Attendance() {
                         <button
                           type="button"
                           onClick={() => setWholeDay(s.id, "a")}
-                          className={`min-h-10 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg text-[0.75rem] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          aria-pressed={isPresent}
+                          className={`min-h-11 min-w-0 flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                             isPresent
                               ? "bg-emerald-600 text-white shadow-xs"
                               : "text-slate-600 hover:text-emerald-700"
@@ -1437,7 +1440,8 @@ export default function Attendance() {
                             setReasonMenuPlacement(null);
                             setActiveReasonSid(s.id);
                           }}
-                          className={`min-h-10 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg text-[0.75rem] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          aria-pressed={isAbsent}
+                          className={`min-h-11 min-w-0 flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                             isAbsent
                               ? isUnexcused
                                 ? "bg-rose-600 text-white shadow-xs"
@@ -1462,7 +1466,7 @@ export default function Attendance() {
                             }}
                             aria-expanded={activeReasonSid === s.id}
                             aria-controls={activeReasonSid === s.id ? "attendance-reason-options" : undefined}
-                            className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-extrabold border bg-white hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-1 border-slate-200 text-slate-700"
+                            className="min-h-11 px-3 py-2 rounded-lg text-xs font-semibold border bg-[var(--surface)] hover:bg-[var(--surface2)] transition-colors cursor-pointer flex items-center gap-1 border-[var(--border)] text-[var(--text2)]"
                           >
                             <span>
                               {details?.notiz
