@@ -353,7 +353,7 @@ export const KopfrechenStudio: React.FC<KopfrechenStudioProps> = ({
           </select>
         </label>}
         {/* Modus Umschalter Tabs */}
-        <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-semibold">
+        <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md text-xs font-semibold">
           <button
             type="button"
             aria-pressed={settings.mode === 'flash'}
@@ -398,7 +398,7 @@ export const KopfrechenStudio: React.FC<KopfrechenStudioProps> = ({
         {/* Rechte Controls: Nutzungsart & Einstellungen */}
         <div className="flex items-center gap-1">
           {/* Umschalter Lehrkraft / Schüler */}
-          <div className="flex items-center bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
+          <div className="flex items-center border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md text-xs">
             <button
               type="button"
               title="Lehrkraft-Modus (Smartboard / Aufdecken)"
@@ -444,7 +444,7 @@ export const KopfrechenStudio: React.FC<KopfrechenStudioProps> = ({
               onCloseSettings?.();
             }
           }}
-          className={`fixed inset-0 m-auto w-[min(94vw,760px)] max-w-none max-h-[85dvh] overflow-y-auto overscroll-contain rounded-xl border border-slate-300 p-4 shadow-xl backdrop:bg-slate-950/60 ${currentIsLight ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-100'}`}>
+          className={`fixed inset-0 m-auto w-[min(94vw,760px)] max-w-none max-h-[85dvh] overflow-y-auto overscroll-contain rounded-lg border border-slate-300 p-4 shadow-lg backdrop:bg-slate-950/60 ${currentIsLight ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-100'}`}>
         <div className="text-xs flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2"><span className="font-bold text-sm">Kopfrechnen einstellen</span><button type="button" onClick={onCloseSettings} className="min-h-11 min-w-11 rounded-lg border border-slate-300 dark:border-slate-700 px-3 font-semibold" aria-label="Kopfrechnen-Einstellungen schließen">Fertig</button></div>
           {/* Settings nach Modus */}
