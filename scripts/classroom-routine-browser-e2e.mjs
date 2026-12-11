@@ -1338,10 +1338,13 @@ async function main() {
     await clickButton(client, 'Tafelfläche', true);
     await evaluate(client, `document.querySelector('[data-widget-type="calculator"] button[aria-label="Größeneinstellung schließen"]').click()`);
     await sleep(400);
-    await waitFor(client, 'board-size preset leaves room for its lower grips above the dock', `(() => {
-      const frame = document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();
-      const dock = document.querySelector('.klassio-widget-dock').getBoundingClientRect();
-      return frame.bottom + 12 <= dock.top;
+    await waitFor(client, 'board-size preset leaves room for lower grips within the active board', `(() => {
+      const frame = document.querySelector('[data-widget-type="calculator"]')?.getBoundingClientRect();
+      const stage = document.querySelector('#widget-board-stage')?.getBoundingClientRect();
+      const dock = document.querySelector('.klassio-widget-dock')?.getBoundingClientRect();
+      // The archive intentionally has no teaching dock. Keep the same grip
+      // clearance against the actual lower clipping edge in either view.
+      return !!frame && !!stage && frame.bottom + 12 <= Math.min(stage.bottom, dock?.top ?? stage.bottom);
     })()`);
     const resizeBox = () => evaluate(client, `(() => {const r=document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);
     const dragResize = async (direction, dx, dy) => {
