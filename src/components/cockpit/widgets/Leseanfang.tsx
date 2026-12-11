@@ -42,7 +42,7 @@ export function Leseanfang({ saved, classGrade, onChange, onShowAll, light }: {
   return (
     <div data-reading-mode={mode} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 pb-12" aria-label="Leseanfang">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Übung wählen" className={`flex flex-wrap items-center gap-1 rounded-xl p-1 ${light ? 'bg-slate-200/70' : 'bg-neutral-800'}`}>
+        <div role="group" aria-label="Übung wählen" className={`flex flex-wrap items-center gap-1 rounded-md border border-current/10 p-1 ${light ? 'bg-slate-100' : 'bg-neutral-800'}`}>
           {readingModes.map(key => (
             <button key={key} type="button" aria-pressed={mode === key}
               onClick={() => { if (key !== mode) update(startReadingExercise(key,0,level)); }}
@@ -55,7 +55,7 @@ export function Leseanfang({ saved, classGrade, onChange, onShowAll, light }: {
         <button type="button" className={controlStyle} onClick={onShowAll}>Alle Übungen <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
 
-      <div className={`flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-y-auto overscroll-contain rounded-2xl border px-2 py-2 text-center sm:gap-3 ${light ? 'border-slate-200 bg-white/85' : 'border-neutral-700 bg-neutral-950/35'}`}>
+      <div className={`flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-y-auto overscroll-contain rounded-lg border px-2 py-2 text-center sm:gap-3 ${light ? 'border-slate-200 bg-white/85' : 'border-neutral-700 bg-neutral-950/35'}`}>
         {trail ? <>
           <p className="text-xl font-bold">{trail.text}</p>
           <h3 className="text-lg font-bold">{trail.question}</h3>
