@@ -14,7 +14,7 @@ import { VertretungsStundenbild, VORLAGEN_VERTRETUNGSSTUNDEN } from '../types';
 import { createMaterialItemFromStundenbild, migrateStundenbilderToMaterialien } from '../utils/materialienUtils';
 import { askAI } from '../services/aiService';
 import { getSW } from '../lib/utils';
-import { DEFAULT_COVER_CHECKLIST, getCoverDates, getCoverLesson } from '../lib/coverHandover';
+import { DEFAULT_COVER_CHECKLIST, getCoverDates, getCoverLesson, getCoverWeeklyEntry, isCoverDateInSchoolYear } from '../lib/coverHandover';
 import type { VertretungsVorbereitung } from '../types';
 import { berechne, getAssessmentMode } from '../lib/GradeUtils';
 import { getDiagnosticTestById } from '../lib/diagnosticCoreUtils';
@@ -660,10 +660,9 @@ export default function Uebergabemappe() {
                     const original = getCoverLesson(app, currentDay, std);
                     return Boolean(original.fach || original.thema || original.material || original.hausuebung || lessonNotes[`${dayStr}-${std}`] || assignedStundenbilder[`${dayStr}-${std}`]);
                   }).map(std => {
-                    const stammFach = app.stammplan[dayName]?.[std];
-                    const wpItem = app.wochenplanung[kw]?.[dayName]?.[std - 1];
+                    const wpItem = getCoverWeeklyEntry(app, currentDay, std);
                     const lpKey = `${kw}-${dayName}-${std - 1}`;
-                    const lpList = app.wochenplan_lehrplan?.[lpKey] || [];
+                    const lpList = isCoverDateInSchoolYear(app, currentDay) ? (app.wochenplan_lehrplan?.[lpKey] || []) : [];
                     
                     const assignmentKey = `${dayStr}-${std}`;
                     const assignedId = assignedStundenbilder[assignmentKey];
@@ -674,7 +673,7 @@ export default function Uebergabemappe() {
                     const effectiveInhalt = note.thema ?? assignedSb?.titel ?? base.thema ?? '—';
                     const effectiveMaterial = note.material ?? (assignedSb ? assignedSb.benoetigtesMaterial.join(', ') : base.material);
 
-                    if (stammFach === 'frei' && !assignedSb && !wpItem && !lessonNotes[assignmentKey]) {
+                    if (base.fach === 'frei' && !assignedSb && !wpItem && !lessonNotes[assignmentKey]) {
                       return (
                         <tr key={std} className="border-b border-slate-250 bg-slate-50/50 italic text-slate-400 select-none">
                           <td className="border border-slate-300 p-2 text-center font-bold bg-slate-50">{std}.</td>
@@ -1182,6 +1181,9 @@ export default function Uebergabemappe() {
                   return (
                     <div key={dayStr} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
                       <h3 className="font-black text-slate-900">{formatDate(date)}</h3>
+                      {!isCoverDateInSchoolYear(app, date) && (
+                        <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Dieses Datum liegt außerhalb der Planungswochen des ausgewählten Schuljahres. Es werden keine Stunden aus dem Wochen- oder Stammplan übernommen. Manuelle Hinweise und Stunden bleiben möglich.</p>
+                      )}
                       {slots.length === 0 && <p className="text-sm text-slate-500">Für diesen Tag ist noch keine Unterrichtsstunde geplant.</p>}
                       {slots.map(std => {
                         const key = `${dayStr}-${std}`;
@@ -1957,18 +1959,15 @@ export default function Uebergabemappe() {
 
                   <div className="space-y-4">
                     {getDaysToPrint().map(date => {
-                      const dName = getDayName(date);
                       const dateStr = toLocalDateInputValue(date);
-                      const kw = getISOWeek(date);
 
                       return (
                         <div key={dateStr} className="space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-850">
                           <p className="text-[0.625rem] font-extrabold text-indigo-400">{formatDate(date)}</p>
                           <div className="grid grid-cols-1 gap-2">
                             {LESSON_SLOT_NUMBERS.map(std => {
-                              const stammFach = app.stammplan[dName]?.[std];
-                              const wpItem = app.wochenplanung[kw]?.[dName]?.[std - 1];
-                              const hasContent = stammFach || wpItem?.thema;
+                              const base = getCoverLesson(app, date, std);
+                              const hasContent = base.fach || base.thema || base.material || base.hausuebung;
                               const assignmentKey = `${dateStr}-${std}`;
 
                               const isOverridden = assignedStundenbilder[assignmentKey];
@@ -1977,7 +1976,7 @@ export default function Uebergabemappe() {
                                 return (
                                   <div key={std} className="flex items-center justify-between gap-2 p-2 bg-slate-900/40 border border-slate-850 rounded-lg">
                                     <div className="flex flex-col">
-                                      <span className="text-[0.5625rem] font-bold text-slate-400">{std}. Std: {stammFach || wpItem?.fach}</span>
+                                      <span className="text-[0.5625rem] font-bold text-slate-400">{std}. Std: {base.fach || base.thema}</span>
                                       <span className="text-[0.5rem] font-black text-indigo-400 uppercase tracking-widest mt-0.5">Regulärer Stammplan</span>
                                     </div>
                                     <button 
