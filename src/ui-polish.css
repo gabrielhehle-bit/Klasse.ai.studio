@@ -200,3 +200,27 @@
   font-weight: 600;
   color: var(--text);
 }
+
+/* Atlas class workspace: retain the existing module actions and editable
+   student columns; make the page read as a directory rather than a card gallery. */
+[data-atlas-class-hub] [data-klassio-module-card] {
+  border-radius: 0.5rem;
+  min-height: 6rem;
+  box-shadow: none;
+}
+[data-atlas-class-hub] [data-klassio-module-card] > span:first-child {
+  border-radius: 0.375rem;
+}
+[data-atlas-student-table] table thead th {
+  white-space: nowrap;
+}
+[data-atlas-student-table] table tbody td {
+  border-bottom-color: var(--border);
+}
+[data-atlas-student-table] table tbody td:last-child button {
+  min-height: 44px;
+}
+[data-atlas-student-controls] input[type="search"],
+[data-atlas-student-controls] select {
+  min-height: 44px;
+}
