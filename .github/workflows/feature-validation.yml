@@ -55,3 +55,40 @@ jobs:
           test -f dist/manifest.webmanifest
           test -f dist/sw.js
           echo "Feature validation passed."
+
+      - name: Smoke-test isolated local preview
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/v2-heute-pilot-20261211'
+        run: |
+          set -euo pipefail
+          node scripts/start-local-preview.cjs > /tmp/klassio-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:43127/api/health > /tmp/klassio-preview-health.json; then break; fi
+            sleep 0.5
+          done
+          grep -q '"status":"ok"' /tmp/klassio-preview-health.json
+          curl --fail --silent http://127.0.0.1:43127/ > /tmp/klassio-preview-page.html
+          grep -q '<html' /tmp/klassio-preview-page.html
+          ss -ltn | grep -q '127.0.0.1:43127'
+          echo 'Local-only preview health and HTML verified.'
+
+      - name: Package local acceptance build
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/v2-heute-pilot-20261211'
+        run: |
+          mkdir -p /tmp/klassio-preview-package/scripts
+          cp -r dist /tmp/klassio-preview-package/
+          cp package.json bun.lock /tmp/klassio-preview-package/
+          cp scripts/start-local-preview.cjs /tmp/klassio-preview-package/scripts/
+          printf '%s\n' 'KLASSIO 2.0 – lokale Abnahme (keine Produktionsinstallation)' '' 'Voraussetzung: aktuelles Node.js LTS und Bun.' 'Ordner entpacken und im Terminal öffnen.' '1. bun install --frozen-lockfile' '2. node scripts/start-local-preview.cjs' '3. http://127.0.0.1:43127 im Browser öffnen; Testcode steht im Terminal.' 'Nur Beispieldaten verwenden. Keine echten Daten oder Backups importieren.' 'Kein SMTP, keine KI-API und keine OneDrive- oder Canva-Zugangsdaten konfigurieren.' 'Zum Beenden Strg+C drücken. Der Server verwendet pro Start einen neuen temporären Datenspeicher.' 'Browserdaten bleiben lokal für diese Testadresse erhalten.' > /tmp/klassio-preview-package/START-HIER.txt
+          printf '%s\n' "$GITHUB_SHA" > /tmp/klassio-preview-package/KLASSIO_DEPLOYMENT_COMMIT.txt
+
+      - name: Upload local acceptance build
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/v2-heute-pilot-20261211'
+        uses: actions/upload-artifact@v4
+        with:
+          name: klassio-2-local-preview-${{ github.sha }}
+          path: /tmp/klassio-preview-package/
+          retention-days: 7
+          if-no-files-found: error
+
