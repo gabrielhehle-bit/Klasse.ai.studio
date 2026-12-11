@@ -882,6 +882,28 @@ async function main() {
     await waitFor(client, 'handover note is still accessible at 390px', `(${field(instructionLabel)})?.value === ${q(instruction)} && (${field(instructionLabel)})?.getBoundingClientRect().width > 0`);
     await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-handover-390.png'));
     console.log('✓ Handover: exact local date, other school year guard, class-local draft after remount and mobile editor verified.');
+    // A remount is not proof of persistence. Reload the document and unlock
+    // the local encrypted vault if requested before checking the saved draft.
+    await client.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await sleep(1200);
+    await evaluate(client, 'window.__klassioBeforeHandoverReload = true');
+    await client.send('Page.reload', {ignoreCache:true});
+    await waitFor(client, 'new document after handover reload', 'document.readyState === "complete" && window.__klassioBeforeHandoverReload !== true', 45000);
+    await waitFor(client, 'local vault prompt or restored dashboard', 'Boolean(document.querySelector("input[placeholder=\\\"Passwort eingeben\\\"]")) || [...document.querySelectorAll("button")].some(b=>b.textContent.trim()==="Heute")', 45000);
+    if (await evaluate(client, 'Boolean(document.querySelector("input[placeholder=\\\"Passwort eingeben\\\"]"))')) {
+      await setInputByLabel(client, 'Passwort eingeben', VAULT_PASSWORD);
+      await clickButton(client, 'Tresor entsperren');
+    }
+    await waitFor(client, 'application ready after handover reload', '[...document.querySelectorAll("button")].some(b=>b.textContent.trim()==="Heute")', 45000);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'saved handover survives full reload and vault unlock when required', `document.querySelector('input[aria-label="Vertretungsdatum"]')?.value===${q(handoverDate)} && (${field(instructionLabel)})?.value===${q(instruction)} && (${field(topicLabel)})?.value===${q(topic)}`, 30000);
+    await clickButton(client, 'Vertretungsunterlagen ansehen & drucken', true);
+    const printDialog = 'document.querySelector(\'[role="dialog"][aria-labelledby="handover-print-dialog-title"]\')';
+    await waitFor(client, 'handover preview contains restored weekly topic and instruction', `(${printDialog})?.textContent.includes(${q(topic)}) && (${printDialog})?.textContent.includes(${q(instruction)})`);
+    await waitFor(client, 'print-only handover pages contain saved instruction and topic', `[...document.querySelectorAll('.handover-folder-shell .print-only .printable-page')].some(page=>page.textContent.includes(${q(instruction)})&&page.textContent.includes(${q(topic)}))`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-handover-print-preview.png'));
+    console.log('✓ Handover reload and actual print content verified.');
+
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
   } catch (error) {
