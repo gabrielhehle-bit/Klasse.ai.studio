@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const BASE_URL = process.env.KLASSIO_E2E_BASE_URL || 'http://localhost:3100';
 const DEBUG_URL = process.env.KLASSIO_CHROME_DEBUG_URL || 'http://127.0.0.1:9242';
@@ -880,7 +882,7 @@ async function main() {
     await waitFor(client, 'handover date and instruction persist after leaving the editor', `document.querySelector('input[aria-label="Vertretungsdatum"]')?.value === ${q(handoverDate)} && (${field(instructionLabel)})?.value === ${q(instruction)}`);
     await client.send('Emulation.setDeviceMetricsOverride', {width:390,height:900,deviceScaleFactor:1,mobile:false});
     await waitFor(client, 'handover note is still accessible at 390px', `(${field(instructionLabel)})?.value === ${q(instruction)} && (${field(instructionLabel)})?.getBoundingClientRect().width > 0`);
-    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-handover-390.png'));
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-handover-390.png'));
     console.log('✓ Handover: exact local date, other school year guard, class-local draft after remount and mobile editor verified.');
     // A remount is not proof of persistence. Reload the document and unlock
     // the local encrypted vault if requested before checking the saved draft.
@@ -901,8 +903,52 @@ async function main() {
     const printDialog = 'document.querySelector(\'[role="dialog"][aria-labelledby="handover-print-dialog-title"]\')';
     await waitFor(client, 'handover preview contains restored weekly topic and instruction', `(${printDialog})?.textContent.includes(${q(topic)}) && (${printDialog})?.textContent.includes(${q(instruction)})`);
     await waitFor(client, 'print-only handover pages contain saved instruction and topic', `[...document.querySelectorAll('.handover-folder-shell .print-only .printable-page')].some(page=>page.textContent.includes(${q(instruction)})&&page.textContent.includes(${q(topic)}))`);
-    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-handover-print-preview.png'));
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-handover-print-preview.png'));
     console.log('✓ Handover reload and actual print content verified.');
+    // Print the real application to an A4 PDF, not a reconstruction of its HTML.
+    // The test fixture uses only synthetic pupils and lesson notes.
+    const pdfPath = SCREENSHOT_PATH.replace(/\.png$/, '-handover-a4.pdf');
+    await client.send('Emulation.setEmulatedMedia', {media:'print'});
+    const printedHandover = await client.send('Page.printToPDF', {
+      printBackground: true, preferCSSPageSize: true,
+      paperWidth: 210 / 25.4, paperHeight: 297 / 25.4,
+    });
+    const pdfBytes = new Uint8Array(Buffer.from(printedHandover.data,'base64'));
+    await fs.writeFile(pdfPath,pdfBytes);
+    const pdf = await getDocument({data:pdfBytes,useSystemFonts:true,disableFontFace:true}).promise;
+    const handoverPages = [];
+    for(let pageNo=1; pageNo<=pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const view = page.getViewport({scale:1});
+      const items = (await page.getTextContent()).items;
+      handoverPages.push({
+        width: view.width, height: view.height,
+        text: items.map(item=>'str' in item?item.str:'').join(' '),
+      });
+    }
+    const normalized = value => String(value).replace(/\s+/g,'');
+    console.log('Handover A4 PDF diagnostic:', JSON.stringify({
+      pages: handoverPages.map((p,i)=>({
+        page:i+1, width:p.width, height:p.height, characters:p.text.trim().length,
+        topic:normalized(p.text).includes(normalized(topic)),
+        instruction:normalized(p.text).includes(normalized(instruction)),
+        excerpt:p.text.slice(0,160),
+      })),
+    }));
+    // Export actual PDF page images into the existing screenshot diagnostics.
+    // No new workflow permissions or artifact paths are required.
+    const render = spawnSync('pdftoppm', ['-r','120','-png',pdfPath,SCREENSHOT_PATH.replace(/\.png$/,'-handover-a4-page')], {encoding:'utf8'});
+    if (render.error || render.status!==0) console.warn('Optional PDF image rendering unavailable:', render.error?.message || render.stderr);
+    await pdf.destroy();
+    await client.send('Emulation.setEmulatedMedia', {media:''});
+    if (handoverPages.some(p=>Math.abs(p.width-595.28)>3 || Math.abs(p.height-841.89)>3))
+      throw new Error('Handover print output is not portrait A4');
+    if(handoverPages.some(p=>!p.text.trim()) || handoverPages.length!==2)
+      throw new Error('One-day handover with cover must print exactly two non-blank A4 pages');
+    if(!handoverPages.some(p=>normalized(p.text).includes(normalized(topic))&&normalized(p.text).includes(normalized(instruction))))
+      throw new Error('Handover PDF separates or loses the saved lesson and instruction');
+    console.log('PASS real handover A4 PDF: two non-blank pages, saved lesson and instruction together.');
+
 
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
