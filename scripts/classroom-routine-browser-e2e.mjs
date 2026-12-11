@@ -816,6 +816,18 @@ async function main() {
     const waldruheWidget = '[data-widget-type="waldruhe"]';
     const waldruhePanel = `document.querySelector('[data-practice-root="waldruhe"]')`;
     await waitFor(client, 'Waldruhe opens on the classroom board', `Boolean(${waldruhePanel})`);
+    await waitFor(client, 'Atlas widget frame remains compact with touch-safe controls', `(() => {
+      const frame=document.querySelector('${waldruheWidget}[data-atlas-widget-frame]');
+      if(!frame)return false;
+      const style=getComputedStyle(frame);
+      const controls=[...frame.querySelectorAll('.cockpit-widget-menu-trigger,.cockpit-widget-settings-trigger')];
+      return parseFloat(style.borderTopLeftRadius)<=12 &&
+        controls.length===2 && controls.every(button=>{
+          const rect=button.getBoundingClientRect();
+          return rect.width>=43.5 && rect.height>=43.5;
+        });
+    })()`);
+    await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/, '-atlas-waldruhe.png'));
     await clickButton(client, 'Ohne Mikrofon testen', true);
     await waitFor(client, 'the first animal appears during quiet', `${waldruhePanel}?.textContent.includes('1 von 5 Tieren')`);
     await clickButton(client, 'Laut', true);
