@@ -965,6 +965,27 @@ async function main() {
     }
     await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     console.log('PASS V2 navigation and class: mobile labels, desktop preference, search and responsive module cards.');
+    await evaluate(client,`document.querySelector('[data-class-module="schueler"]')?.click()`);
+    await waitFor(client,'V2 class list opens',`Boolean(document.querySelector('[data-klassio-design-pilot="v2-klassenliste"]'))`);
+    await clickButton(client,'Liste',true);
+    await waitFor(client,'V2 student table displays fictional children',`Boolean(document.querySelector('[data-student-list-scroll] tbody tr'))`);
+    for(const width of [1440,820,390]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+      await waitFor(client,'V2 class list controls and name column at '+width+'px',`(() => {
+        const region = document.querySelector('[data-student-list-scroll]');
+        const name = region?.querySelector('tbody tr td:nth-child(2)');
+        const dossier = name?.querySelector('button[title="Schülerdossier öffnen"]');
+        const search = document.querySelector('input[placeholder="Name oder Schülernummer suchen..."]');
+        const bounds=region?.getBoundingClientRect();
+        return !!name && !!search && bounds?.right<=innerWidth+2 &&
+          getComputedStyle(name).position==='sticky' && dossier?.getBoundingClientRect().height>=44 &&
+          search.getBoundingClientRect().height>=44;
+      })()`);
+      await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-klassenliste-'+width+'.png'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS V2 class list: sticky student names, touch targets and responsive scroll region.');
+
 
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
