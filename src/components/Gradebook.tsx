@@ -3,6 +3,7 @@ import { summarizeAssessmentColumnCoverage } from '../lib/gradebookColumnCoverag
 import { countsInClassAverage } from '../lib/classAveragePolicy';
 import { getPositiveBehaviorRate } from '../lib/gradebookBehaviorRate';
 import { getLzkAreas, lzkAreaKey } from '../lib/lzkAreas';
+import { getFachHexColor, hexToRgba } from '../lib/fachColorUtils';
 import { getSubjectColumnRemovalBlockReason, removeSubjectColumn, updateSubjectColumn } from '../lib/classroomEdits';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -1733,8 +1734,16 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
     return <GradeOverview embedded onBack={() => { if (app.currentPage === 'notenTabelle') setPage('noten'); else setShowOverview(false); }} />;
   }
 
+  // Atlas: reuse the existing configured subject color, never assessment colors.
+  const atlasSubjectHex = activeView !== 'verhalten' && activeFach ? getFachHexColor(activeFach, app.fachConfig) : undefined;
+  const atlasSubjectStyle = atlasSubjectHex ? {
+    '--atlas-subject-color': atlasSubjectHex,
+    '--atlas-subject-wash': hexToRgba(atlasSubjectHex, 0.055),
+    '--atlas-subject-header-wash': hexToRgba(atlasSubjectHex, 0.085),
+  } as React.CSSProperties : undefined;
+
   return (
-    <div data-gradebook data-gradebook-fullscreen={isFullscreen} className={`min-w-0 space-y-2 pb-6 ${isFullscreen ? 'fixed inset-0 z-[9000] overflow-auto bg-white p-2 sm:p-3' : ''}`}>
+    <div data-gradebook data-atlas-subject={atlasSubjectHex ? activeFach : undefined} style={atlasSubjectStyle} data-gradebook-fullscreen={isFullscreen} className={`min-w-0 space-y-2 pb-6 ${isFullscreen ? 'fixed inset-0 z-[9000] overflow-auto bg-white p-2 sm:p-3' : ''}`}>
       {istSekundarstufe(app.schulart) && (
         <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 print:hidden">
           Die Notenmappe dokumentiert deine Bewertungen. Die schulartspezifische amtliche Beurteilung – insbesondere die Leistungsniveaus der Mittelschule – wird hier noch nicht automatisch abgebildet. Prüfe Zeugnisnoten unabhängig davon.
@@ -1761,6 +1770,17 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
         }
         [data-gradebook-fullscreen="true"] [data-gradebook-header] {
           position: sticky; top: 0; z-index: 70;
+        }
+        /* Keep grade/category colors and the existing sticky, opaque table cells. */
+        @media screen {
+          [data-atlas-subject] [data-gradebook-header] {
+            border-inline-start: 3px solid var(--atlas-subject-color);
+            background-image: linear-gradient(var(--atlas-subject-header-wash), var(--atlas-subject-header-wash));
+          }
+          [data-atlas-subject] [data-gradebook-compact-toolbar],
+          [data-atlas-subject] .gradebook-table thead tr:first-child > :is(:nth-child(1), :nth-child(2), :nth-child(3)) {
+            background-image: linear-gradient(var(--atlas-subject-wash), var(--atlas-subject-wash));
+          }
         }
         .gradebook-scroll-area {
           scrollbar-width: auto;
