@@ -927,7 +927,7 @@ export default function Attendance() {
       {/* ========================================================= */}
       {/* 3. SIMPLIFIED HEADER SECTION                             */}
       {/* ========================================================= */}
-      <header data-attendance-v2-header className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5 print:hidden flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
+      <header data-attendance-v2-header className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-5 print:hidden flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2 sm:gap-4">
         {/* Title, Date & Class */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3 md:w-auto">
           <button
@@ -981,36 +981,36 @@ export default function Attendance() {
         </div>
 
         {/* Main Header Actions */}
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:justify-end">
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap xl:w-auto xl:justify-end">
           <button
             type="button"
             onClick={() => setShowOnlyOpen(previous => !previous)}
             aria-pressed={showOnlyOpen}
-            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+            className={`min-h-11 rounded-lg border px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
               showOnlyOpen ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             {showOnlyOpen ? "Alle Kinder anzeigen" : `Nur offene zeigen (${dayStats.untracked})`}
           </button>
 
-          {tentativePresent && dayStats.untracked > 0 && <span className="order-last w-full text-xs text-amber-700 lg:order-none lg:w-auto" role="status">Anwesend ist nur vorausgewählt – bitte täglich bestätigen.</span>}
+          {tentativePresent && dayStats.untracked > 0 && <span className="order-last col-span-2 w-full text-xs text-amber-700 sm:order-none lg:w-auto" role="status">Anwesend ist nur vorausgewählt – bitte täglich bestätigen.</span>}
 
           {/* Primary Action "Abschließen" */}
           <button
             onClick={handleCompleteCheck}
             disabled={isFree || sortedStudents.length === 0 || activeHours.length === 0 || isChecked}
-            className={`min-h-11 min-w-0 px-3 sm:px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-default disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+            className={`order-last col-span-2 min-h-11 min-w-0 px-2 sm:order-none sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-default disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
               isChecked
                 ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-600/10"
                 : "bg-[var(--accent)] text-[var(--btn-text)] hover:opacity-90"
             }`}
           >
             <CheckCircle2 size={16} />
-            <span>{isChecked ? "Alle erfasst" : "Offene als anwesend bestätigen"}</span>
+            <span className="leading-tight">{isChecked ? "Alle erfasst" : "Offene als anwesend bestätigen"}</span>
           </button>
 
           {/* "Mehr" Dropdown Menu */}
-          <div className="relative" ref={mehrMenuRef}>
+          <div className="relative justify-self-end" ref={mehrMenuRef}>
             <button
               onClick={() => setShowMehrMenu(!showMehrMenu)}
               aria-label="Weitere Anwesenheitsaktionen"
