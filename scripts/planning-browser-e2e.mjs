@@ -840,6 +840,41 @@ async function main() {
       return editor?.textContent.includes(${q(clickedLesson.day + ' • ' + clickedLesson.hour + '. Stunde • KW ' + originalWeek)}) &&
         [...editor.querySelectorAll('input,textarea')].some(field => field.value === ${q(topic)});
     })()`);
+    // Handover uses the same class-local weekly plan, but stores edits by
+    // exact local date and hour. Check the real editor, not just its helper.
+    await clickButton(client, 'Abbrechen', true);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
+    const handoverDate = await evaluate(client, `(() => {
+      const now = new Date();
+      const names = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+      const idx = names.indexOf(${q(clickedLesson.day)});
+      if (idx < 0) return null;
+      now.setDate(now.getDate() - ((now.getDay()+6)%7) + idx);
+      return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    })()`);
+    if (!handoverDate) throw new Error('Missing local handover date');
+    const topicLabel = clickedLesson.hour + '. Stunde ' + handoverDate + ' Thema';
+    const instructionLabel = clickedLesson.hour + '. Stunde ' + handoverDate + ' Arbeitsauftrag';
+    const instruction = 'Synthetische Vertretungsnotiz ' + Date.now();
+    const field = label => `document.querySelector('[aria-label="' + ${q(label)} + '"]')`;
+    await setInputByLabel(client, 'Vertretungsdatum', handoverDate);
+    await waitFor(client, 'handover imports the original weekly topic on the correct date', `(${field(topicLabel)})?.value === ${q(topic)}`);
+    await setInputByLabel(client, instructionLabel, instruction);
+    await waitFor(client, 'handover instruction entered', `(${field(instructionLabel)})?.value === ${q(instruction)}`);
+    const oldDate = (Number(handoverDate.slice(0,4))-1) + handoverDate.slice(4);
+    await setInputByLabel(client, 'Vertretungsdatum', oldDate);
+    await waitFor(client, 'wrong school year does not import current weekly lessons', `document.querySelector('.handover-folder-shell')?.textContent.includes('außerhalb der Planungswochen des ausgewählten Schuljahres') && ![...document.querySelectorAll('.handover-folder-shell input,.handover-folder-shell textarea')].some(el=>el.value===${q(topic)}||el.value===${q(instruction)})`);
+    await setInputByLabel(client, 'Vertretungsdatum', handoverDate);
+    await waitFor(client, 'handover note remains on its original date', `(${field(instructionLabel)})?.value === ${q(instruction)}`);
+    await clickSidebar(client, 'Planung');
+    await waitFor(client, 'weekly topic remains unchanged after preparing cover', `document.querySelector('[data-planning-week-overview]')?.textContent.includes(${q(topic)})`);
+    await clickSidebar(client, 'Vertretung & Übergabe');
+    await waitFor(client, 'handover date and instruction persist after leaving the editor', `document.querySelector('input[aria-label="Vertretungsdatum"]')?.value === ${q(handoverDate)} && (${field(instructionLabel)})?.value === ${q(instruction)}`);
+    await client.send('Emulation.setDeviceMetricsOverride', {width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await waitFor(client, 'handover note is still accessible at 390px', `(${field(instructionLabel)})?.value === ${q(instruction)} && (${field(instructionLabel)})?.getBoundingClientRect().width > 0`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\\.png$/, '-handover-390.png'));
+    console.log('✓ Handover: exact local date, other school year guard, class-local draft after remount and mobile editor verified.');
     if (uncaught.length) throw new Error('Uncaught browser exceptions:\n' + uncaught.join('\n---\n'));
     console.log('Klassio planning browser E2E passed.');
   } catch (error) {
