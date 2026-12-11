@@ -59,6 +59,7 @@ export default function KlasseHub() {
   const [selectedStudentId, setSelectedStudentId] = React.useState<string | null>(null);
   const [functionQuery, setFunctionQuery] = React.useState('');
   const [studentQuery, setStudentQuery] = React.useState('');
+  const studentSearchRef = React.useRef<HTMLInputElement>(null);
   const students = app.schueler || [];
   const classes = app.classes || [];
   const matchingStudents = findClassHubStudents(students, studentQuery);
@@ -247,9 +248,28 @@ export default function KlasseHub() {
           <label id="class-student-search-label" htmlFor="class-student-search" className="mb-2 block text-sm font-semibold text-[var(--text)]">Schülerdossier finden</label>
           <div className="relative">
             <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text3)]" />
-            <input id="class-student-search" type="search" autoComplete="off" value={studentQuery}
-              onChange={event => setStudentQuery(event.target.value)} placeholder="Vor- oder Nachname"
-              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]" />
+            <input ref={studentSearchRef} id="class-student-search" type="search" autoComplete="off" value={studentQuery}
+              onChange={event => setStudentQuery(event.target.value)}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter' && matchingStudents.length === 1) {
+                  event.preventDefault();
+                  setSelectedStudentId(matchingStudents[0].id);
+                }
+                if (event.key === 'Escape' && studentQuery) {
+                  event.preventDefault();
+                  setStudentQuery('');
+                }
+              }}
+              placeholder="Vor- oder Nachname"
+              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-12 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] [&::-webkit-search-cancel-button]:hidden" />
+            {studentQuery.length > 0 && (
+              <button type="button" aria-label="Schülersuche leeren"
+                onClick={() => { setStudentQuery(''); studentSearchRef.current?.focus(); }}
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text2)] hover:bg-[var(--surface)]">
+                <X size={17} aria-hidden="true" />
+              </button>
+            )}
           </div>
           {studentQuery.trim() && (
             <>
