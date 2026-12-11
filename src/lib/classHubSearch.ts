@@ -33,8 +33,13 @@ export function findClassHubStudents<T extends { vorname: string; nachname: stri
   const words = normalizeSearch(query).trim().split(/[\s,]+/).filter(Boolean);
   if (words.length === 0) return [];
   return students.filter(student => {
-    const name = normalizeSearch(`${student.vorname} ${student.nachname}`);
-    return words.every(word => name.includes(word));
+    const fullName = `${student.vorname} ${student.nachname}`;
+    const name = normalizeSearch(fullName);
+    // Keep the original accent-folded spelling and additionally allow
+    // conventional German keyboard transliterations (Müller / Mueller).
+    const germanSpelling = normalizeSearch(fullName.normalize('NFC')
+      .toLocaleLowerCase('de-AT').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue'));
+    return words.every(word => name.includes(word) || germanSpelling.includes(word));
   }).sort((a, b) =>
     a.nachname.localeCompare(b.nachname, 'de-AT') || a.vorname.localeCompare(b.vorname, 'de-AT'),
   );
