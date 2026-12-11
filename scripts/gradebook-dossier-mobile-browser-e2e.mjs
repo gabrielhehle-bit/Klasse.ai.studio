@@ -240,6 +240,14 @@ try{
       's.dispatchEvent(new Event("change",{bubbles:true}));return true;})()';
     await evalPage(c,expr);
     await until(c,'subject selected '+val,'document.querySelector("#gradebook-active-subject")?.value==='+q(val));
+    await until(c,'Atlas subject ground follows active gradebook subject '+val,`(() => {
+      const root=document.querySelector('[data-gradebook]');
+      const header=root?.querySelector('[data-gradebook-header]');
+      return root?.getAttribute('data-atlas-subject')===${q(val)} &&
+        /^#[0-9a-f]{6}$/i.test(root.style.getPropertyValue('--atlas-subject-color').trim()) &&
+        header && getComputedStyle(header).backgroundImage.startsWith('linear-gradient(') &&
+        getComputedStyle(header).borderInlineStartWidth==='3px';
+    })()`);
   };
   await chooseSubject(otherSubject);
   await until(c,'other subject has no demo grade entry',
