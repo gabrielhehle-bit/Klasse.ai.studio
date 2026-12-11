@@ -886,6 +886,28 @@ async function main() {
     await waitFor(client, 'compact Heute preview agrees with extended view', `Boolean(document.querySelector('[data-dashboard-overview]')) && ${previewCheck}`);
     await client.send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
     await waitFor(client, 'compact Heute preview remains correct on mobile', previewCheck);
+    // Responsive sidebar animates out for 300ms after desktop-to-phone resize.
+    // If it is explicitly open, close it using the real backdrop control.
+    await sleep(400);
+    await evaluate(client, `(() => {
+      const nav = document.querySelector('nav[aria-label="Hauptnavigation"]');
+      const sidebar = nav?.closest('aside');
+      const backdrop = sidebar?.previousElementSibling;
+      if (sidebar?.getBoundingClientRect().right > 1 && backdrop && getComputedStyle(backdrop).pointerEvents !== 'none') backdrop.click();
+      return true;
+    })()`);
+    await waitFor(client, 'mobile Heute sidebar is fully closed', `(() => {
+      const sidebar = document.querySelector('nav[aria-label="Hauptnavigation"]')?.closest('aside');
+      return Boolean(sidebar && sidebar.getBoundingClientRect().right <= 1);
+    })()`);
+    await waitFor(client, 'mobile Heute focus is visible and not covered by navigation', `(() => {
+      const el = document.querySelector('[data-dashboard-primary-subject]');
+      if (!el) return false;
+      el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+      const rect = el.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1 && el.contains(top) && document.documentElement.scrollWidth <= innerWidth + 1;
+    })()`);
     await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-heute-preview-390.png'));
     await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     console.log('PASS Heute preview: matching lesson focus in both views, saved topic and mobile viewport.');
