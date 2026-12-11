@@ -62,13 +62,13 @@ export const RandomSelectionStudio: React.FC<Props> = ({ widget, app, currentIsL
   const common = { app, currentIsLight };
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col" data-random-selection-studio aria-busy={busy}>
-      <div className="grid shrink-0 grid-cols-3 gap-1 p-1" role="group" aria-label="Zufallsauswahl auswählen">
+      <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-current/10 p-1" role="group" aria-label="Zufallsauswahl auswählen">
         {modes.map(tool => <button key={tool.id} type="button" data-random-selection-mode={tool.id}
           aria-pressed={mode === tool.id} disabled={busy} title={busy ? 'Ziehung läuft' : tool.label}
           onClick={() => switchMode(tool.id)}
-          className={`min-h-11 rounded-xl px-1 text-xs font-bold disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          className={`min-h-11 rounded-md border border-transparent px-1 text-xs font-semibold disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
             mode === tool.id ? 'bg-accent text-accent-text' : currentIsLight
-              ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-white/10 text-white hover:bg-white/20'}`}>
+              ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'}`}>
           {tool.label}
         </button>)}
       </div>
@@ -92,7 +92,7 @@ export const RandomSelectionStudio: React.FC<Props> = ({ widget, app, currentIsL
           onBusyChange={busyHandlers.fair} />
       </div>}
       {mode === 'fair' && showSettings && <section role="dialog" aria-label="Faire-Runde-Einstellungen"
-        className={`absolute inset-2 z-50 flex flex-col gap-4 overflow-y-auto rounded-2xl border p-4 shadow-xl ${currentIsLight ? 'bg-white text-slate-900' : 'bg-zinc-900 text-white'}`}>
+        className={`absolute inset-2 z-50 flex flex-col gap-4 overflow-y-auto rounded-lg border p-4 shadow-lg ${currentIsLight ? 'bg-white text-slate-900' : 'bg-zinc-900 text-white'}`}>
         <h3 className="font-bold">Faire Runde</h3>
         <p className="text-sm">Teilnehmende Kinder werden einmal pro Runde aufgerufen. Einzelne Kinder kannst du in der Runden-Übersicht pausieren.</p>
         <button type="button" aria-pressed={getRandomSelectionSettings(settings, 'fair').soundEnabled !== false}
