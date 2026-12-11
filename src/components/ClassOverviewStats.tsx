@@ -3,7 +3,7 @@ import type { Student } from '../types';
 import { calculateClassOverviewStats, type CountRow } from '../lib/classOverviewStats';
 
 const Distribution = ({ title, rows, total }: { title: string; rows: CountRow[]; total: number }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-4 min-w-0">
+  <section className="rounded-lg border border-slate-200 bg-white p-4 min-w-0">
     <h4 className="font-bold text-slate-900 mb-3">{title}</h4>
     <div className="space-y-2">
       {rows.map(({ label, count }) => (
@@ -25,7 +25,7 @@ const Distribution = ({ title, rows, total }: { title: string; rows: CountRow[];
 export default function ClassOverviewStats({ students }: { students: Student[] }) {
   const stats = useMemo(() => calculateClassOverviewStats(students), [students]);
   return (
-    <section aria-label="Klassenstatistik" className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-4 print:hidden">
+    <section aria-label="Klassenstatistik" className="rounded-lg border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-4 print:hidden">
       <div className="flex flex-wrap justify-between gap-2 items-start">
         <div>
           <h3 className="font-extrabold text-slate-900 text-lg">Klassenstatistik</h3>
@@ -40,7 +40,7 @@ export default function ClassOverviewStats({ students }: { students: Student[] }
           ['DaZ-Förderkennzeichen', stats.daz],
           ['SPF / ESPF', `${stats.spf} / ${stats.espf}`],
         ].map(([label, value]) => (
-          <div key={label} className="bg-white border border-slate-200 rounded-xl p-3">
+          <div key={label} className="bg-white border border-slate-200 rounded-md p-3">
             <div className="text-xs text-slate-600">{label}</div>
             <div className="font-extrabold text-xl text-slate-900 tabular-nums mt-1">{value}</div>
           </div>
@@ -53,7 +53,7 @@ export default function ClassOverviewStats({ students }: { students: Student[] }
         <Distribution title="Religionen" rows={stats.religions} total={stats.total} />
         <Distribution title="Geschlecht" rows={stats.genders} total={stats.total} />
         <Distribution title="Staatsbürgerschaften" rows={stats.citizenships} total={stats.total} />
-        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h4 className="font-bold text-slate-900 mb-3">Alter & Förderung</h4>
           <p className="text-sm text-slate-700 mb-1">Ø {stats.ages.average} Jahre · Min. {stats.ages.minimum ?? '–'} · Max. {stats.ages.maximum ?? '–'}</p>
           <p className="text-xs text-slate-500 mb-3">Geburtsdatum erfasst: {stats.ages.recorded} von {stats.total}</p>
