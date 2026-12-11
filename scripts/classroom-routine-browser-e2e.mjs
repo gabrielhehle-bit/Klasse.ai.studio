@@ -829,11 +829,17 @@ async function main() {
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
     const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector(${q(archiveDialog)}))`)) return;
+      // A native dialog dispatches close asynchronously. Do not reopen while
+      // the previous dialog is still mounted awaiting its close handler.
+      await waitFor(client,'previous archive fully unmounted',`!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
-        await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
-        await clickButton(client, 'Widget-Archiv', true);
+        if(!await evaluate(client,`Boolean(document.querySelector('#klassio-cockpit-settings'))`))
+          await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
+        await waitFor(client,'cockpit settings menu ready',`Boolean(document.querySelector('#klassio-cockpit-settings'))`);
+        await evaluate(client,`[...document.querySelectorAll('#klassio-cockpit-settings button')].find(b=>b.textContent.trim()==='Widget-Archiv').click()`);
       }
       await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
     };
@@ -843,7 +849,7 @@ async function main() {
     const initialArchiveTypes = await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`);
     console.log('Fresh demo archive:', initialArchiveTypes);
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
-    await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
+    await waitFor(client, 'archive catalogue closes', `!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
 
     // The full audit exercises old widget implementations as well. Model a
     // previously pinned legacy collection using the existing settings callback
@@ -881,7 +887,7 @@ async function main() {
     })()`);
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
-    await waitFor(client, 'legacy archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
+    await waitFor(client, 'legacy archive catalogue closes', `!document.querySelector('dialog[aria-labelledby="cockpit-archive-title"]')`);
 
     const returnToTeachingBoard = async () => {
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
@@ -1722,8 +1728,20 @@ async function main() {
     await auditMenu('starsreview', 'Widget schließen');
     await openAuditWidget('kidattendance', 'Ich bin da!', 'Ich bin da!');
     const checkInRoot = `Array.from(document.querySelectorAll('[data-widget-type="kidattendance"]')).find(el=>el.getClientRects().length)`;
-    const checkInContent = `${checkInRoot}?.querySelector('[data-widget-content]')?.textContent`;
-    const checkInBefore = await evaluate(client, checkInContent);
+    // Text content varies with responsive pagination and transient badges.
+    // Read every child's four actual attendance controls in the teacher dialog,
+    // including the exact absence code, before and after the statistics view.
+    const attendanceDialog='[role="dialog"][aria-label="Lehrer-Anwesenheitskorrektur"]';
+    const attendanceState=`JSON.stringify([...document.querySelectorAll(${q(attendanceDialog+' [role="group"][aria-label^="Anwesenheit von "]')})].map(group=>({name:group.getAttribute('aria-label'),choices:[...group.querySelectorAll('button[aria-pressed]')].map(button=>[button.getAttribute('aria-label'),button.getAttribute('aria-pressed')])})).sort((a,b)=>a.name.localeCompare(b.name)))`;
+    const readCheckInState=async()=>{
+      await evaluate(client,`${checkInRoot}.querySelector('button[aria-label="Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt"]').click()`);
+      await waitFor(client,'teacher attendance dialog shows all pupil status controls',`(() => {const rows=JSON.parse(${attendanceState});return rows.length>0&&rows.every(row=>row.choices.length===4);})()`);
+      const snapshot=await evaluate(client,attendanceState);
+      await evaluate(client,`[...document.querySelectorAll(${q(attendanceDialog+' button')})].find(b=>b.textContent.trim()==='Schließen').click()`);
+      await waitFor(client,'teacher attendance dialog closed',`!document.querySelector(${q(attendanceDialog)})`);
+      return snapshot;
+    };
+    const checkInBefore=await readCheckInState();
     const statsTabs = `${checkInRoot}?.querySelector('[data-presence-behavior-stats] [role="tablist"]')`;
     for (let attempt = 0; attempt < 2; attempt++) {
       await evaluate(client, `${checkInRoot}.querySelector('button[aria-label="Ich bin da Statistik öffnen"]').click()`);
@@ -1739,7 +1757,10 @@ async function main() {
       await evaluate(client, `Array.from(${statsTabs}.querySelectorAll('[role="tab"]')).find(b=>b.textContent==='Letzte 6 Wochen').click()`);
       await waitFor(client, 'check-in statistics returns to recent weeks', `${statsTabs}?.querySelector('[aria-selected="true"]')?.textContent === 'Letzte 6 Wochen'`);
       await evaluate(client, `Array.from(${checkInRoot}.querySelectorAll('button')).find(b=>b.textContent.trim()==='Zur Anwesenheit zurück').click()`);
-      await waitFor(client, 'check-in attendance survives statistics round trip', `!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && ${checkInContent} === ${q(checkInBefore)}`);
+      await waitFor(client,'check-in returns to actual attendance controls',`!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && Boolean(${checkInRoot}?.querySelector('button[aria-label="Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt"]'))`);
+      const checkInAfter=await readCheckInState();
+      if(checkInAfter!==checkInBefore)throw Error('Attendance status or absence code changed during statistics round trip');
+      console.log('✓ check-in attendance survives statistics round trip for all pupil status controls');
     }
     await auditMenu('kidattendance', 'Widget schließen');
     console.log('✓ Check-in widget: statistics opens twice, recent/year switches, selected year survives minimize, attendance remains unchanged.');
