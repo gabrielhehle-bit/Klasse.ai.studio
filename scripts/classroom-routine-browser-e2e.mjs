@@ -911,6 +911,33 @@ async function main() {
       await evaluate(client, `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}]')).find(el=>el.getClientRects().length).querySelector('button[aria-label="Widget-Menü öffnen"]').click()`);
       await clickButton(client, action, true);
     };
+
+    // Independent visual acceptance run; never changes the production application.
+    if(process.env.KLASSIO_E2E_WIDGET_GALLERY === '1') {
+      const {COCKPIT_REGULAR_WIDGETS}=await import(process.cwd()+'/src/lib/cockpitRegularCatalog.ts');
+      const items=[...COCKPIT_REGULAR_WIDGETS.map(({id,label})=>({id,label})),{id:'randomname',label:'Zufallsauswahl'},{id:'pet',label:'Klassenmaskottchen'}];
+      const failures=[];
+      await client.send('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
+      for(const {id,label} of items) {
+        try {
+          await openAuditWidget(id,label);
+          const frameSelector='[data-widget-type="'+id+'"][data-widget-minimized="false"]';
+          await waitFor(client,'gallery widget content '+id,`Boolean(document.querySelector(${q(frameSelector+' [data-widget-content]')}))`,15000);
+          await sleep(350);
+          await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-gallery-'+id+'.png'));
+          console.log('GALLERY CAPTURED '+id+' '+label);
+          await auditMenu(id,'Widget schließen');
+          await waitFor(client,'gallery widget closed '+id,`!document.querySelector(${q(frameSelector)})`,10000);
+        } catch(error) {
+          failures.push(id+': '+String(error));
+          console.error('GALLERY ERROR '+id+': '+String(error));
+          try { await auditMenu(id,'Widget schließen'); } catch {}
+        }
+      }
+      console.log('GALLERY SUMMARY '+(items.length-failures.length)+'/'+items.length+'; failures: '+JSON.stringify(failures));
+      if(failures.length)throw Error('Widget gallery incomplete: '+failures.join('; '));
+      return;
+    }
     const readLongWidgetText = async (type, text, title) => {
       const trigger = `[data-widget-type="${type}"] [data-widget-text-reader="true"]`;
       await waitFor(client, 'long '+title+' has explicit reading action', `Boolean(document.querySelector('${trigger}'))`);
