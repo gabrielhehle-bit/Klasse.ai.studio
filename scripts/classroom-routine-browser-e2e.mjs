@@ -1964,11 +1964,32 @@ async function main() {
       const calmState = `document.querySelector('${calm} [data-calm-playing]')`;
       const masterLabel = await evaluate(client, `Array.from(document.querySelectorAll('${calm} input[type="range"]')).find(i=>['Gesamtlautstärke','Master-Lautstärke'].includes(i.getAttribute('aria-label'))).getAttribute('aria-label')`);
       await setInputByLabel(client, masterLabel, '35');
-      const windChip = calm+' #calmrain-track-btn-wind';
-      if(await evaluate(client, `document.querySelector('${windChip}')?.getAttribute('aria-pressed')!=='true'`)) await clickSelector(client, windChip);
-      await evaluate(client, `Array.from(document.querySelectorAll('${calm} button')).find(b=>b.textContent.trim()==='Regler').click()`);
-      await waitFor(client, 'focus sound mixer exposes wind volume', `Boolean(document.querySelector('${calm} [aria-label="Lautstärke für Wind"]'))`);
-      await setInputByLabel(client, 'Lautstärke für Wind', '25');
+      // Both real layouts expose the same sound tracks: compact chips plus
+      // detail sliders, or large cards with directly accessible sliders.
+      const trackSlider=track=>calm+' input[aria-label='+q('Lautstärke für '+track)+'], '+calm+' input[aria-label='+q('Lautstärke '+track)+']';
+      const ensureMixerSliders=async()=>{
+        if(!await evaluate(client,`Boolean(document.querySelector(${q(trackSlider('Wind'))}))`)){
+          await evaluate(client,`[...document.querySelectorAll('${calm} button')].find(b=>b.textContent.trim()==='Regler').click()`);
+        }
+        await waitFor(client,'focus sound mixer exposes wind volume',`Boolean(document.querySelector(${q(trackSlider('Wind'))}))`);
+      };
+      await ensureMixerSliders();
+      const windSlider=trackSlider('Wind');
+      if(await evaluate(client,`document.querySelector(${q(windSlider)})?.disabled`)){
+        await evaluate(client,`(() => {
+          const slider=document.querySelector(${q(windSlider)});
+          let parent=slider.parentElement;
+          while(parent&&!parent.matches('[data-calm-mixer]')){
+            const toggle=parent.querySelector('button[aria-label="Wind aktivieren"],input[type="checkbox"]');
+            if(toggle){toggle.click();return true;}
+            parent=parent.parentElement;
+          }
+          throw Error('Wind activation control is missing');
+        })()`);
+      }
+      await waitFor(client,'wind track is enabled',`document.querySelector(${q(windSlider)})?.disabled===false`);
+      const windLabel=await evaluate(client,`document.querySelector(${q(windSlider)}).getAttribute('aria-label')`);
+      await setInputByLabel(client,windLabel,'25');
       await clickSelector(client, calm+' [aria-label="Klangdauer 5m"]');
       await clickSelector(client, calm+' [id^="calmrain-toggle-btn-"]');
       await waitFor(client, 'focus sounds start a genuine Chrome audio context and timer', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>290 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].state==='running' && Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
@@ -1977,7 +1998,8 @@ async function main() {
       await auditMenu('calmrain', 'Minimieren');
       await openAuditWidget('calmrain', 'Fokus-Klänge');
       await waitFor(client, 'focus sounds retain playing muted state and timer on restore', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>280 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].auditGains[0].gain.value===0 && document.querySelector('${calm} [aria-label="Klangdauer 5m"]')?.getAttribute('aria-pressed')==='true'`);
-      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.value==='25' && document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.disabled===false`);
+      await ensureMixerSliders();
+      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector(${q(windSlider)})?.value==='25' && document.querySelector(${q(windSlider)})?.disabled===false`);
       await setInputByLabel(client, masterLabel, '35');
       await waitFor(client, 'focus sounds restore selected audible gain', `Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
       await clickSelector(client, calm+' [aria-label="Klangdauer Endlos"]');
@@ -1986,7 +2008,7 @@ async function main() {
       await waitFor(client, 'focus sounds stop and close audio resources', `${calmState}?.dataset.calmPlaying==='false' && window.__auditCalmContexts.every(c=>c.state==='closed')`);
       await waitFor(client, 'master slider has a 44px interaction surface', `Array.from(document.querySelectorAll('${calm} input[type="range"]')).filter(i=>['Gesamtlautstärke','Master-Lautstärke'].includes(i.getAttribute('aria-label'))).every(i=>i.getBoundingClientRect().height>=44)`);
       for (const track of ['Regen','Wind','Kaminfeuer','Waldvögel','Waldbach']) {
-        const slider = calm+' input[aria-label='+q('Lautstärke für '+track)+']';
+        const slider = trackSlider(track);
         await evaluate(client, `document.querySelector(${q(slider)}).scrollIntoView({block:'nearest'})`);
         await waitFor(client, 'mixer reaches '+track+' with primary controls always visible', `(() => {const root=${calmState},r=root.getBoundingClientRect(),m=root.querySelector('[data-calm-mixer]').getBoundingClientRect(),s=document.querySelector(${q(slider)}).getBoundingClientRect();return s.top>=m.top-1&&s.bottom<=m.bottom+1&&Array.from(root.querySelectorAll('[data-calm-primary] button,[data-calm-primary] input')).every(b=>{const t=b.getBoundingClientRect();return t.width>=44&&t.height>=44&&t.left>=r.left&&t.right<=r.right+1&&t.top>=r.top&&t.bottom<=r.bottom+1;});})()`);
       }
