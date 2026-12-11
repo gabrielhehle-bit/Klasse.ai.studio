@@ -225,7 +225,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto py-3 px-2 sm:px-4">
+    <div className="mx-auto w-full max-w-[90rem] py-2 sm:py-3">
       {/* Navigation Header with Breadcrumbs */}
       <DiagnosticNavigationHeader
         title="Einzelkind-Diagnostik"
@@ -264,10 +264,11 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                 <input
                   type="text"
                   id="input-search-student-diagnostic"
+                  aria-label="Schüler:in suchen"
                   placeholder="Schüler:in suchen..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-xs"
+                  className="min-h-11 w-full pl-10 pr-4 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] transition-colors"
                 />
               </div>
             </div>
