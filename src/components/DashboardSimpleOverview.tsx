@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { DashboardTodayOverviewProps } from './DashboardTodayOverview';
+import { getDashboardPrimaryLesson } from '../lib/dashboardDayContext';
 
 export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) {
   const { app } = useApp();
@@ -25,8 +26,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
   const visiblePersonalItems = showAllTasks ? personalItems : personalItems.slice(0, 1);
   const visibleItemCount = visibleTodayItems.length + visiblePersonalItems.length;
 
-  const lesson = p.freeDayGreeting ? null : isPreview
-    ? p.todayLessonsList[0] : p.currentLesson || p.nextLesson;
+  const lesson = getDashboardPrimaryLesson(p.todayLessonsList, p.currentLesson, p.nextLesson, isPreview, Boolean(p.freeDayGreeting));
   const lessonLabel = isPreview ? 'Erste Stunde' : p.currentLesson ? 'Jetzt im Unterricht' : 'Nächste Stunde';
   const lessonAction = !isPreview && !p.freeDayGreeting && p.currentLesson ? 'cockpit' : 'wochenplanung';
   const attendanceOpen = !isPreview && p.attendanceRequired && !p.attendanceRecorded;
@@ -81,7 +81,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
             <CalendarDays size={18} aria-hidden="true" />
             {lesson ? lessonLabel : 'Unterricht'}
           </h2>
-          <p className="break-words text-lg font-semibold">
+          <p data-dashboard-primary-subject className="break-words text-lg font-semibold">
             {lesson?.fach || (p.freeDayGreeting ? 'Schulfrei' : !p.todayLessonsList.length ? 'Kein Unterricht eingetragen' : 'Keine weitere Stunde für heute')}
           </p>
           {lesson?.zeit && <p className="text-sm text-[var(--text2)]">{lesson.zeit}</p>}
@@ -142,7 +142,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
           ) : p.todayLessonsList.length ? (
             <ol className="divide-y divide-[var(--border)]">
               {p.todayLessonsList.map((lesson, index) => (
-                <li key={`${lesson.id ?? index}-${index}`}>
+                <li data-dashboard-day-lesson key={`${lesson.id ?? index}-${index}`}>
                   <button
                     type="button"
                     onClick={() => p.onNavigate('wochenplanung')}
@@ -157,7 +157,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
                         <p className="py-0.5 text-xs font-medium text-[var(--text3)]">
                           {lesson.zeit || `${lesson.hourNum ?? index + 1}. Stunde`}
                         </p>
-                        <p className="break-words text-sm font-semibold text-[var(--text)]">
+                        <p data-dashboard-day-subject className="break-words text-sm font-semibold text-[var(--text)]">
                           {lesson.fach || 'Unterricht'}
                         </p>
                         {lesson.thema && (

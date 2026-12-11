@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getDashboardDisplayDate, getDashboardFreeDayMessage, getDashboardLessonFocus } from './dashboardDayContext';
+import { getDashboardDisplayDate, getDashboardFreeDayMessage, getDashboardLessonFocus, getDashboardPrimaryLesson, isDashboardTeachingSubject } from './dashboardDayContext';
 
 const on = (year: number, month: number, day: number, hour = 9) => new Date(year, month - 1, day, hour, 0, 0);
 const sameDate = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
@@ -89,4 +89,29 @@ test('dashboard lesson focus skips unplanned slots and uses the actual start of 
   assert.deepEqual(getDashboardLessonFocus(lessons, 8 * 60 + 50), { current: null, next: mathe });
   assert.deepEqual(getDashboardLessonFocus(lessons, 9 * 60 + 45), { current: mathe, next: null });
   assert.deepEqual(getDashboardLessonFocus(lessons, 10 * 60 + 35), { current: null, next: null });
+});
+
+
+test('dashboard excludes explicit free slots and pauses from lesson focus', () => {
+  const free = {fach:' frei ',zeit:'08:00–08:50'};
+  const pause = {fach:'Pause',zeit:'08:50–09:00'};
+  const deutsch = {fach:'Deutsch',zeit:'09:00–09:50'};
+  assert.equal(isDashboardTeachingSubject('Unterrichtsfrei'),false);
+  assert.equal(isDashboardTeachingSubject('Freiarbeit'),true);
+  assert.equal(isDashboardTeachingSubject(''),false);
+  assert.deepEqual(getDashboardLessonFocus([free,pause,deutsch],8*60+15),{current:null,next:deutsch});
+  assert.deepEqual(getDashboardLessonFocus([free,pause,deutsch],9*60+55),{current:null,next:null});
+});
+
+test('both dashboard views show first real lesson in preview, no lesson on free day or after last lesson', () => {
+  const free = {fach:'frei',zeit:'08:00–08:50'};
+  const deutsch = {fach:'Deutsch',zeit:'09:00–09:50'};
+  const mathe = {fach:'Mathematik',zeit:'10:00–10:50'};
+  const lessons=[free,deutsch,mathe];
+  assert.equal(getDashboardPrimaryLesson(lessons,null,null,true,false),deutsch);
+  assert.equal(getDashboardPrimaryLesson(lessons,deutsch,mathe,false,false),deutsch);
+  assert.equal(getDashboardPrimaryLesson(lessons,null,mathe,false,false),mathe);
+  assert.equal(getDashboardPrimaryLesson(lessons,null,null,false,false),null);
+  assert.equal(getDashboardPrimaryLesson(lessons,deutsch,mathe,true,true),null);
+  assert.equal(getDashboardPrimaryLesson(lessons,deutsch,mathe,false,true),null);
 });

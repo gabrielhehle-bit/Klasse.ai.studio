@@ -1,6 +1,6 @@
 import TeacherAvatar from './TeacherAvatar';
 import DashboardSimpleOverview from './DashboardSimpleOverview';
-import type { DashboardFreeDayMessage } from '../lib/dashboardDayContext';
+import { getDashboardPrimaryLesson, type DashboardFreeDayMessage } from '../lib/dashboardDayContext';
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
 import {
@@ -166,7 +166,8 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [upcomingTab, setUpcomingTab] = useState<"morgen" | "woche" | "monat">("morgen");
 
-  const primaryLesson = currentLesson || nextLesson;
+  const isPreview = Boolean(props.dayLabel && props.dayLabel !== 'Heute');
+  const primaryLesson = getDashboardPrimaryLesson(todayLessonsList, currentLesson, nextLesson, isPreview, Boolean(freeDayGreeting));
 
   if (simpleMode) return <DashboardSimpleOverview {...props} />;
 
@@ -330,22 +331,22 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                 <span>Mein Tag</span>
               </span>
               <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200/60 rounded-full text-[0.5625rem] font-black uppercase tracking-wider">
-                {todayLessonCount} Std.
+                {freeDayGreeting ? "Schulfrei" : `${todayLessonCount} Std.`}
               </span>
             </div>
 
             <div>
-              <div className="text-lg font-black text-slate-900 truncate tracking-tight">
-                {primaryLesson?.fach || "Kein Unterricht"}
+              <div data-dashboard-primary-subject className="text-lg font-black text-slate-900 truncate tracking-tight">
+                {primaryLesson?.fach || (freeDayGreeting ? "Schulfrei" : todayLessonsList.length ? "Keine weitere Stunde" : "Kein Unterricht")}
               </div>
               <p className="text-xs font-bold text-slate-500 mt-0.5 flex items-center gap-1 truncate">
                 <Clock size={13} className="text-slate-400 shrink-0" />
                 <span>
                   {primaryLesson?.zeit
-                    ? `${primaryLesson.zeit} · ${currentLesson ? "Jetzt" : "Nächstes"}`
+                    ? `${primaryLesson.zeit} · ${isPreview ? "Erste Stunde" : currentLesson ? "Jetzt" : "Nächstes"}`
                     : todayEventsCount > 0
                     ? `${todayEventsCount} Termine`
-                    : "Frei"}
+                    : primaryLesson ? "Zeit nicht eingetragen" : freeDayGreeting ? "Schulfrei" : todayLessonsList.length ? "Unterricht beendet" : "Keine Stunden eingetragen"}
                 </span>
               </p>
             </div>
@@ -425,10 +426,10 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
           </button>
         </div>
 
-        {todayLessonsList.length === 0 ? (
+        {(freeDayGreeting || todayLessonsList.length === 0) ? (
           <div className="py-6 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">
             <p className="text-xs font-bold text-slate-500">
-              Keine Stunden heute.
+              {freeDayGreeting ? 'Kein regulärer Unterricht vorgesehen.' : 'Keine Stunden für diesen Tag eingetragen.'}
             </p>
           </div>
         ) : (
@@ -436,6 +437,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
             {todayLessonsList.map((lesson) => (
               <div
                 key={lesson.id || lesson.hourNum}
+                data-dashboard-day-lesson
                 onClick={() => onNavigate("wochenplanung")}
                 className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-1.5 group ${
                   lesson.isCurrent
@@ -458,7 +460,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                 </div>
 
                 <div>
-                  <h3 className={`text-xs font-black truncate ${
+                  <h3 data-dashboard-day-subject className={`text-xs font-black truncate ${
                     lesson.isCurrent ? "text-white" : "text-slate-900 group-hover:text-indigo-600"
                   }`}>
                     {lesson.fach || "Stunde"}
@@ -469,6 +471,13 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                       lesson.isCurrent ? "text-indigo-100" : "text-slate-400"
                     }`}>
                       {lesson.zeit}
+                    </p>
+                  )}
+                  {lesson.thema && (
+                    <p className={`mt-1 break-words text-xs ${
+                      lesson.isCurrent ? "text-indigo-50" : "text-slate-600"
+                    }`}>
+                      {privacyMode ? 'Thema verborgen' : lesson.thema}
                     </p>
                   )}
                 </div>
