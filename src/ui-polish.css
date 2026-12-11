@@ -224,3 +224,30 @@
 [data-atlas-student-controls] select {
   min-height: 44px;
 }
+
+/* Atlas dossier: preserve grade values, diagnostic/status colors and shared
+   KEL donut semantics. The subject identity belongs to the surrounding frame. */
+[data-atlas-dossier-subject] {
+  border-inline-start: 3px solid var(--atlas-dossier-subject, var(--border));
+  background-image: linear-gradient(var(--atlas-dossier-wash, transparent), var(--atlas-dossier-wash, transparent));
+  border-radius: 0.5rem !important;
+}
+[data-atlas-dossier] > section,
+[data-atlas-dossier] [data-dossier-trend-card],
+[data-atlas-dossier] [data-assessment-domain-donuts],
+[data-atlas-dossier] [data-assessment-area] {
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+[data-atlas-dossier] [data-dossier-summary-card]:hover,
+[data-atlas-dossier] [data-dossier-subject-grid] button:hover {
+  transform: none;
+}
+[data-atlas-dossier] [data-dossier-summary-card] {
+  min-height: 7.6rem;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+[data-atlas-dossier-nav] [data-dossier-actions-menu] button {
+  border-radius: 0.375rem;
+}
