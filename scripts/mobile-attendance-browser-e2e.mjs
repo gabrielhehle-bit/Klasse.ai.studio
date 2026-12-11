@@ -334,6 +334,25 @@ async function main() {
     if (topButtons.some(x => x.r && x.r.right > 363)) throw new Error('Phone toolbar action is clipped.');
     await saveScreenshot(client);
 
+
+    for (const width of [360,820,1440]) {
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+      await waitFor(client,'Attendance V2 layout and touch targets at '+width+'px',`(() => {
+        const root=document.querySelector('[data-klassio-design-pilot="v2-anwesenheit"]');
+        const header=root?.querySelector('[data-attendance-v2-header]');
+        const row=root?.querySelector('[data-attendance-student]');
+        const toggles=row?[...row.querySelectorAll('button[aria-pressed]')].filter(b=>['da','fehlt'].includes(b.textContent.trim())):[];
+        const dateControls=header?[...header.querySelectorAll('button[aria-label="Vorheriger Schultag"],button[aria-label="Nächster Schultag"]')]:[];
+        const fit=el=>{const r=el.getBoundingClientRect();return r.height>=44 && r.left>=-1 && r.right<=innerWidth+1;};
+        return !!header && !!row && innerWidth===${width} && header.getBoundingClientRect().right<=innerWidth+1 &&
+          toggles.length===2 && dateControls.length===2 && [...toggles,...dateControls].every(fit);
+      })()`);
+      const shot=await client.send('Page.captureScreenshot',{format:'png'});
+      await fs.writeFile(SCREENSHOT_PATH.replace(/\.png$/,'-design-v2-anwesenheit-'+width+'.png'),Buffer.from(shot.data,'base64'));
+    }
+    await client.send('Emulation.setDeviceMetricsOverride',{width:360,height:780,deviceScaleFactor:1,mobile:true});
+    console.log('PASS Attendance V2 responsive status controls at 360, 820 and 1440px.');
+
     // The phone intentionally omits the teaching cockpit. Verify that the
     // mascot is nonetheless configurable from the mobile More sheet.
     await evaluate(client, `document.querySelector('#klassio-mobile-quick-mode .kqm-nav-button[data-kind="more"]')?.click()`);
