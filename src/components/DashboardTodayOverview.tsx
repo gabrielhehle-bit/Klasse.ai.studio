@@ -3,6 +3,7 @@ import DashboardSimpleOverview from './DashboardSimpleOverview';
 import type { DashboardFreeDayMessage } from '../lib/dashboardDayContext';
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
+import { getFachHexColor, hexToRgba } from "../lib/fachColorUtils";
 import {
   Users,
   UserCheck,
@@ -167,24 +168,29 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
   const [upcomingTab, setUpcomingTab] = useState<"morgen" | "woche" | "monat">("morgen");
 
   const primaryLesson = currentLesson || nextLesson;
+  const subjectStyle = (subject?: string): React.CSSProperties | undefined => {
+    if (!subject) return undefined;
+    const hex = getFachHexColor(subject, app.fachConfig);
+    return { "--atlas-lesson-color": hex, "--atlas-lesson-wash": hexToRgba(hex, 0.06) } as React.CSSProperties;
+  };
 
   if (simpleMode) return <DashboardSimpleOverview {...props} />;
 
   return (
-    <div className="space-y-6 w-full">
+    <div data-atlas-today="full" className="space-y-4 w-full text-[var(--text)]">
       {freeDayGreeting && (
         <section role="status" aria-label="Wochenende, Ferien oder Feiertag"
-          className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-5 shadow-sm sm:p-7">
-          <p className="text-xs font-black uppercase tracking-wide text-emerald-700">Eine kleine Auszeit</p>
-          <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{freeDayGreeting.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">{freeDayGreeting.message}</p>
+          className="rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-4 sm:p-5">
+          <p className="text-xs font-semibold tracking-wide text-[var(--text2)]">Eine kleine Auszeit</p>
+          <h2 className="mt-2 text-xl font-semibold text-[var(--text)] sm:text-2xl">{freeDayGreeting.title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text2)]">{freeDayGreeting.message}</p>
           <p className="mt-3 text-xs font-medium text-slate-500">Deine Termine und offenen Aufgaben bleiben unten im Blick.</p>
         </section>
       )}
       {/* ==================================================
           1. KOPFBEREICH (SIMPEL & FOKUSSIERT)
          ================================================== */}
-      <header className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-2xs relative transition-all">
+      <header className="border-b border-[var(--border)] pb-4 relative">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           
           {/* Linke Seite: Begrüßung & Datum & Klasse */}
@@ -196,8 +202,8 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
             </button>
             <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[0.6875rem] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-medium text-[var(--text2)] flex items-center gap-1">
+                
                 {klasseLabel || "Klasse 3a"}
               </span>
               
@@ -208,7 +214,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
               )}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight pt-0.5">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text)] tracking-tight pt-0.5">
               {greeting}
             </h1>
             
@@ -262,10 +268,10 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
       {/* ==================================================
           2. OBERSTE REIHE: DIE DREI WICHTIGSTEN KARTEN
          ================================================== */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <section data-atlas-full-priority className="grid grid-cols-1 md:grid-cols-3 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         
         {/* KARTE 1: ANWESENHEIT */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-4.5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
+        <div className="p-4 border-b border-[var(--border)] md:border-b-0 md:border-r flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[0.6875rem] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -314,7 +320,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
           <button
             type="button"
             onClick={() => onNavigate(totalStudents > 0 ? "anwesenheit" : "schueler")}
-            className="mt-4 w-full py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="mt-4 w-full py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md min-h-11 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <UserCheck size={14} />
             <span>{totalStudents > 0 ? "Anwesenheit öffnen" : "Kinder hinzufügen"}</span>
@@ -322,7 +328,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
         </div>
 
         {/* KARTE 2: MEIN TAG */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-4.5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
+        <div data-atlas-lesson-focus style={subjectStyle(primaryLesson?.fach)} className="p-4 border-b border-[var(--border)] md:border-b-0 md:border-r flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[0.6875rem] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -354,7 +360,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
           <button
             type="button"
             onClick={() => onNavigate(currentLesson ? "cockpit" : "wochenplanung")}
-            className="mt-4 w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="mt-4 w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md min-h-11 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             {currentLesson ? <Play size={14} /> : <BookOpen size={14} />}
             <span>{currentLesson ? "Unterricht öffnen" : "Tagesplan"}</span>
@@ -362,7 +368,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
         </div>
 
         {/* KARTE 3: OFFEN */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-4.5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
+        <div className="p-4 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[0.6875rem] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -395,7 +401,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
           <button
             type="button"
             onClick={() => onNavigate("orga")}
-            className="mt-4 w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="mt-4 w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md min-h-11 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <ListTodo size={14} />
             <span>Ansehen</span>
@@ -407,7 +413,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
       {/* ==================================================
           3. HEUTIGER TAGESABLAUF (STUNDENPLAN CHRONOLOGISCH)
          ================================================== */}
-      <section className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <section className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 space-y-3">
         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-2">
             <Clock size={16} className="text-indigo-600" />
@@ -432,49 +438,24 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-            {todayLessonsList.map((lesson) => (
-              <div
-                key={lesson.id || lesson.hourNum}
-                onClick={() => onNavigate("wochenplanung")}
-                className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-1.5 group ${
-                  lesson.isCurrent
-                    ? "bg-indigo-600 text-white border-indigo-700 shadow-sm"
-                    : "bg-slate-50/70 hover:bg-white border-slate-200/70 hover:border-slate-300 text-slate-800"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className={`text-[0.625rem] font-black uppercase tracking-wider ${
-                    lesson.isCurrent ? "text-indigo-100" : "text-slate-400"
-                  }`}>
-                    {lesson.hourNum}. Std
-                  </span>
-
-                  {lesson.isCurrent && (
-                    <span className="px-1.5 py-0.5 bg-white text-indigo-950 font-black text-[0.5625rem] uppercase rounded-full">
-                      Jetzt
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className={`text-xs font-black truncate ${
-                    lesson.isCurrent ? "text-white" : "text-slate-900 group-hover:text-indigo-600"
-                  }`}>
-                    {lesson.fach || "Stunde"}
-                  </h3>
-
-                  {lesson.zeit && (
-                    <p className={`text-[0.625rem] font-bold truncate mt-0.5 ${
-                      lesson.isCurrent ? "text-indigo-100" : "text-slate-400"
-                    }`}>
-                      {lesson.zeit}
-                    </p>
-                  )}
-                </div>
-              </div>
+          <ol className="space-y-1.5" aria-label="Unterrichtsstunden">
+            {todayLessonsList.map((lesson, index) => (
+              <li key={lesson.id || lesson.hourNum || index}>
+                <button type="button" onClick={() => onNavigate("wochenplanung")}
+                  data-atlas-lesson-row style={subjectStyle(lesson.fach)}
+                  className={`min-h-12 w-full rounded-md border bg-[var(--surface)] px-3 py-2.5 text-left hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${lesson.isCurrent ? "border-[var(--accent)]/30" : "border-[var(--border)]"}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="grid min-w-0 flex-1 grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[6rem_minmax(0,1fr)]">
+                      <span className="text-xs text-[var(--text2)]">{lesson.zeit || `${lesson.hourNum ?? index + 1}. Std`}</span>
+                      <span className="break-words text-sm font-semibold text-[var(--text)]">{lesson.fach || "Stunde"}</span>
+                      {lesson.thema && <span className="col-start-2 mt-1 break-words text-sm text-[var(--text2)]">{privacyMode ? "Thema verborgen" : lesson.thema}</span>}
+                    </div>
+                    {lesson.isCurrent && <span className="shrink-0 rounded-md bg-[var(--accent)] px-2.5 py-1 text-xs font-semibold text-[var(--btn-text,#fff)]">Jetzt</span>}
+                  </div>
+                </button>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
       </section>
 
@@ -484,7 +465,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
         {/* WICHTIG (7 Cols) */}
-        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="lg:col-span-7 bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
               <AlertCircle size={16} className="text-amber-500" />
@@ -531,7 +512,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
         </div>
 
         {/* FOKUS-SCHÜLER (5 Cols) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-indigo-50/50 via-white to-sky-50/30 border border-indigo-150/80 rounded-3xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between space-y-3">
+        <div className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[0.6875rem] font-black uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
@@ -592,7 +573,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
               }
               onNavigate("schueler");
             }}
-            className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md min-h-11 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Profil</span>
             <ArrowRight size={14} />
@@ -604,7 +585,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
       {/* ==================================================
           6. VORSCHAU (MORGEN / WOCHE / MONAT)
          ================================================== */}
-      <section className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <section className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 space-y-3">
         
         {/* Tabs */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 flex-wrap gap-2">
