@@ -336,7 +336,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
             </div>
 
             <div>
-              <div className="text-lg font-black text-slate-900 truncate tracking-tight">
+              <div data-dashboard-primary-subject className="text-lg font-black text-slate-900 truncate tracking-tight">
                 {primaryLesson?.fach || (freeDayGreeting ? "Schulfrei" : todayLessonsList.length ? "Keine weitere Stunde" : "Kein Unterricht")}
               </div>
               <p className="text-xs font-bold text-slate-500 mt-0.5 flex items-center gap-1 truncate">
@@ -346,7 +346,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                     ? `${primaryLesson.zeit} · ${isPreview ? "Erste Stunde" : currentLesson ? "Jetzt" : "Nächstes"}`
                     : todayEventsCount > 0
                     ? `${todayEventsCount} Termine`
-                    : "Frei"}
+                    : primaryLesson ? "Zeit nicht eingetragen" : freeDayGreeting ? "Schulfrei" : todayLessonsList.length ? "Unterricht beendet" : "Keine Stunden eingetragen"}
                 </span>
               </p>
             </div>
@@ -437,6 +437,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
             {todayLessonsList.map((lesson) => (
               <div
                 key={lesson.id || lesson.hourNum}
+                data-dashboard-day-lesson
                 onClick={() => onNavigate("wochenplanung")}
                 className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-1.5 group ${
                   lesson.isCurrent
@@ -459,7 +460,7 @@ export default function DashboardTodayOverview(props: DashboardTodayOverviewProp
                 </div>
 
                 <div>
-                  <h3 className={`text-xs font-black truncate ${
+                  <h3 data-dashboard-day-subject className={`text-xs font-black truncate ${
                     lesson.isCurrent ? "text-white" : "text-slate-900 group-hover:text-indigo-600"
                   }`}>
                     {lesson.fach || "Stunde"}
