@@ -210,7 +210,7 @@ export const WaterCycleWidgetContent: React.FC<WaterCycleWidgetContentProps> = (
         }`}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-accent">Wasserkreislauf-Einstellungen</p>
+              <p className="text-sm font-semibold tracking-tight text-accent">Wasserkreislauf-Einstellungen</p>
               <p className="mt-1 text-xs leading-relaxed opacity-65">
                 Wähle ein vereinfachtes Grundmodell oder die erweiterte Darstellung mit Verzweigungen.
               </p>
@@ -265,7 +265,7 @@ export const WaterCycleWidgetContent: React.FC<WaterCycleWidgetContentProps> = (
             </div>
           </section>
 
-          <div className={`mt-4 rounded-2xl border p-3 text-xs leading-relaxed ${
+          <div className={`mt-4 rounded-lg border p-3 text-xs leading-relaxed ${
             currentIsLight ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-white/10 bg-white/5 text-slate-300'
           }`}>
             Fachliche Grundlage: USGS Water Science School und NASA. Wichtig: Der Wasserkreislauf ist kein einziges Fließband. Nach Niederschlag kann Wasser zum Beispiel oberirdisch abfließen, versickern oder gespeichert werden.
@@ -320,7 +320,7 @@ export const WaterCycleWidgetContent: React.FC<WaterCycleWidgetContentProps> = (
             </>
           )}
 
-          <div className={`mt-2 shrink-0 rounded-2xl border px-3 py-2 text-xs font-semibold leading-relaxed ${
+          <div className={`mt-2 shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold leading-relaxed ${
             currentIsLight ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-white/10 bg-white/5 text-slate-300'
           }`}>
             {settings.level === 'basic'
@@ -356,7 +356,7 @@ export const WaterCycleWidgetContent: React.FC<WaterCycleWidgetContentProps> = (
               return (
                 <div
                   key={stageId}
-                  className={`flex min-h-14 items-center gap-3 rounded-2xl border px-3 py-1 ${
+                  className={`flex min-h-14 items-center gap-3 rounded-lg border px-3 py-1 ${
                     currentIsLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-white/5'
                   }`}
                 >
@@ -436,7 +436,7 @@ export const WaterCycleWidgetContent: React.FC<WaterCycleWidgetContentProps> = (
                     type="button"
                     disabled={quizAnswered}
                     onClick={() => answerQuiz(index)}
-                    className={`min-h-12 rounded-2xl border px-4 py-3 text-left text-sm font-bold transition-colors disabled:cursor-default ${stateClass}`}
+                    className={`min-h-12 rounded-lg border px-4 py-3 text-left text-sm font-semibold transition-colors disabled:cursor-default ${stateClass}`}
                   >
                     {option}
                   </button>
