@@ -852,6 +852,43 @@ async function main() {
     })()`);
     if (!closedEditor) throw new Error('Weekly editor close control missing');
     await waitFor(client, 'weekly lesson editor closed without changes', `!document.querySelector('[data-weekly-lesson-editor]')`);
+    // Preview a real saved teaching day through the existing date controls.
+    // On the same weekday, use the already saved lesson in the following week.
+    const previewOffset = await evaluate(client, `(() => {
+      const now = new Date();
+      const names = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+      const idx = names.indexOf(${q(clickedLesson.day)});
+      if (idx < 0) return null;
+      const delta = idx - ((now.getDay()+6)%7);
+      return delta === 0 ? 7 : delta;
+    })()`);
+    if (previewOffset === null) throw new Error('Cannot identify the dashboard preview day');
+    const previewTopic = previewOffset === 7 ? existingTarget : topic;
+    await client.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await clickSidebar(client, 'Heute');
+    await waitFor(client, 'compact Heute view renders', `Boolean(document.querySelector('[data-dashboard-overview]'))`);
+    await clickButton(client, 'Weitere Übersichten & Widgets', true);
+    await waitFor(client, 'extended Heute date controls render', `Boolean(document.querySelector('button[title="Gestern"]')) && !document.querySelector('[data-dashboard-overview]')`);
+    for (let step=0;step<Math.abs(previewOffset);step++) {
+      const moved = await evaluate(client, `(() => {const button = document.querySelector('button[title="' + ${q(previewOffset<0?'Gestern':'Morgen')} + '"]'); if(!button)return false;button.click();return true;})()`);
+      if (!moved) throw new Error('Dashboard date navigation missing');
+      await sleep(120);
+    }
+    const previewCheck = `(() => {
+      const lessons = [...document.querySelectorAll('[data-dashboard-day-lesson]')];
+      const first = lessons[0]?.querySelector('[data-dashboard-day-subject]')?.textContent.trim();
+      const primary = document.querySelector('[data-dashboard-primary-subject]')?.textContent.trim();
+      return Boolean(first && primary === first && lessons.some(el=>el.textContent.includes(${q(previewTopic)})) &&
+        lessons.every(el=>!['frei','pause','unterrichtsfrei'].includes(el.querySelector('[data-dashboard-day-subject]')?.textContent.trim().toLowerCase())));
+    })()`;
+    await waitFor(client, 'extended Heute preview focuses first actual lesson on selected day', previewCheck);
+    await clickButton(client, 'Zur kompakten Startseite', true);
+    await waitFor(client, 'compact Heute preview agrees with extended view', `Boolean(document.querySelector('[data-dashboard-overview]')) && ${previewCheck}`);
+    await client.send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+    await waitFor(client, 'compact Heute preview remains correct on mobile', previewCheck);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-heute-preview-390.png'));
+    await client.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    console.log('PASS Heute preview: matching lesson focus in both views, saved topic and mobile viewport.');
     await clickSidebar(client, 'Vertretung & Übergabe');
     await waitFor(client, 'handover editor opens', `Boolean(document.querySelector('.handover-folder-shell input[aria-label="Vertretungsdatum"]'))`);
     const handoverDate = await evaluate(client, `(() => {
