@@ -172,3 +172,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Atlas: compass controls only; the actual instrument and learning colors
+   remain unchanged. Scope to the existing normal cockpit frame. */
+.cockpit-widget-container[data-atlas-widget-frame][data-widget-type="compass"] [data-compass-explanation] {
+  border-radius: 0.5rem;
+}
+.cockpit-widget-container[data-atlas-widget-frame][data-widget-type="compass"] [aria-label="Lernmodus"] > button {
+  border-radius: 0.375rem;
+}
