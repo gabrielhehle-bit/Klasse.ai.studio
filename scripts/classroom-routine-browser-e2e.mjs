@@ -2088,7 +2088,13 @@ async function main() {
       await openAuditWidget(type,search);
       const frame='[data-widget-type="'+type+'"]', root=frame+' [data-mental-math-mode]';
       const state=`document.querySelector(${q(root)})`, task=`document.querySelector(${q(root+' [data-mental-math-question]')})`;
-      await waitFor(client,type+' opens its migrated mode',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      // The fresh grade-three demo class defaults to multiplication; legacy aliases retain their own modes.
+      const initialMode = type === 'kopfrechnen' ? 'tables' : mode;
+      await waitFor(client,type+' opens its grade preset or migrated mode',`${state}?.dataset.mentalMathMode===${q(initialMode)}`);
+      if (initialMode !== mode) {
+        await clickMathText(root,'Blitzrechnen');
+        await waitFor(client,'teacher can explicitly select flash arithmetic',`${state}?.dataset.mentalMathMode===${q(mode)}`);
+      }
       await auditWidgetMinimum(type);
       await clickSelector(client,frame+' button[aria-label$="Einstellungen öffnen"]');
       await waitFor(client,type+' opens a native settings dialog',`Boolean(document.querySelector(${q(mathDialog)}))`);

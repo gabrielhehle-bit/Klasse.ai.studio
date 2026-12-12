@@ -602,8 +602,7 @@ async function checkClassroomMaterials(client) {
   await clickButton(client, 'Klassenalltag');
   await waitFor(client, 'the daily teaching tools include the material check and the weekly plan', `(() => {
     const items = Array.from(document.querySelectorAll('[data-testid^="cockpit-core-group-"]'));
-    return items.length === 6 && items[0].dataset.testid === 'cockpit-core-group-tischcheck'
-      && items.some(item => item.dataset.testid === 'cockpit-core-group-classweeklyplan');
+    return items.map(item => item.dataset.testid).join(',') === 'cockpit-core-group-tischcheck,cockpit-core-group-classweeklyplan,cockpit-core-group-klassenglas';
   })()`);
   await screenshot(client, 'widget-klassenalltag');
   await clickLabel(client, 'Tisch-Check öffnen');
