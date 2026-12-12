@@ -277,7 +277,7 @@ async function main() {
     await waitFor(client, 'daily dashboard', 'Array.from(document.querySelectorAll("button")).some(button=>String(button.textContent||"").trim()==="Heute")', 30000);
     const assertAtlasToday = async mode => {
       await waitFor(client, 'Atlas Heute '+mode, `(() => {
-        const root=document.querySelector('[data-atlas-today="'+mode+'"]');
+        const root=document.querySelector('[data-atlas-today='+${q(mode)}+']');
         const focus=root?.querySelector('[data-atlas-lesson-focus]');
         if(!focus || getComputedStyle(focus).borderInlineStartWidth!=='3px') return false;
         const rows=[...root.querySelectorAll('[data-atlas-lesson-row]')];
@@ -383,6 +383,12 @@ async function main() {
       'return {card:true,fach:card.getAttribute("data-klassio-subject-card"),expected:normalized,actual:css.backgroundColor,match:!!expected&&normalized===css.backgroundColor};})()');
     if (!desktopSubjectTint?.match) throw new Error('Weekly desktop card lost its subject background: ' + JSON.stringify(desktopSubjectTint));
     console.log('✓ desktop lesson card keeps its configured subject tint after theme overrides');
+    await waitFor(client, 'Atlas weekly lesson keeps compact corners and opaque week header',
+      '(() => {const card=('+savedHourlyCell+')?.querySelector("[data-klassio-subject-card]");'+
+      'const header=document.querySelector(".weekly-plan-shell .sticky.top-0[class*=\\\"z-[160]\\\"]");'+
+      'return Boolean(card&&header&&parseFloat(getComputedStyle(card).borderTopLeftRadius)<=8&&'+
+      'getComputedStyle(header).backdropFilter==="none");})()');
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-week.png'));
     await waitFor(client, 'published lesson has one-click control in weekly planning',
       'Boolean((' + savedHourlyCell + ')?.querySelector("button[aria-label=\\\"Aus Kinderplan entfernen\\\"]"))');
     const removedFromBoard = await evaluate(client,
