@@ -41,7 +41,7 @@ const demoStudents = [
 function KlassioMark() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-700 text-white">
+      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-indigo-700 text-white">
         <GraduationCap size={22} strokeWidth={2} aria-hidden="true" />
       </div>
       <span className="text-lg font-black tracking-[-0.045em] text-slate-950">KLASSIO</span>
@@ -51,8 +51,8 @@ function KlassioMark() {
 
 function HeroPreview() {
   return (
-    <figure className="min-w-0 rounded-[1.75rem] border border-indigo-100 bg-[#efedf9] p-3 sm:p-6 lg:p-7">
-      <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-[0_18px_42px_-24px_rgba(49,46,129,0.55)]">
+    <figure className="min-w-0 rounded-lg border border-slate-300 bg-slate-100 p-3 sm:p-5 lg:p-6">
+      <div className="overflow-hidden rounded-lg border border-slate-300 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 text-sm sm:px-6">
           <span className="inline-flex items-center gap-2.5 font-bold text-slate-950">
             <LayoutDashboard size={16} className="text-indigo-700" aria-hidden="true" /> Heute
@@ -62,7 +62,7 @@ function HeroPreview() {
         <div className="space-y-5 p-4 sm:p-6">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-slate-950">Dein Unterricht am Freitag</h2>
-            <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200">
+            <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200">
               <li className="flex items-center gap-3 px-3 py-3">
                 <span className="h-8 w-1 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />
                 <span className="text-xs font-medium tabular-nums text-slate-600">08:00</span>
@@ -75,7 +75,7 @@ function HeroPreview() {
               </li>
             </ul>
           </div>
-          <div className="rounded-xl bg-indigo-50 p-4">
+          <div className="rounded-md bg-indigo-50 p-4">
             <div className="flex items-center gap-2.5 text-sm font-bold text-indigo-950">
               <ClipboardCheck size={18} className="shrink-0 text-indigo-700" aria-hidden="true" /> KEL-Gespräch vorbereiten
             </div>
@@ -100,8 +100,8 @@ function FeatureCard({
   text: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-indigo-50 text-indigo-700">
         <Icon size={21} />
       </div>
       <h3 className="text-lg font-black tracking-tight text-slate-950">{title}</h3>
@@ -132,7 +132,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
           </p>
         </div>
 
-        <div className="-mx-1 mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:none] sm:mx-0 sm:mt-9 [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-1 mt-8 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-2 [scrollbar-width:none] sm:mx-0 sm:mt-9 [&::-webkit-scrollbar]:hidden">
           <div className="flex min-w-max snap-x snap-mandatory gap-1 sm:mx-auto sm:justify-center">
             {tabs.map(([id, label, Icon]) => (
               <button
@@ -140,7 +140,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
                 key={id}
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={'inline-flex min-h-10 snap-start items-center gap-2 rounded-xl px-3.5 text-xs font-black transition-all ' + (tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-white hover:text-slate-800')}
+                className={'inline-flex min-h-10 snap-start items-center gap-2 rounded-md px-3.5 text-xs font-black transition-all ' + (tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-white hover:text-slate-800')}
               >
                 <Icon size={15} />
                 {label}
@@ -160,7 +160,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
           <button
             type="button"
             onClick={onDemo}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 text-sm font-black text-white shadow-lg shadow-slate-950/10 transition-all hover:-translate-y-0.5 hover:bg-indigo-600"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-slate-950 px-6 text-sm font-black text-white shadow-lg shadow-slate-950/10 transition-all hover:-translate-y-0.5 hover:bg-indigo-600"
           >
             Interaktive Demo öffnen
             <ArrowRight size={17} />
@@ -173,27 +173,27 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
 
 function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDemo'>) {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fcfbf8] text-slate-950">
-      <header className="border-b border-slate-200 bg-[#fcfbf8]">
+    <div data-atlas-public className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-950">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-3.5 sm:px-7 lg:px-8">
           <KlassioMark />
           <nav aria-label="Hauptnavigation" className="flex items-center gap-2">
             <a
               href="#klassio-entdecken"
-              className="hidden rounded-xl px-3.5 py-2 text-sm font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 md:inline-flex"
+              className="hidden rounded-md px-3.5 py-2 text-sm font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 md:inline-flex"
             >
               Funktionen
             </a>
             <a
               href="#sicherheit"
-              className="hidden rounded-xl px-3.5 py-2 text-sm font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 lg:inline-flex"
+              className="hidden rounded-md px-3.5 py-2 text-sm font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 lg:inline-flex"
             >
               Sicherheit
             </a>
             <button
               type="button"
               onClick={onLogin}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-bold text-slate-800 transition-colors hover:border-indigo-300 hover:text-indigo-800"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 text-sm font-bold text-slate-800 transition-colors hover:border-indigo-300 hover:text-indigo-800"
             >
               <LogIn size={16} aria-hidden="true" />
               Anmelden
@@ -207,13 +207,13 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
           <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 py-7 sm:px-7 sm:py-14 lg:grid-cols-[0.94fr_1.06fr] lg:gap-12 lg:px-8 lg:py-17">
             <div>
               <p className="text-sm font-bold text-indigo-700">Die App für Lehrpersonen</p>
-              <h1 id="klassio-start-heading" className="mt-3 max-w-xl text-balance text-[clamp(2.2rem,8.7vw,3.3rem)] font-black leading-[1.05] tracking-[-0.055em] text-slate-950 lg:text-[clamp(3.2rem,5.1vw,4.35rem)]">
+              <h1 id="klassio-start-heading" className="mt-3 max-w-xl text-balance text-[clamp(2.2rem,8.7vw,3.3rem)] font-bold leading-[1.08] tracking-[-0.04em] text-slate-950 lg:text-[clamp(3.2rem,5.1vw,4.35rem)]">
                 Dein Schulalltag, gut organisiert.
               </h1>
               <p className="mt-4 max-w-lg text-base leading-7 text-slate-700 sm:text-lg">
                 Plane deine Woche, behalte deine Klasse im Blick und nutze vorhandene Einträge für deine KEL-Gespräche.
               </p>
-              <div data-public-free-promise className="mt-5 flex max-w-max flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-emerald-200 bg-[#eaf6ed] px-4 py-2.5 sm:mt-6 sm:px-5">
+              <div data-public-free-promise className="mt-5 flex max-w-max flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-emerald-200 bg-[#eaf6ed] px-4 py-2.5 sm:mt-6 sm:px-5">
                 <span className="whitespace-nowrap text-[2.75rem] font-black leading-none tracking-[-0.08em] text-emerald-900 sm:text-5xl">0 €</span>
                 <div className="text-emerald-950">
                   <p className="text-sm font-bold sm:text-base">Dauerhaft kostenlos</p>
@@ -224,7 +224,7 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
                 <button
                   type="button"
                   onClick={onDemo}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-indigo-800 sm:px-5"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-indigo-800 sm:px-5"
                 >
                   Demo ausprobieren
                   <ArrowRight size={16} aria-hidden="true" />
@@ -232,7 +232,7 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
                 <button
                   type="button"
                   onClick={onLogin}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 transition-colors hover:border-indigo-300 hover:text-indigo-800 sm:px-5"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 transition-colors hover:border-indigo-300 hover:text-indigo-800 sm:px-5"
                 >
                   Mit KLASSIO starten
                 </button>
@@ -270,8 +270,8 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
 
         <section id="sicherheit" className="scroll-mt-20">
           <div className="mx-auto grid max-w-[1240px] gap-5 px-5 py-12 sm:px-7 sm:py-16 lg:grid-cols-[1.06fr_0.94fr] lg:px-8">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-              <div className="mb-4 inline-flex rounded-xl bg-indigo-50 p-2.5 text-indigo-700">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+              <div className="mb-4 inline-flex rounded-md bg-indigo-50 p-2.5 text-indigo-700">
                 <ShieldCheck size={22} aria-hidden="true" />
               </div>
               <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Geschützt arbeiten</h2>
@@ -283,7 +283,7 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
                 <li className="flex items-start gap-2.5"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" /> Technisch getrennte Anmeldung und Datenschlüssel</li>
               </ul>
             </div>
-            <div className="flex flex-col items-start rounded-3xl border border-emerald-200 bg-[#eaf6ed] p-6 sm:p-8">
+            <div className="flex flex-col items-start rounded-lg border border-emerald-200 bg-[#eaf6ed] p-6 sm:p-8">
               <h2 className="text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">Kostenlos für Lehrpersonen</h2>
               <p className="mt-3 text-sm leading-6 text-emerald-950 sm:text-base">
                 Alle Funktionen von KLASSIO sind dauerhaft kostenlos. Wer das Projekt unterstützen möchte, kann das freiwillig tun.
@@ -292,7 +292,7 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
               <button
                 type="button"
                 onClick={onLogin}
-                className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 text-sm font-bold text-white transition-colors hover:bg-emerald-900"
+                className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-emerald-800 px-5 text-sm font-bold text-white transition-colors hover:bg-emerald-900"
               >
                 Mit KLASSIO starten
                 <ArrowRight size={16} aria-hidden="true" />
@@ -307,7 +307,7 @@ function Landing({ onLogin, onDemo }: Pick<PublicWelcomeProps, 'onLogin' | 'onDe
           <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-950">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-slate-950">
                   <GraduationCap size={21} strokeWidth={2.2} />
                 </div>
                 <div>
@@ -342,7 +342,7 @@ function DashboardDemo() {
           { value: '4', label: 'Unterrichtseinheiten', icon: BookOpen, note: 'bis 11:35' },
           { value: '3', label: 'Offene Aufgaben', icon: ClipboardCheck, note: '1 wichtig' },
         ].map(({ value, label, icon: Icon, note }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div key={label} className="rounded-lg border border-slate-200 bg-white p-4">
             <Icon size={17} className="text-indigo-500" />
             <div className="mt-4 text-2xl font-black text-slate-950">{value}</div>
             <div className="text-xs font-black text-slate-700">{label}</div>
@@ -351,7 +351,7 @@ function DashboardDemo() {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <div className="text-xs font-black text-slate-900">Heute · Unterricht</div>
@@ -365,7 +365,7 @@ function DashboardDemo() {
               ['08:55', 'Deutsch', 'Partnerlesen', 'bg-amber-500'],
               ['09:50', 'Sachunterricht', 'Wasser & Kreislauf', 'bg-emerald-500'],
             ].map(([time, subject, topic, dot]) => (
-              <div key={time as string} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
+              <div key={time as string} className="flex items-center gap-3 rounded-md bg-slate-50 px-3 py-3">
                 <div className={`h-8 w-1 rounded-full ${dot as string}`} />
                 <div className="w-11 text-xs font-black text-slate-400">{time as string}</div>
                 <div className="min-w-0">
@@ -376,7 +376,7 @@ function DashboardDemo() {
             ))}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-xs font-black text-slate-900">
             <Bell size={16} className="text-rose-500" />
             Nicht vergessen
@@ -404,19 +404,19 @@ function WeeklyPlanDemo() {
     ['Fr', 'Deutsch', 'Freies Schreiben'],
   ];
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div>
           <div className="text-sm font-black text-slate-900">Wochenplanung</div>
           <div className="text-[0.68rem] font-semibold text-slate-400">KW 39 · Beispielklasse 3b</div>
         </div>
-        <div className="rounded-xl bg-indigo-50 px-3 py-2 text-[0.68rem] font-black text-indigo-700">Aktuelle Woche</div>
+        <div className="rounded-md bg-indigo-50 px-3 py-2 text-[0.68rem] font-black text-indigo-700">Aktuelle Woche</div>
       </div>
       <div className="grid divide-y divide-slate-100 md:grid-cols-5 md:divide-x md:divide-y-0">
         {days.map(([day, subject, topic], index) => (
           <div key={day} className="min-h-[210px] p-4">
             <div className="text-xs font-black text-slate-400">{day}</div>
-            <div className="mt-4 rounded-xl border border-slate-200 p-3">
+            <div className="mt-4 rounded-md border border-slate-200 p-3">
               <div className="text-[0.64rem] font-black uppercase tracking-wider text-indigo-600">{subject}</div>
               <div className="mt-1 text-xs font-black leading-5 text-slate-800">{topic}</div>
               <div className="mt-3 text-[0.67rem] font-semibold leading-4 text-slate-400">
@@ -424,7 +424,7 @@ function WeeklyPlanDemo() {
               </div>
             </div>
             {index === 3 && (
-              <div className="mt-3 rounded-xl bg-amber-50 p-3">
+              <div className="mt-3 rounded-md bg-amber-50 p-3">
                 <div className="text-[0.62rem] font-black uppercase tracking-wider text-amber-700">Hausübung</div>
                 <div className="mt-1 text-[0.7rem] font-bold text-amber-900">Lesen S. 24–25 · bis Freitag</div>
               </div>
@@ -454,8 +454,8 @@ function CockpitDemo() {
 
   return (
     <div className="grid min-h-[470px] gap-4 lg:grid-cols-[1fr_240px]">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="absolute left-5 top-5 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+      <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white p-5">
+        <div className="absolute left-5 top-5 rounded-md border border-slate-200 bg-white px-3 py-2 shadow-sm">
           <div className="flex items-center gap-2 text-[0.68rem] font-black text-slate-500">
             <Clock3 size={14} className="text-indigo-500" />
             Timer
@@ -482,14 +482,14 @@ function CockpitDemo() {
           </div>
         </div>
 
-        <div className="mt-36 rounded-2xl border border-indigo-100 bg-indigo-50 p-4 sm:ml-44 sm:mt-0">
+        <div className="mt-36 rounded-lg border border-indigo-100 bg-indigo-50 p-4 sm:ml-44 sm:mt-0">
           <h3 className="font-bold text-indigo-950">Arbeitsauftrag</h3>
           <p className="mt-2 text-sm text-indigo-950">Lies den Text leise. Markiere anschließend zwei Wörter für das Partnerlesen.</p>
           <p className="mt-2 text-xs font-semibold text-indigo-700">5 Minuten Einzelarbeit</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <div className="text-xs font-black text-slate-900">Schülerliste</div>
@@ -505,7 +505,7 @@ function CockpitDemo() {
                 type="button"
                 key={name}
                 onClick={() => setAttendance(prev => ({ ...prev, [name]: status === 'da' ? 'fehlt' : 'da' }))}
-                className="flex w-full items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-left transition-colors hover:bg-slate-100"
+                className="flex w-full items-center justify-between rounded-md bg-slate-50 px-3 py-2.5 text-left transition-colors hover:bg-slate-100"
               >
                 <span className="text-xs font-black text-slate-700">{name}</span>
                 <span className={`rounded-lg px-2 py-1 text-[0.6rem] font-black ${status === 'da' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
@@ -523,20 +523,20 @@ function CockpitDemo() {
 function DossierDemo() {
   return (
     <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-xl font-black text-indigo-700">SM</div>
+      <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-indigo-50 text-xl font-black text-indigo-700">SM</div>
         <div className="mt-4 text-lg font-black text-slate-950">Sophie Muster</div>
         <div className="text-xs font-semibold text-slate-400">Beispielklasse 3b</div>
         <div className="mt-5 space-y-2">
           {['Übersicht', 'Lernen & Leistungen', 'Entwicklung & Diagnostik', 'Organisation'].map((item, index) => (
-            <div key={item} className={`rounded-xl px-3 py-2.5 text-xs font-bold ${index === 0 ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-500'}`}>
+            <div key={item} className={`rounded-md px-3 py-2.5 text-xs font-bold ${index === 0 ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-500'}`}>
               {item}
             </div>
           ))}
         </div>
       </div>
       <div className="space-y-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5">
           <div className="text-sm font-black text-slate-900">Auf einen Blick</div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
@@ -544,7 +544,7 @@ function DossierDemo() {
               ['Nächster Schritt', 'Rechtschreibung', 'bg-amber-50 text-amber-700'],
               ['Entwicklung', 'positiv', 'bg-indigo-50 text-indigo-700'],
             ].map(([label, value, cls]) => (
-              <div key={label as string} className={`rounded-2xl p-4 ${cls as string}`}>
+              <div key={label as string} className={`rounded-lg p-4 ${cls as string}`}>
                 <div className="text-[0.62rem] font-black uppercase tracking-wider opacity-65">{label as string}</div>
                 <div className="mt-2 text-sm font-black">{value as string}</div>
               </div>
@@ -552,7 +552,7 @@ function DossierDemo() {
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
             <div className="text-xs font-black text-slate-900">Letzte Beobachtungen</div>
             <div className="mt-4 space-y-3 text-xs font-semibold leading-5 text-slate-500">
               <p>• Liest zunehmend flüssig und betont.</p>
@@ -560,7 +560,7 @@ function DossierDemo() {
               <p>• Rechtschreibstrategien weiter automatisieren.</p>
             </div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
             <div className="text-xs font-black text-slate-900">Diagnostik</div>
             <div className="mt-4 space-y-3">
               {[['Leseflüssigkeit', 82], ['Zahlenspanne', 68], ['Automatisierung', 74]].map(([label, value]) => (
@@ -587,7 +587,7 @@ function DemoLearningPath() {
   const [grade, setGrade] = React.useState('2');
   const steps = ['Lernnachweis', 'Schülerdossier', 'Elternblatt'];
   return (
-    <section data-demo-learning-path aria-labelledby="demo-learning-title" className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+    <section data-demo-learning-path aria-labelledby="demo-learning-title" className="mb-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       <h2 id="demo-learning-title" className="text-xl font-bold text-slate-950">Vom Lernnachweis zum Elternblatt</h2>
       <p className="mt-1 text-sm text-slate-600">Sophie Muster · Deutsch · Lesen</p>
       <ol className="my-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
@@ -642,7 +642,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
             <button
               type="button"
               onClick={onHome}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
               aria-label="Zur Startseite"
             >
               <ChevronLeft size={20} />
@@ -656,7 +656,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
           <button
             type="button"
             onClick={onLogin}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 text-xs font-black text-white transition-colors hover:bg-indigo-600"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-950 px-4 text-xs font-black text-white transition-colors hover:bg-indigo-600"
           >
             <LogIn size={15} />
             Anmelden
@@ -684,7 +684,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
         <DemoLearningPath />
 
         <h2 className="mb-2 text-sm font-bold text-slate-700">Weitere Ansichten ausprobieren</h2>
-        <div className="mb-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mb-4 overflow-x-auto rounded-lg border border-slate-200 bg-white p-2 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex min-w-max snap-x snap-mandatory gap-1">
             {tabs.map(([id, label, Icon]) => (
               <button
@@ -692,7 +692,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
                 key={id}
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={`inline-flex min-h-10 snap-start items-center gap-2 rounded-xl px-3.5 text-xs font-black transition-all ${tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
+                className={`inline-flex min-h-10 snap-start items-center gap-2 rounded-md px-3.5 text-xs font-black transition-all ${tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
               >
                 <Icon size={15} />
                 {label}
@@ -716,7 +716,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
           <button
             type="button"
             onClick={onLogin}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-xs font-black text-slate-950 transition-colors hover:bg-indigo-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-white px-5 text-xs font-black text-slate-950 transition-colors hover:bg-indigo-50 sm:w-auto"
           >
             Zum KLASSIO-Login
             <ArrowRight size={15} />

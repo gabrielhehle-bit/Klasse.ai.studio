@@ -718,20 +718,21 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
       data-widget-title={displayLabel}
       data-widget-density={viewportDensity}
       data-widget-ux="v3"
+      data-atlas-widget-frame={!isDirect && !isFreeMascot ? "" : undefined}
       data-widget-focused={isFocused ? "true" : "false"}
       data-widget-minimized={isMinimized ? "true" : "false"}
       data-widget-interacting={isDragging ? "dragging" : isResizing ? "resizing" : undefined}
       className={`cockpit-widget-container absolute flex flex-col transition-[transform,border-color,shadow,background-color,opacity,border-radius,box-shadow,ring-color] duration-300 ease-out select-none group animate-in fade-in zoom-in-95 ${isFreeMascot ? "cockpit-free-mascot rounded-none border-0 bg-transparent shadow-none ring-0 backdrop-blur-none" : ""} ${
         isDirect || isFreeMascot
           ? "rounded-none border-none bg-transparent shadow-none"
-          : "rounded-[24px] backdrop-blur-3xl ring-offset-transparent " +
+          : "rounded-lg ring-offset-transparent " +
             (currentIsLight
               ? isFocused
-                ? "bg-white border border-accent ring-4 ring-accent/20 shadow-[0_24px_55px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.06)] text-slate-800"
-                : "bg-white/95 border border-slate-200/70 shadow-[0_12px_40px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.02)] text-slate-800"
+                ? "bg-white border border-accent text-slate-800"
+                : "bg-white border border-slate-300 shadow-sm text-slate-800"
               : isFocused
-                ? "bg-zinc-900 border border-accent ring-4 ring-accent/20 shadow-[0_24px_55px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.12)] text-neutral-100"
-                : "bg-zinc-950/85 border border-white/5 shadow-[0_16px_45px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.06)] text-neutral-100")
+                ? "bg-zinc-900 border border-accent text-neutral-100"
+                : "bg-zinc-950 border border-white/15 shadow-sm text-neutral-100")
       }`}
       style={{
         containerType: "inline-size",
@@ -754,7 +755,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
     >
       {!isFreeMascot && <div
         onPointerDown={isDirect || isMaximized || layoutLocked ? undefined : handlePointerDownDrag}
-        className={`${isDirect ? "absolute top-0 left-0 right-0 h-11 opacity-40 hover:opacity-100 pointer-events-auto border-b-0 bg-black/10 dark:bg-white/10 text-slate-400 backdrop-blur-md rounded-t-xl" : "w-full relative h-11 " + "opacity-100 pointer-events-auto " + (currentIsLight ? "bg-white/95 border-slate-200/60 text-slate-700 shadow-sm backdrop-blur-xl rounded-t-[23px]" : "bg-zinc-900/95 border-white/10 text-neutral-200 shadow-sm backdrop-blur-xl rounded-t-[23px]")} z-40 ${viewportDensity === "tight" ? "px-1.5 py-0.5" : "px-3 py-1"} flex items-center justify-between select-none shrink-0 border-b transition-all duration-300 ${isDirect || isMaximized || layoutLocked ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
+        className={`${isDirect ? "absolute top-0 left-0 right-0 h-11 opacity-40 hover:opacity-100 pointer-events-auto border-b-0 bg-black/10 dark:bg-white/10 text-slate-400 backdrop-blur-md rounded-t-xl" : "w-full relative h-11 " + "opacity-100 pointer-events-auto " + (currentIsLight ? "bg-slate-50 border-slate-200 text-slate-700 rounded-t-[7px]" : "bg-zinc-900 border-white/10 text-neutral-200 rounded-t-[7px]")} z-40 ${viewportDensity === "tight" ? "px-1.5 py-0.5" : "px-3 py-1"} flex items-center justify-between select-none shrink-0 border-b transition-all duration-300 ${isDirect || isMaximized || layoutLocked ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
         style={{ touchAction: isDirect || layoutLocked ? "auto" : "none" }}
       >
         {/* Left Side: status dot, Title, and Pen icon button placed directly right next to the title label */}
@@ -886,7 +887,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
               role="menu"
               aria-label="Widget-Aktionen"
-              className={`cockpit-widget-action-menu absolute right-0 top-full z-[80] mt-1 w-56 max-w-[calc(100cqw-0.5rem)] rounded-2xl border p-1.5 shadow-2xl ${
+              className={`cockpit-widget-action-menu absolute right-0 top-full z-[80] mt-1 w-56 max-w-[calc(100cqw-0.5rem)] rounded-lg border p-1.5 shadow-lg ${
                 currentIsLight
                   ? "bg-white border-slate-200 text-slate-800"
                   : "bg-zinc-900 border-white/10 text-zinc-100"
@@ -997,7 +998,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
               onSubmit={handleApplySizeConfig}
               onPointerDown={(e) => e.stopPropagation()}
               aria-label="Größe des Widgets anpassen"
-              className={`cockpit-widget-size-popover absolute top-full right-0 mt-1 p-3 rounded-2xl shadow-2xl border w-72 max-w-[calc(100cqw-0.5rem)] z-[80] flex flex-col gap-3 ${
+              className={`cockpit-widget-size-popover absolute top-full right-0 mt-1 p-3 rounded-lg shadow-lg border w-72 max-w-[calc(100cqw-0.5rem)] z-[80] flex flex-col gap-3 ${
                 currentIsLight
                   ? "bg-white border-slate-200"
                   : "bg-zinc-900 border-white/10"
@@ -1005,7 +1006,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-black">Widget-Größe</h3>
+                  <h3 className="text-sm font-semibold">Widget-Größe</h3>
                   <p className="mt-0.5 text-[11px] leading-relaxed opacity-60">Schnell eine passende Größe wählen oder exakt einstellen.</p>
                 </div>
                 <button
@@ -1132,7 +1133,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
               : { top: mascotMenuBeside ? 0 : 'calc(100% + 8px)' }),
             maxHeight: stageSize.height > 0 ? Math.max(44, mascotMenuSpace - 8) : "45dvh",
           }}
-          className="mascot-quick-actions pointer-events-auto absolute z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+          className="mascot-quick-actions pointer-events-auto absolute z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-1.5 text-slate-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
           <button type="button" role="menuitem" className={mascotActionClass}
             onClick={event => { event.stopPropagation(); playMascotRitual(null); }}>
             Normal

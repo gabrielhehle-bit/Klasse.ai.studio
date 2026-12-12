@@ -66,3 +66,15 @@ test("Diagnostik: Ergebniszähler behauptet nicht fälschlich, alle Ergebnisse s
   assert.match(results, /\{results\.length\} Diagnostikergebnisse/);
   assert.doesNotMatch(results, /\{results\.length\} neue Diagnostikergebnisse/);
 });
+
+test("Atlas: Diagnostik-Einstiege und Ergebniswechsel bleiben tastatur- und touchzugänglich", () => {
+  for (const id of ["individual", "class", "results"]) {
+    const card = home.slice(home.indexOf('id="card-diagnostic-' + id + '"'));
+    assert.ok(card.startsWith('id="card-diagnostic-' + id + '"'));
+    assert.match(card.slice(0, 400), /role="button"[\s\S]*tabIndex=\{0\}[\s\S]*onKeyDown/);
+  }
+  for (const mode of ["kind", "klasse"]) {
+    assert.ok(results.includes("aria-pressed={perspective === '" + mode + "'}"));
+  }
+  assert.equal((results.match(/inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-md/g) || []).length, 2);
+});

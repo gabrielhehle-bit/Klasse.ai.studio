@@ -433,7 +433,7 @@ export const KidAttendanceWidget: React.FC<KidAttendanceWidgetProps> = ({
         aria-label={`${displayName}: ${canTapMood ? 'Befinden auswählen' : statusLabel}`}
         aria-pressed={checkInMode === 'individual' ? isSelected : undefined}
         style={{ height: '100%', minHeight: adaptiveLayout.grid.minCardHeight }}
-        className={`relative w-full min-w-0 min-h-0 ${cardPadding} rounded-xl border flex flex-col items-stretch justify-between ${compactCard ? 'gap-1' : 'gap-2.5'} text-left transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 ${
+        className={`relative w-full min-w-0 min-h-0 ${cardPadding} rounded-lg border flex flex-col items-stretch justify-between ${compactCard ? 'gap-1' : 'gap-2.5'} text-left transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 ${
           status === 'open' ? 'cursor-pointer active:scale-[.98] hover:-translate-y-0.5' : ''
         } ${isSelected ? 'ring-4 ring-accent/35 border-accent' : ''} ${isJustCheckedIn ? 'ring-4 ring-emerald-300/80 shadow-lg' : ''} ${cardClasses}`}
       >
@@ -540,7 +540,7 @@ export const KidAttendanceWidget: React.FC<KidAttendanceWidgetProps> = ({
           {summary.isComplete ? 'Alle Kinder sind erfasst.' : `${summary.open} von ${summary.total} Kindern noch offen.`}
         </div>
         <div className="flex w-full shrink-0 flex-col gap-1.5">
-          <button type="button" onClick={() => setShowStatistics(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800" aria-label="Ich bin da Statistik öffnen">
+          <button type="button" onClick={() => setShowStatistics(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800" aria-label="Ich bin da Statistik öffnen">
             Statistik öffnen
           </button>
           <button type="button" onClick={() => setIsTeacherModalOpen(true)}
@@ -740,7 +740,7 @@ export const KidAttendanceWidget: React.FC<KidAttendanceWidgetProps> = ({
       <div role="dialog" aria-modal="true" aria-label="Lehrer-Anwesenheitskorrektur"
         className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs font-sans animate-in fade-in-50">
         <div
-          className={`w-full max-w-2xl max-h-[95dvh] sm:max-h-[90dvh] flex flex-col rounded-2xl border shadow-xl overflow-hidden ${
+          className={`w-full max-w-2xl max-h-[95dvh] sm:max-h-[90dvh] flex flex-col rounded-lg border shadow-lg overflow-hidden ${
             currentIsLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-zinc-900 border-zinc-700 text-zinc-100'
           }`}
         >

@@ -53,12 +53,12 @@ export const MusicSoundsStudio: React.FC<MusicSoundsStudioProps> = ({
 
   return (
     <div className={`flex h-full min-h-0 w-full flex-col gap-2 p-2 ${currentIsLight ? 'text-slate-900' : 'text-slate-100'}`}>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-current/10 pb-2">
         <label htmlFor={`music-studio-mode-${widget.id}`} className="shrink-0 text-xs font-bold">Musik:</label>
         <select
           id={`music-studio-mode-${widget.id}`}
           aria-label="Musik & Klänge: Bereich auswählen"
-          className={`min-h-11 min-w-0 flex-1 rounded-xl border px-2 text-sm font-bold ${currentIsLight ? 'border-slate-300 bg-white text-slate-900' : 'border-white/20 bg-zinc-800 text-white'}`}
+          className={`min-h-11 min-w-0 flex-1 rounded-md border px-2 text-sm font-semibold ${currentIsLight ? 'border-slate-300 bg-white text-slate-900' : 'border-white/20 bg-zinc-800 text-white'}`}
           value={mode}
           onChange={event => changeMode(normalizeMusicStudioMode(event.target.value))}
         >
@@ -68,7 +68,7 @@ export const MusicSoundsStudio: React.FC<MusicSoundsStudioProps> = ({
 
       {showSettings && (
         <section role="region" aria-label="Musik-Widget-Einstellungen"
-          className={`shrink-0 rounded-xl border p-3 space-y-3 ${currentIsLight ? 'border-indigo-200 bg-indigo-50 text-slate-900' : 'border-indigo-400/40 bg-zinc-800 text-white'}`}>
+          className={`shrink-0 rounded-md border p-3 space-y-3 ${currentIsLight ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-white/15 bg-zinc-800 text-white'}`}>
           <div className="flex items-center justify-between gap-2">
             <strong className="text-sm">Musik & Klänge einstellen</strong>
             <button type="button" onClick={onCloseSettings} className="min-h-11 rounded-lg border border-current/20 px-3 text-xs font-bold">Fertig</button>

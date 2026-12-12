@@ -4,8 +4,11 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { unlockAndDecryptBackup } from '../src/lib/backupCryptoService.ts';
 
 const BASE_URL = process.env.KLASSIO_E2E_BASE_URL || 'http://127.0.0.1:3100/login';
+const LEGACY_URL = process.env.KLASSIO_E2E_LEGACY_URL || BASE_URL;
 const DEBUG_URL = process.env.KLASSIO_CHROME_DEBUG_URL || 'http://127.0.0.1:9282';
 const CODE = process.env.KLASSIO_E2E_ACCESS_CODE || 'ci-mobile-audit-access-2026';
 const PASSWORD = 'Klassio-Only-Demo-Mobile-2026!';
@@ -119,9 +122,84 @@ async function usePhone(c){
 
 const markerA = 'Nur Gerät A – Sicherungstest';
 const markerB = 'Nur Gerät B – vor Wiederherstellung';
+const planA = { lesson: 'Atlas A – Unterrichtseinheit', homework: 'Atlas A – Hausübung' };
+const planB = { lesson: 'Atlas B – Unterrichtseinheit', homework: 'Atlas B – Hausübung' };
+const mondayButton = 'button[aria-label^="Hausübung für Montag"]';
+const mondayDialog = '[role="dialog"][aria-label^="Hausübungen Montag"]';
+const weekButton = '[data-weekly-header] button[title="Woche wählen"]';
+const emptyWeeklyCell = 'Array.from(document.querySelectorAll("svg.lucide-plus")).map(svg=>{let n=svg.parentElement;while(n&&n!==document.body){if(String(n.className||"").includes("group/cell")&&String(n.className||"").includes("min-h-[5.3125rem]"))return n;n=n.parentElement;}return null;}).find(n=>n&&n.getClientRects().length)';
+const lessonCell = marker => 'Array.from(document.querySelectorAll("div")).find(n=>String(n.className||"").includes("group/cell")&&String(n.className||"").includes("min-h-[5.3125rem]")&&n.textContent.includes('+q(marker)+'))';
 
-async function enterDemo(c, password) {
-  await c.send('Page.navigate',{url:BASE_URL});
+async function openMondayHomework(c){
+  await until(c,'Monday homework action available','Array.from(document.querySelectorAll('+q(mondayButton)+')).some(b=>b.getClientRects().length)');
+  await evalPage(c,'Array.from(document.querySelectorAll('+q(mondayButton)+')).find(b=>b.getClientRects().length).click()');
+  await until(c,'Monday homework editor opens','Boolean(document.querySelector('+q(mondayDialog)+'))');
+}
+async function setWeeklyEntries(c,markers){
+  await goTo(c,'wochenplanung','Wochenplan');
+  await until(c,'weekly grid ready','Boolean('+emptyWeeklyCell+')');
+  const week=await evalPage(c,'document.querySelector('+q(weekButton)+')?.textContent.trim()');
+  if(!week)throw new Error('Missing week label');
+  await openMondayHomework(c);
+  await fill(c,'z. B. Deutsch','Deutsch');
+  await fill(c,'z. B. Arbeitsheft Seite 12',markers.homework);
+  const due=await evalPage(c,'(() => {const input=document.querySelector('+q(mondayDialog+' input[type=date]')+');if(!input)return null;const d=new Date(input.min+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+2);const value=d.toISOString().slice(0,10);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,value);input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));return value;})()');
+  if(!due)throw new Error('Homework due date missing');
+  await clickText(c,'Hausübung speichern');
+  await until(c,'weekly homework saved','document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(markers.homework)+')');
+  await click(c,'button[aria-label="Hausübungen schließen"]');
+  await evalPage(c,'('+emptyWeeklyCell+').click()');
+  await until(c,'weekly lesson editor opens','Boolean(document.querySelector("[data-weekly-lesson-editor]"))');
+  await fill(c,'Was wird gelernt?',markers.lesson);
+  if(await evalPage(c,'Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Religion"&&!b.disabled)')){
+    await evalPage(c,'Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Religion"&&!b.disabled).click()');
+  }
+  await clickText(c,'Einheit speichern');
+  await until(c,'weekly lesson saved','!document.querySelector("[data-weekly-lesson-editor]") && Boolean('+lessonCell(markers.lesson)+')');
+  const position=await evalPage(c,'(() => {const n='+lessonCell(markers.lesson)+';return [n.style.gridColumnStart,n.style.gridRowStart];})()');
+  return {...markers,week,position,due};
+}
+async function assertWeeklyEntries(c,entry,absent){
+  await goTo(c,'wochenplanung','Wochenplan');
+  await until(c,'original week and lesson visible','document.querySelector('+q(weekButton)+')?.textContent.trim()==='+q(entry.week)+' && Boolean('+lessonCell(entry.lesson)+')');
+  const actual=await evalPage(c,'(() => {const n='+lessonCell(entry.lesson)+';return [n.style.gridColumnStart,n.style.gridRowStart];})()');
+  if(!isDeepStrictEqual(actual,entry.position))throw new Error('Lesson moved to another slot');
+  if(absent && await evalPage(c,'Boolean('+lessonCell(absent.lesson)+')'))throw new Error('Unexpected weekly lesson from replaced or unimported state');
+  await openMondayHomework(c);
+  await until(c,'original Monday homework visible','document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(entry.homework)+')');
+  if(absent && await evalPage(c,'document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(absent.homework)+')'))throw new Error('Unexpected homework from replaced or unimported state');
+  await click(c,'button[aria-label="Hausübungen schließen"]');
+}
+async function comparePlanningBackup(c,before,password=OTHER_PASSWORD){
+  const dir=path.join(DOWNLOAD_DIR,'restored');
+  await fs.mkdir(dir,{recursive:true});
+  await goTo(c,'datensicherung','Datensicherung');
+  await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
+  await clickText(c,'Sicherung herunterladen');
+  let file;
+  for(let i=0;i<100;i++){
+    const files=(await fs.readdir(dir)).filter(n=>/^Klassio_Sicherung_.*\.json$/.test(n));
+    if(files.length===1){file=path.join(dir,files[0]);break;}
+    await sleep(200);
+  }
+  if(!file)throw new Error('Missing restored encrypted backup');
+  const after=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),password)).appState;
+  for(const key of ['wochenplanung','hausuebungen']){
+    if(!isDeepStrictEqual(before[key],after[key]))throw new Error('Restored planning field differs: '+key);
+  }
+  if(!Array.isArray(before.classes)||!Array.isArray(after.classes)||before.classes.length!==after.classes.length)throw new Error('Class count changed');
+  for(const oldClass of before.classes){
+    const newClass=after.classes.find(c=>c.id===oldClass.id);
+    if(!newClass)throw new Error('Class missing after restore');
+    for(const key of ['wochenplanung','hausuebungen']){
+      if(!isDeepStrictEqual(oldClass[key],newClass[key]))throw new Error('Restored class planning field differs: '+key);
+    }
+  }
+  console.log('PASS All weekly-plan and homework fields match the original backup, including dates and class-local copies');
+}
+
+async function enterDemo(c, password, url=BASE_URL) {
+  await c.send('Page.navigate',{url});
   await until(c,'access screen','document.body?.textContent.toLowerCase().includes("geschützter zugang")');
   await fill(c,'Zugangscode',CODE);
   await clickText(c,'Klassio öffnen');
@@ -192,12 +270,78 @@ async function chooseFile(c,fileName,dialogPlan) {
 }
 function plan(type,accept,text){return {type,accept,text};}
 
+async function unlockExisting(c,password){
+  await until(c,'existing login, vault or navigation', 'Boolean(document.querySelector("nav[aria-label=Hauptnavigation]")) || Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren") || Boolean(document.querySelector("#klassio-login-access"))');
+  if(await evalPage(c,'Boolean(document.querySelector("#klassio-login-access"))')){
+    await fill(c,'Zugangscode',CODE);await clickText(c,'Klassio öffnen');
+    await until(c,'existing vault or navigation','Boolean(document.querySelector("nav[aria-label=Hauptnavigation]")) || Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren")');
+  }
+  if(await evalPage(c,'Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren")')){
+    await fill(c,'Tresor-Passwort',password);await clickText(c,'Tresor entsperren');
+  }
+  await until(c,'existing vault unlocked without new setup','Boolean(document.querySelector("nav[aria-label=Hauptnavigation]"))');
+}
+
+async function directUpgradePhase(phase){
+  if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
+  const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
+  const metaFile=path.join(DOWNLOAD_DIR,'upgrade-metadata.json');
+  try{
+    if(phase==='seed'){
+      await enterDemo(c,PASSWORD);
+      await setAssessment(c,markerA);
+      const entry=await setWeeklyEntries(c,planA);
+      await goTo(c,'datensicherung','Datensicherung');
+      await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
+      await clickText(c,'Sicherung herunterladen');
+      let file;
+      for(let i=0;i<100;i++){
+        const files=(await fs.readdir(DOWNLOAD_DIR)).filter(n=>/^Klassio_Sicherung_.*\.json$/.test(n));
+        if(files.length===1){file=path.join(DOWNLOAD_DIR,files[0]);break;}
+        await sleep(200);
+      }
+      if(!file)throw new Error('Missing pre-upgrade encrypted backup');
+      const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
+      if(!scripts.length)throw new Error('No old version script identity');
+      const before=await evalPage(c,'performance.timeOrigin');
+      c.allowReloadBeforeUnload=true;
+      await c.send('Page.reload',{ignoreCache:true});
+      await until(c,'old version reload completed','performance.timeOrigin>'+before);
+      c.allowReloadBeforeUnload=false;
+      await unlockExisting(c,PASSWORD);
+      await assertMarker(c,markerA,true);
+      await assertWeeklyEntries(c,entry);
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts}));
+      console.log('PASS Existing data persisted on old version before replacement');
+    }else{
+      const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
+      await unlockExisting(c,PASSWORD);
+      await until(c,'Atlas navigation loaded','Boolean(document.querySelector("[data-atlas-sidebar]"))');
+      const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
+      if(isDeepStrictEqual(scripts,meta.scripts))throw new Error('Old client bundle still loaded');
+      await assertMarker(c,markerA,true);
+      await assertWeeklyEntries(c,meta.entry);
+      const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
+      await comparePlanningBackup(c,original,PASSWORD);
+      console.log('PASS Same browser profile and origin preserved old data without importing a backup');
+    }
+    if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
+  }finally{
+    try{await c.send('Page.close');}catch{}
+    c.close();
+  }
+}
+
 await fs.mkdir(DOWNLOAD_DIR,{recursive:true});
+if(process.env.KLASSIO_DIRECT_UPGRADE_PHASE){
+  await directUpgradePhase(process.env.KLASSIO_DIRECT_UPGRADE_PHASE);
+}else{
 const first=await openBrowser(process.env.KLASSIO_CHROME_A_URL||'http://127.0.0.1:9282');
 const second=await openBrowser(process.env.KLASSIO_CHROME_B_URL||'http://127.0.0.1:9283');
 try {
-  const codeA=await enterDemo(first,PASSWORD);
+  const codeA=await enterDemo(first,PASSWORD,LEGACY_URL);
   await setAssessment(first,markerA);
+  const existingPlan=await setWeeklyEntries(first,planA);
   await goTo(first,'datensicherung','Datensicherung');
   await first.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
   await clickText(first,'Sicherung herunterladen');
@@ -211,12 +355,16 @@ try {
   const raw=await fs.readFile(downloaded,'utf8');
   const safe=JSON.parse(raw);
   if(safe.format!=='LehrerAPP_Encrypted_Backup'||safe.version!==1||!safe.encryptedState||!safe.vaultRecord||
-     raw.includes(markerA)||raw.includes(PASSWORD)||raw.includes(codeA))
+     raw.includes(markerA)||raw.includes(planA.lesson)||raw.includes(planA.homework)||raw.includes(PASSWORD)||raw.includes(codeA))
     throw new Error('Downloaded file is missing encrypted format or leaks plaintext');
   console.log('PASS Device A creates a real encrypted, non-plaintext backup file');
+  if(LEGACY_URL!==BASE_URL)console.log('PASS Backup was created by the independently built previous version');
 
+  const originalState=(await unlockAndDecryptBackup(safe,PASSWORD)).appState;
+  if(!JSON.stringify(originalState.wochenplanung).includes(planA.lesson)||!JSON.stringify(originalState.hausuebungen).includes(planA.homework))throw new Error('Original backup missing seeded planning entries');
   await enterDemo(second,OTHER_PASSWORD);
   await setAssessment(second,markerB);
+  const localPlan=await setWeeklyEntries(second,planB);
   await assertMarker(second,markerB,true);
   await assertMarker(second,markerA,false);
   await goTo(second,'datensicherung','Datensicherung');
@@ -228,12 +376,14 @@ try {
   ]);
   await assertMarker(second,markerB,true);
   await assertMarker(second,markerA,false);
+  await assertWeeklyEntries(second,localPlan,existingPlan);
   console.log('PASS Device B wrong backup password preserves its existing data');
 
   // Cancellation of the credential prompt also must not replace local data.
   await goTo(second,'datensicherung','Datensicherung');
   await chooseFile(second,downloaded,[plan('prompt',false)]);
   await assertMarker(second,markerB,true);
+  await assertWeeklyEntries(second,localPlan,existingPlan);
   console.log('PASS Cancelling credential input preserves existing data');
 
   // The correct password is sufficient to decrypt, but replacing must be confirmed.
@@ -244,6 +394,7 @@ try {
   ]);
   await assertMarker(second,markerB,true);
   await assertMarker(second,markerA,false);
+  await assertWeeklyEntries(second,localPlan,existingPlan);
   console.log('PASS Correct backup password followed by refusal keeps local data');
 
   // Recovery code from Device A restores on a second independent Chrome profile.
@@ -254,6 +405,7 @@ try {
   ]);
   await assertMarker(second,markerA,true);
   await assertMarker(second,markerB,false);
+  await assertWeeklyEntries(second,existingPlan,localPlan);
   console.log('PASS Recovery code restores Device A state on independent Device B');
 
   const originalPageStart=await evalPage(second,'performance.timeOrigin');
@@ -274,6 +426,8 @@ try {
     'Boolean(document.querySelector("nav[aria-label=Hauptnavigation]"))');
   await assertMarker(second,markerA,true);
   await assertMarker(second,markerB,false);
+  await assertWeeklyEntries(second,existingPlan,localPlan);
+  await comparePlanningBackup(second,originalState);
   console.log('PASS Fresh-device recovery survives an encrypted browser reload');
 
   if(first.dialogErrors.length || second.dialogErrors.length)throw new Error('Unexpected Chrome dialog during backup journey');
@@ -281,4 +435,6 @@ try {
 } finally {
   first.close();
   second.close();
+}
+
 }

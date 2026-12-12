@@ -21,7 +21,7 @@ test('grouped variants and uncurated widgets keep their original library entries
 });
 
 test('retired types belong only to the archive; the integrated tools stay on the board', () => {
-  assert.equal(COCKPIT_ARCHIVED_WIDGETS.length, 94);
+  assert.equal(COCKPIT_ARCHIVED_WIDGETS.length, 93);
   assert.deepEqual(
     COCKPIT_WIDGET_LIBRARY_ITEMS.filter(item => isCockpitTeachingBoardWidget(item.type)).map(item => item.type).sort(),
     [...COCKPIT_REGULAR_WIDGETS.map(group => group.id), 'randomname', 'pet'].sort(),
@@ -33,7 +33,7 @@ test('retired types belong only to the archive; the integrated tools stay on the
 
 test('search groups old names without opening or converting saved variants', () => {
   for (const [query, id] of [
-    ['Stoppuhr', 'timer'], ['Glücksrad', 'groups'],
+    ['Stoppuhr', 'timer'], ['Glücksrad', 'groups'], ['Ziel-Thermometer', 'klassenglas'],
     ['Zahlenstrahl', 'zahlenraum'], ['Lernwörter', 'vocabulary'], ['Waldtiere', 'waldruhe'],
     ['Klassen-Klavier', 'sounds'], ['Wasserkreislauf', 'watercycle'], ['Tafel-Würfel', 'dice'],
   ]) {
@@ -77,10 +77,10 @@ test('classroom and subject categories show a short, distinct teaching selection
   const categories = COCKPIT_TEACHING_WIDGET_SECTIONS.map(section => section.id);
   assert.deepEqual(categories, ['core', 'classroom', 'mathe', 'deutsch', 'sachunterricht', 'musik', 'play']);
   const groups = categories.flatMap(category => getRegularCockpitGroups(category));
-  assert.equal(groups.length, 17);
+  assert.equal(groups.length, 18);
   assert.equal(new Set(groups.map(group => group.id)).size, groups.length);
   assert.deepEqual(getRegularCockpitGroups('classroom').map(group => group.id), [
-    'tischcheck', 'classweeklyplan',
+    'tischcheck', 'classweeklyplan', 'klassenglas',
   ]);
   assert.deepEqual(getRegularCockpitGroups('mathe').map(group => group.id), ['zahlenraum', 'kopfrechnen', 'geometry']);
   assert.deepEqual(getRegularCockpitGroups('deutsch').map(group => group.id), ['vocabulary', 'wortsatzwerkstatt']);
@@ -89,4 +89,12 @@ test('classroom and subject categories show a short, distinct teaching selection
   assert.deepEqual(getRegularCockpitGroups('play').map(group => group.id), ['dice']);
   assert.ok(groups.every(group => group.sources.every(type => COCKPIT_WIDGET_LIBRARY_ITEMS.some(item => item.type === type))));
   assert.deepEqual(getRegularCockpitGroups('mathe', 'Hausübungen').map(group => group.id), []);
+});
+
+test('class goal is addable while historical goal variants remain archived', () => {
+  assert.ok(isCockpitTeachingBoardWidget('klassenglas'));
+  for (const type of ['thermometer', 'classtarget', 'piggybank']) {
+    assert.ok(COCKPIT_ARCHIVED_WIDGETS.some(item => item.type === type), type);
+  }
+  assert.deepEqual(getCockpitGroupsForTypes(['klassenglas', 'thermometer', 'classtarget']).map(group => group.id), ['klassenglas']);
 });

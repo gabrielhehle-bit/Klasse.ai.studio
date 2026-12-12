@@ -497,7 +497,7 @@ export const WortSatzWerkstattWidget: React.FC<WortSatzWerkstattWidgetProps> = (
         <div
           role="tablist"
           aria-label="Werkstatt Modi"
-          className="flex items-center rounded-xl bg-slate-200/80 dark:bg-neutral-800 p-0.5"
+          className="flex items-center rounded-md border border-slate-200 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-800 p-0.5"
         >
           <button
             role="tab"
@@ -708,7 +708,7 @@ export const WortSatzWerkstattWidget: React.FC<WortSatzWerkstattWidgetProps> = (
       </div>
 
       {/* 3. Zentrale Arbeitsfläche (Karten & Verschieben) */}
-      <div className="flex-1 flex flex-col justify-center items-center min-h-[140px] p-3 rounded-2xl border-2 border-dashed border-slate-200 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/40 relative">
+      <div className="flex-1 flex flex-col justify-center items-center min-h-[140px] p-3 rounded-lg border-2 border-dashed border-slate-200 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/40 relative">
         {/* Karten-Leiste */}
         <div className="flex flex-wrap justify-center items-center gap-2 w-full max-w-3xl py-2">
           {state.currentItems.map((item, idx) => {
@@ -869,13 +869,13 @@ export const WortSatzWerkstattWidget: React.FC<WortSatzWerkstattWidgetProps> = (
           onCancel={event => { event.preventDefault(); closeEditor(); }}
           onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); closeEditor(); } }}
           id="task-editor-panel"
-          className="fixed inset-0 m-auto flex w-[min(94vw,900px)] max-w-none max-h-[85dvh] flex-col p-4 bg-slate-50 text-slate-900 dark:bg-neutral-900 dark:text-white overflow-y-auto rounded-2xl shadow-2xl backdrop:bg-slate-950/60"
+          className="fixed inset-0 m-auto flex w-[min(94vw,900px)] max-w-none max-h-[85dvh] flex-col p-4 bg-slate-50 text-slate-900 dark:bg-neutral-900 dark:text-white overflow-y-auto rounded-lg shadow-lg backdrop:bg-slate-950/60"
         >
           {taskError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-bold text-rose-800">{taskError}</p>}
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 pb-3 mb-3">
             <div className="flex flex-wrap items-center gap-2">
               <Settings className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-base font-black">Aufgaben-Editor</h2>
+              <h2 className="text-base font-semibold tracking-tight">Aufgaben-Editor</h2>
             </div>
             <button
               onClick={closeEditor}

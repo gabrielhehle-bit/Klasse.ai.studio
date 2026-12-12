@@ -330,6 +330,15 @@ async function main() {
     if (!result.filter || !result.confirm || result.filter.height < 40 || result.confirm.height < 40) {
       throw new Error('Phone attendance filter and confirmation are not accessible touch targets.');
     }
+    const atlasControls = await evaluate(client, `(() => {
+      const root=document.querySelector('[data-atlas-attendance]');
+      const row=root?.querySelector('[data-attendance-student]');
+      const controls=[...row?.querySelectorAll('button')||[]].filter(b=>
+        ['da','fehlt'].includes(b.textContent.trim()) || /Fehlstunden|Verspätung eintragen|Notiz oder Grund eintragen/.test(b.getAttribute('aria-label')||''));
+      return Boolean(root && controls.length===5 && controls.every(b=>b.getBoundingClientRect().height>=43.5));
+    })()`);
+    if(!atlasControls)throw new Error('Atlas attendance controls must retain 44px touch height.');
+    console.log('PASS Atlas attendance touch controls');
     const topButtons = result.topbarVisible.filter(x => !x.label.includes('Navigation'));
     if (topButtons.some(x => x.r && x.r.right > 363)) throw new Error('Phone toolbar action is clipped.');
     await saveScreenshot(client);

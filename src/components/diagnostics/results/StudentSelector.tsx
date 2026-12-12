@@ -40,7 +40,7 @@ export const StudentSelector: React.FC<StudentSelectorProps> = ({
   }, [students, searchQuery]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 space-y-3">
+    <div className="bg-white rounded-lg border border-slate-200/90 p-3.5 space-y-3">
       {/* Header with search & student count */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ export const StudentSelector: React.FC<StudentSelectorProps> = ({
             placeholder="Kind suchen..."
             value={searchQuery}
             onChange={e => onSearchChange(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
+            className="w-full min-h-11 pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
           />
         </div>
       </div>
@@ -82,7 +82,7 @@ export const StudentSelector: React.FC<StudentSelectorProps> = ({
                 key={student.id}
                 id={`btn-select-student-${student.id}`}
                 onClick={() => onSelectStudent(student)}
-                className={`group shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                className={`group shrink-0 inline-flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-amber-500 text-white border-amber-600 shadow-xs ring-2 ring-amber-500/20'
                     : 'bg-slate-50/80 hover:bg-slate-100/90 text-slate-700 border-slate-200/80 hover:border-slate-300'

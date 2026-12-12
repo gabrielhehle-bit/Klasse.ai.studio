@@ -3,6 +3,7 @@ import { Activity, ArrowRight, BarChart3, CalendarDays, Clock, Smile, Plus, Star
 import { ResponsiveContainer, LineChart, Line, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 import { Student } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { getFachHexColor, hexToRgba } from '../../lib/fachColorUtils';
 import { faecherFuerKlasse } from '../../lib/sek1Subjects';
 import { berechne, calculateItemPercent, getAssessmentMode, getMaxPoints } from '../../lib/GradeUtils';
 import { getStudentNotes } from '../../lib/studentMetrics';
@@ -50,6 +51,10 @@ const noteDisplayMeta=(note:any)=>{
 
 export default function DossierUebersicht({student,semester,onTabChange,onSubjectSelect,onQuickEntry,onPrepareKel}:Props) {
   const {app}=useApp();
+  const subjectStyle = (fach: string): React.CSSProperties => {
+    const hex = getFachHexColor(fach, app.fachConfig);
+    return { '--atlas-dossier-subject': hex, '--atlas-dossier-wash': hexToRgba(hex, 0.06) } as React.CSSProperties;
+  };
   const [period,setPeriod]=useState<'recent'|'year'>('recent');
   const [showAllSubjects,setShowAllSubjects]=useState(false);
   const [selectedAttendanceDay,setSelectedAttendanceDay]=useState<string|null>(null);
@@ -184,7 +189,7 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
   const chartAxes=<><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0"/><XAxis dataKey="label" tick={{fontSize:10}} axisLine={false} tickLine={false} minTickGap={20}/></>;
   const card='min-w-0 rounded-2xl border border-slate-200 bg-white p-4';
 
-  return <div className="space-y-4" data-dossier-overview>
+  return <div className="space-y-4" data-dossier-overview data-atlas-dossier>
     <section data-dossier-cockpit data-klassio-area aria-label="Schnellüberblick" className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -319,21 +324,21 @@ export default function DossierUebersicht({student,semester,onTabChange,onSubjec
           const participationText=cardData.participation.hasData?`${cardData.participation.total} ★ Mitarbeit`:'Mitarbeit —';
           const homeworkText=!cardData.homework.tracked?'HÜ —':cardData.homework.missing===0?'HÜ ✓':`${cardData.homework.missing} fehlende HÜ`;
           const noEvidence=cardData.assessmentCount===0 && cardData.avg===null && !cardData.hasFinal && !cardData.participation.hasData && !cardData.homework.tracked;
-          if(noEvidence) return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)}
+          if(noEvidence) return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)} data-atlas-dossier-subject={cardData.fach} style={subjectStyle(cardData.fach)}
             className="flex min-h-16 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-3 text-left transition hover:border-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
             <span className="min-w-0"><strong className="block truncate text-sm font-bold text-slate-800">{cardData.fach}</strong><span className="mt-0.5 block text-[0.68rem] text-slate-500">Noch keine Bewertung oder Mitarbeit erfasst</span></span><ArrowRight size={16} className="shrink-0 text-slate-400"/>
           </button>;
-          return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)} className="group rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
+          return <button key={cardData.fach} type="button" onClick={()=>openSubject(cardData.fach)} data-atlas-dossier-subject={cardData.fach} style={subjectStyle(cardData.fach)} className="group rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0"><span className="block truncate text-sm font-black text-slate-900">{cardData.fach}</span><span className="mt-0.5 block text-[0.62rem] font-semibold text-slate-400">{cardData.mode==='grades'?'Noten 1–5':cardData.mode==='percent'?'Prozent':'Punkte'}</span></div>
               <div className="shrink-0 text-right"><strong className={`block text-base font-black ${cardData.avg===null&&!cardData.hasFinal?'text-slate-400':'text-indigo-700'}`}>{cardData.hasFinal?'Endnote ':cardData.mode==='grades'&&cardData.avg!==null?'Ø ':''}{cardData.display}</strong><span className="text-[0.62rem] font-semibold text-slate-500">{cardData.trendLabel}</span></div>
             </div>
             <div className="mt-3 grid grid-cols-[1fr_5.5rem] items-center gap-3">
               <div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-label={`Bewertungsstand ${cardData.fach}`}><div className="h-full rounded-full bg-indigo-500 transition-all" style={{width:`${cardData.normalizedCurrent??0}%`}}/></div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-label={`Bewertungsstand ${cardData.fach}`}><div className="h-full rounded-full bg-indigo-500 transition-all" style={{width:`${cardData.normalizedCurrent??0}%`,backgroundColor:"var(--atlas-dossier-subject)"}}/></div>
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.65rem] text-slate-600"><span>{cardData.assessmentCount === 0 && (cardData.avg !== null || cardData.hasFinal) ? 'Keine Einzelbewertung erfasst' : `${cardData.assessmentCount} ${cardData.assessmentCount === 1 ? 'Nachweis' : 'Nachweise'}`}</span><span className={cardData.participation.hasData?'':'text-slate-400'}>{participationText}</span><span className={!cardData.homework.tracked?'text-slate-400':cardData.homework.missing>0?'font-bold text-rose-700':''}>{homeworkText}</span></div>
               </div>
-              <div data-subject-sparkline className="h-9 text-indigo-500">{points?<svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label={`Verlauf ${cardData.fach}`}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="100" cy={27-(Math.max(0,Math.min(100,cardData.trendValues[cardData.trendValues.length-1]))*0.22)} r="3" fill="currentColor"/></svg>:<div className="flex h-full items-center justify-center rounded-lg bg-slate-50 px-1 text-center text-[0.58rem] font-semibold leading-tight text-slate-400">Trend ab 2</div>}</div>
+              <div data-subject-sparkline className="h-9 text-indigo-500" style={{color:"var(--atlas-dossier-subject)"}}>{points?<svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label={`Verlauf ${cardData.fach}`}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="100" cy={27-(Math.max(0,Math.min(100,cardData.trendValues[cardData.trendValues.length-1]))*0.22)} r="3" fill="currentColor"/></svg>:<div className="flex h-full items-center justify-center rounded-lg bg-slate-50 px-1 text-center text-[0.58rem] font-semibold leading-tight text-slate-400">Trend ab 2</div>}</div>
             </div>
           </button>;
         })}

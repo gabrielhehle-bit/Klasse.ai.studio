@@ -275,6 +275,33 @@ async function main() {
       if (canSkip) await clickButton(client, 'Überspringen', true);
     }
     await waitFor(client, 'daily dashboard', 'Array.from(document.querySelectorAll("button")).some(button=>String(button.textContent||"").trim()==="Heute")', 30000);
+    const assertAtlasToday = async mode => {
+      await waitFor(client, 'Atlas Heute '+mode, `(() => {
+        const root=document.querySelector('[data-atlas-today='+${q(mode)}+']');
+        const focus=root?.querySelector('[data-atlas-lesson-focus]');
+        if(!focus || getComputedStyle(focus).borderInlineStartWidth!=='3px') return false;
+        const rows=[...root.querySelectorAll('[data-atlas-lesson-row]')];
+        return rows.every(row=>row.tagName==='BUTTON' && row.getBoundingClientRect().height>=47.5 &&
+          getComputedStyle(row).borderInlineStartWidth==='3px' &&
+          (!row.style.getPropertyValue('--atlas-lesson-color') || getComputedStyle(row).backgroundImage.startsWith('linear-gradient(')));
+      })()`);
+      await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-today-'+mode+'.png'));
+    };
+    await assertAtlasToday('compact');
+    await clickButton(client, 'Weitere Übersichten & Widgets', true);
+    await assertAtlasToday('full');
+    await clickButton(client, 'Zur kompakten Startseite', true);
+    await assertAtlasToday('compact');
+    await waitFor(client, 'Atlas navigation retains active page and touch-sized controls', `(() => {
+      const sidebar=document.querySelector('[data-atlas-sidebar]');
+      const topbar=document.querySelector('[data-atlas-topbar]');
+      const active=sidebar?.querySelector('nav [aria-current="page"]');
+      const classSelector=sidebar?.querySelector('[aria-label="Klasse auswählen"]');
+      const backup=topbar?.querySelector('[aria-label="Jetzt verschlüsseltes Backup herunterladen"]');
+      return Boolean(active && classSelector && backup &&
+        [active,classSelector,backup].every(control=>control.getBoundingClientRect().height>=43.5));
+    })()`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-navigation.png'));
 
     await clickSidebar(client, 'Wochen-Check');
     await waitFor(client, 'week check renders instead of duplicate daily editor',
@@ -356,6 +383,12 @@ async function main() {
       'return {card:true,fach:card.getAttribute("data-klassio-subject-card"),expected:normalized,actual:css.backgroundColor,match:!!expected&&normalized===css.backgroundColor};})()');
     if (!desktopSubjectTint?.match) throw new Error('Weekly desktop card lost its subject background: ' + JSON.stringify(desktopSubjectTint));
     console.log('✓ desktop lesson card keeps its configured subject tint after theme overrides');
+    await waitFor(client, 'Atlas weekly lesson keeps compact corners and opaque week header',
+      '(() => {const card=('+savedHourlyCell+')?.querySelector("[data-klassio-subject-card]");'+
+      'const header=document.querySelector(".weekly-plan-shell .sticky.top-0[class*=\\\"z-[160]\\\"]");'+
+      'return Boolean(card&&header&&parseFloat(getComputedStyle(card).borderTopLeftRadius)<=8&&'+
+      'getComputedStyle(header).backdropFilter==="none");})()');
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-week.png'));
     await waitFor(client, 'published lesson has one-click control in weekly planning',
       'Boolean((' + savedHourlyCell + ')?.querySelector("button[aria-label=\\\"Aus Kinderplan entfernen\\\"]"))');
     const removedFromBoard = await evaluate(client,
@@ -568,6 +601,17 @@ async function main() {
 
     await clickSidebar(client, 'Jahresplanung');
     await waitFor(client, 'yearly plan', 'document.body?.innerText.toLowerCase().includes("jahresplan")||document.body?.innerText.toLowerCase().includes("jahresplanung")');
+    await waitFor(client, 'Atlas yearly navigation and readable grid',
+      `(() => {
+        const root=document.querySelector('[data-atlas-yearly]');
+        const header=root?.querySelector('[data-yearly-header]');
+        const table=root?.querySelector('[data-atlas-yearly-grid]');
+        const view=header?.querySelector('[data-planning-view]');
+        return Boolean(header&&table&&view&&parseFloat(getComputedStyle(header).borderTopLeftRadius)<=8&&
+          [...view.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&
+          table.querySelector('td[role="button"][tabindex="0"]'));
+      })()`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-yearly.png'));
     if (syncState === 'available') {
       // The toast may also contain the saved topic; only the actual year-plan
       // table cell may be used to open a saved lesson.
@@ -624,6 +668,15 @@ async function main() {
       for (const width of [390,820,1440]) {
         await client.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false});
         await sleep(400);
+        if (key === 'hub' && width === 390) {
+          await waitFor(client,'mobile week check readable status and separate action row',`(() => {
+            const panel=document.querySelector('[data-testid="planning-preparation-status"]');
+            const status=panel?.querySelector('[role="status"]')?.getBoundingClientRect();
+            const action=panel?.querySelector('button')?.getBoundingClientRect();
+            return Boolean(status && action && status.width>=100 &&
+              action.top>=status.bottom-1 && action.height>=43.5);
+          })()`);
+        }
         if (key === 'weekly' && width === 390) {
           // Exercise the mobile day-card surface in real Chrome, not just the
           // wide grid's horizontal scrolling layout.
