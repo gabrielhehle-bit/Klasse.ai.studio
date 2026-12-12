@@ -1825,11 +1825,22 @@ async function main() {
     await waitFor(client, 'integrated goal begins with shared progress', `(${integratedGoalState})?.count===1 && (${integratedGoalState})?.goal===3`);
     const checkGoalControls = async label => {
       await sleep(250);
+      try {
       await waitFor(client, label+' goal controls are touch friendly and unobstructed', `(() => {
         const root=document.querySelector('${integratedGoal}'),r=root.getBoundingClientRect();
         const buttons=Array.from(root.querySelectorAll('[data-class-goal-mode],#reward-add-btn,#reward-correction-btn,#reward-reset-btn'));
         return buttons.length===6 && buttons.every(button=>{const b=button.getBoundingClientRect(),top=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return b.width>=44 && b.height>=44 && b.left>=r.left-1 && b.right<=r.right+1 && b.bottom<=r.bottom+1 && [[b.left+6,b.top+6],[b.right-6,b.top+6],[b.left+6,b.bottom-6],[b.right-6,b.bottom-6],[b.left+b.width/2,b.top+b.height/2]].every(([x,y])=>{const hit=document.elementFromPoint(x,y);return hit===button || button.contains(hit);});});
       })()`);
+      } catch (error) {
+        console.log('Goal geometry diagnostic:', await evaluate(client, `(() => {
+          const root=document.querySelector('${integratedGoal}'); if(!root)return 'missing root';
+          const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+          const controls=Array.from(root.querySelectorAll('[data-class-goal-mode],#reward-add-btn,#reward-correction-btn,#reward-reset-btn'));
+          return JSON.stringify({viewport:[innerWidth,innerHeight],root:rect(root),frame:rect(root.closest('[data-widget-type]')),controls:controls.map(button=>{const b=button.getBoundingClientRect();return {name:button.textContent.trim()||button.id,rect:rect(button),hits:[[b.left+6,b.top+6],[b.right-6,b.top+6],[b.left+6,b.bottom-6],[b.right-6,b.bottom-6],[b.left+b.width/2,b.top+b.height/2]].map(([x,y])=>{const hit=document.elementFromPoint(x,y);return button.contains(hit)?'ok':hit?.tagName+' '+hit?.id+' '+String(hit?.className).slice(0,160);})};})});
+        })()`));
+        await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-class-goal-failure.png'));
+        throw error;
+      }
     };
     for (const style of ['jar','barometer','thermometer']) {
       await clickSelector(client, integratedGoal+' [data-class-goal-mode="'+style+'"]');
