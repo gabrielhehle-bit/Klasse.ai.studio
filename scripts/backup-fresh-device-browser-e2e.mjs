@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const BASE_URL = process.env.KLASSIO_E2E_BASE_URL || 'http://127.0.0.1:3100/login';
+const LEGACY_URL = process.env.KLASSIO_E2E_LEGACY_URL || BASE_URL;
 const DEBUG_URL = process.env.KLASSIO_CHROME_DEBUG_URL || 'http://127.0.0.1:9282';
 const CODE = process.env.KLASSIO_E2E_ACCESS_CODE || 'ci-mobile-audit-access-2026';
 const PASSWORD = 'Klassio-Only-Demo-Mobile-2026!';
@@ -120,8 +121,8 @@ async function usePhone(c){
 const markerA = 'Nur Gerät A – Sicherungstest';
 const markerB = 'Nur Gerät B – vor Wiederherstellung';
 
-async function enterDemo(c, password) {
-  await c.send('Page.navigate',{url:BASE_URL});
+async function enterDemo(c, password, url=BASE_URL) {
+  await c.send('Page.navigate',{url});
   await until(c,'access screen','document.body?.textContent.toLowerCase().includes("geschützter zugang")');
   await fill(c,'Zugangscode',CODE);
   await clickText(c,'Klassio öffnen');
@@ -196,7 +197,7 @@ await fs.mkdir(DOWNLOAD_DIR,{recursive:true});
 const first=await openBrowser(process.env.KLASSIO_CHROME_A_URL||'http://127.0.0.1:9282');
 const second=await openBrowser(process.env.KLASSIO_CHROME_B_URL||'http://127.0.0.1:9283');
 try {
-  const codeA=await enterDemo(first,PASSWORD);
+  const codeA=await enterDemo(first,PASSWORD,LEGACY_URL);
   await setAssessment(first,markerA);
   await goTo(first,'datensicherung','Datensicherung');
   await first.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
@@ -214,6 +215,7 @@ try {
      raw.includes(markerA)||raw.includes(PASSWORD)||raw.includes(codeA))
     throw new Error('Downloaded file is missing encrypted format or leaks plaintext');
   console.log('PASS Device A creates a real encrypted, non-plaintext backup file');
+  if(LEGACY_URL!==BASE_URL)console.log('PASS Backup was created by the independently built previous version');
 
   await enterDemo(second,OTHER_PASSWORD);
   await setAssessment(second,markerB);
