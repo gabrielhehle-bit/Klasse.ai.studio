@@ -178,18 +178,18 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   };
 
   return (
-    <div data-klassio-login className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 pt-20 pb-24 sm:px-6 sm:py-20 relative font-sans text-text-primary">
+    <div data-klassio-login data-atlas-entry="login" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 pt-20 pb-24 sm:px-6 sm:py-20 relative font-sans text-text-primary">
 
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.18 }}
-        className="w-full max-w-md bg-surface-card rounded-2xl p-5 sm:p-8 shadow-sm border border-border relative space-y-6"
+        className="w-full max-w-md bg-surface-card rounded-lg p-5 sm:p-8 shadow-sm border border-border relative space-y-6"
       >
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-text"><GraduationCap size={22} aria-hidden="true" /></span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-text"><GraduationCap size={22} aria-hidden="true" /></span>
               <span className="text-lg font-bold tracking-tight">KLASSIO</span>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary"><ShieldCheck size={15} className="text-accent" aria-hidden="true" />Geschützter Zugang</span>
@@ -208,8 +208,8 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
           </p>
         </div>
 
-        {statusCheckFailed && <p role="alert" className="rounded-xl border border-border bg-warning-soft p-3 text-xs text-warning-text">Die Anmeldemöglichkeiten konnten nicht geprüft werden. Prüfe deine Verbindung und lade die Seite erneut, wenn du dein E-Mail-Konto verwenden möchtest.</p>}
-        {loading && <p role="status" aria-live="polite" className="rounded-xl bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[entryStage]}</p>}
+        {statusCheckFailed && <p role="alert" className="rounded-md border border-border bg-warning-soft p-3 text-xs text-warning-text">Die Anmeldemöglichkeiten konnten nicht geprüft werden. Prüfe deine Verbindung und lade die Seite erneut, wenn du dein E-Mail-Konto verwenden möchtest.</p>}
+        {loading && <p role="status" aria-live="polite" className="rounded-md bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[entryStage]}</p>}
         {checkingAvailability ? (
           <div className="py-12 flex flex-col items-center gap-3 text-text-secondary">
             <Loader2 size={24} className="animate-spin text-accent" />
@@ -240,10 +240,10 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                         autoComplete="email"
                         autoFocus
                         required
-                        className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-xl text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
+                        className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-md text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                       />
                     </div>
-                    <div className="rounded-xl border border-border bg-surface-subtle px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
+                    <div className="rounded-md border border-border bg-surface-subtle px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
                       <strong>Deine E-Mail ist dein KLASSIO-Konto.</strong> Du brauchst kein eigenes Kontopasswort. Nach dem 6-stelligen Code findet KLASSIO auf einem neuen PC automatisch deinen verschlüsselten Datenstand. Zum Entschlüsseln gibst du dort einmal dein bestehendes Tresor-Passwort ein.
                     </div>
                     <p className="text-xs leading-relaxed text-text-secondary">
@@ -254,7 +254,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                   <button
                     type="submit"
                     disabled={loading || !email.trim()}
-                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   >
                     {loading ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
                     <span>{loading ? 'Code wird gesendet …' : 'Anmeldecode senden'}</span>
@@ -263,7 +263,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                 </form>
               ) : (
                 <form onSubmit={verifyEmailCode} className="space-y-5">
-                  <div className="p-3.5 bg-success-soft border border-border rounded-xl flex items-start gap-3">
+                  <div className="p-3.5 bg-success-soft border border-border rounded-md flex items-start gap-3">
                     <CheckCircle2 size={18} className="text-success shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-semibold text-success-text">Code versendet</p>
@@ -290,14 +290,14 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                       autoComplete="one-time-code"
                       autoFocus
                       required
-                      className="w-full py-3 px-4 bg-surface-subtle border border-border-default rounded-xl text-center text-2xl tracking-[0.35em] font-semibold tabular-nums text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
+                      className="w-full py-3 px-4 bg-surface-subtle border border-border-default rounded-md text-center text-2xl tracking-[0.35em] font-semibold tabular-nums text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading || !/^\d{6}$/.test(emailCode)}
-                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   >
                     {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
                     <span>{loading ? 'Code wird geprüft …' : 'Anmelden & Daten laden'}</span>
@@ -328,7 +328,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
               )
             ) : (
               <form onSubmit={verifyAccessCode} className="space-y-5">
-                <div className="rounded-xl border border-amber-200 bg-warning-soft px-3.5 py-3 text-xs leading-relaxed text-warning-text">
+                <div className="rounded-md border border-amber-200 bg-warning-soft px-3.5 py-3 text-xs leading-relaxed text-warning-text">
                   Der Zugangscode öffnet KLASSIO ohne persönliches E-Mail-Konto. Daten von anderen PCs werden damit nicht automatisch geladen oder synchronisiert.
                 </div>
                 <div className="space-y-2">
@@ -351,7 +351,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                       autoComplete="current-password"
                       autoFocus
                       required
-                      className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-xl text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
+                      className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface-subtle border border-border-default rounded-md text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                     />
                   </div>
                 </div>
@@ -359,7 +359,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                 <button
                   type="submit"
                   disabled={loading || !accessCode.trim()}
-                  className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  className="w-full min-h-11 py-3 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:pointer-events-none text-accent-text rounded-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
                   <span>{loading ? 'Prüfe Zugang …' : 'Klassio öffnen'}</span>
@@ -373,7 +373,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 role="alert"
-                className="p-3.5 bg-danger-soft border border-border rounded-xl text-danger-text text-sm font-medium flex items-start gap-2.5"
+                className="p-3.5 bg-danger-soft border border-border rounded-md text-danger-text text-sm font-medium flex items-start gap-2.5"
               >
                 <AlertCircle size={16} className="shrink-0 text-danger mt-0.5" />
                 <span>{error}</span>
@@ -381,7 +381,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
             )}
 
             {notice && !error && (
-              <div className="p-3 bg-surface-subtle border border-border rounded-xl text-text-secondary text-xs font-medium">
+              <div className="p-3 bg-surface-subtle border border-border rounded-md text-text-secondary text-xs font-medium">
                 {notice}
               </div>
             )}

@@ -46,7 +46,7 @@ test('right student list stays class-local, resizable, visible on touch, and use
   assert.match(board, /data-cockpit-student-toggle/);
   assert.match(board, /<StudentListWidgetContent[\s\S]*?sidebarCompact=\{sidebarMode === "mini"\}/);
   assert.doesNotMatch(dock, /onToggleSidebar/);
-  assert.match(css, /@media \(max-width: 960px\)/);
+  assert.match(css, /@media \(max-width: 760px\)/);
   assert.doesNotMatch(board, /const adaptSidebarToViewport/);
 });
 

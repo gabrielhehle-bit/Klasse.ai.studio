@@ -563,7 +563,7 @@ export default function VaultGate({ children }: VaultGateProps) {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-11 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-accent-hover"
+            className="min-h-11 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-accent-hover"
           >
             Erneut versuchen
           </button>
@@ -578,20 +578,20 @@ export default function VaultGate({ children }: VaultGateProps) {
     : useRecoveryMode ? 'Wiederherstellung' : 'Schritt 2: Datentresor';
 
   return (
-    <div data-style="classic_light" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 py-10 sm:py-16 font-sans">
+    <div data-style="classic_light" data-atlas-entry="vault" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 py-10 sm:py-16 font-sans">
       <motion.div
         animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md bg-surface-card border border-border rounded-2xl shadow-sm p-5 sm:p-8 text-text-primary"
+        className="w-full max-w-md bg-surface-card border border-border rounded-lg shadow-sm p-5 sm:p-8 text-text-primary"
       >
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle,var(--surface))] px-3.5 py-2.5 text-[11px]">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-subtle,var(--surface))] px-3.5 py-2.5 text-[11px]">
           <span className="font-semibold text-text-secondary">KLASSIO</span>
           <span className="font-semibold text-[var(--accent)]">{flowStepLabel}</span>
         </div>
 
         {/* Header-Bereich */}
         <div className="flex flex-col items-start mb-6">
-          <div className="size-10 rounded-xl bg-accent-soft flex items-center justify-center text-accent mb-3">
+          <div className="size-10 rounded-md bg-accent-soft flex items-center justify-center text-accent mb-3">
             {gateState === 'needs_setup' ? (
               <ShieldCheck className="size-5 text-accent" />
             ) : (
@@ -614,15 +614,15 @@ export default function VaultGate({ children }: VaultGateProps) {
         </div>
 
         {gateState === 'locked' && (
-          <div className="mb-4 rounded-xl border border-border bg-surface-subtle p-3 text-xs leading-relaxed text-text-secondary">
+          <div className="mb-4 rounded-md border border-border bg-surface-subtle p-3 text-xs leading-relaxed text-text-secondary">
             <strong className="text-text-primary">Welcher Code gehört wohin?</strong>
             <p className="mt-1">Der E-Mail-Anmeldecode (6 Ziffern) bestätigt dein Konto. Dein selbst gewähltes Tresor-Passwort öffnet deine Klassendaten. Der lange Wiederherstellungscode ist nur für den Fall gedacht, dass du das Tresor-Passwort vergessen hast.</p>
           </div>
         )}
-        {isProcessing && <p role="status" aria-live="polite" className="mb-4 rounded-xl bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[stage]}</p>}
+        {isProcessing && <p role="status" aria-live="polite" className="mb-4 rounded-md bg-surface-subtle p-3 text-sm text-text-secondary">{ENTRY_STAGES[stage]}</p>}
         {/* Fehlermeldung */}
         {errorMessage && (
-          <div className="mb-5 p-3.5 bg-danger-soft border border-border rounded-xl flex items-start gap-3 text-danger-text text-sm" role="alert">
+          <div className="mb-5 p-3.5 bg-danger-soft border border-border rounded-md flex items-start gap-3 text-danger-text text-sm" role="alert">
             <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-danger" />
             <div className="flex-1 leading-snug">{errorMessage}</div>
           </div>
@@ -634,7 +634,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         {gateState === 'needs_setup' && setupStep === 'password' && (
           <form onSubmit={handleGenerateVault} className="space-y-4">
             {hasLegacyData && (
-              <div className="p-3 bg-[var(--accent-soft)] border border-[var(--accent)]/25 rounded-xl flex items-start gap-2.5 text-[var(--text-primary)] text-xs">
+              <div className="p-3 bg-[var(--accent-soft)] border border-[var(--accent)]/25 rounded-md flex items-start gap-2.5 text-[var(--text-primary)] text-xs">
                 <FileCheck2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-[var(--accent)]" />
                 <p className="leading-snug">
                   Bestehende lokale Daten gefunden. Sie werden nach der Tresor-Erstellung atomar verschlüsselt.
@@ -655,7 +655,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
                   required
-                  className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                  className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
                 />
                 <button
                   type="button"
@@ -680,11 +680,11 @@ export default function VaultGate({ children }: VaultGateProps) {
                 onChange={(e) => setPasswordConfirm(e.target.value)}
                 placeholder="Passwort wiederholen"
                 required
-                className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 p-3 rounded-md bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={trustThisDevice}
@@ -700,7 +700,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full mt-2 bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-md text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -717,7 +717,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         {/* SETUP: Schritt 2 - Recovery Code anzeigen & bestätigen */}
         {gateState === 'needs_setup' && setupStep === 'recovery_code' && (
           <div className="space-y-4">
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-amber-600 dark:text-amber-200 text-xs">
+            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-md flex items-start gap-2.5 text-amber-600 dark:text-amber-200 text-xs">
               <KeyRound className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
               <p className="leading-snug">
                 Sichere diesen 128-Bit Wiederherstellungscode sorgfältig. Wenn du dein Passwort vergisst, kannst du damit deinen Tresor wiederherstellen. Optional kannst du den Code jetzt mit deinem eigenen Mailprogramm an dich selbst senden.
@@ -728,7 +728,7 @@ export default function VaultGate({ children }: VaultGateProps) {
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Dein einmaliger Wiederherstellungscode
               </label>
-              <div className="bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-xl p-3 font-mono text-center text-sm font-semibold tracking-wider text-emerald-600 dark:text-emerald-400 select-all break-all">
+              <div className="bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-md p-3 font-mono text-center text-sm font-semibold tracking-wider text-emerald-600 dark:text-emerald-400 select-all break-all">
                 {generatedRecoveryCode}
               </div>
               <button
@@ -769,7 +769,7 @@ export default function VaultGate({ children }: VaultGateProps) {
               <button
                 type="button"
                 onClick={() => setSetupStep('password')}
-                className="w-1/3 py-2.5 px-3 bg-[var(--surface-muted)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] border border-[var(--border)] rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                className="w-1/3 py-2.5 px-3 bg-[var(--surface-muted)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] border border-[var(--border)] rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Zurück
               </button>
@@ -777,7 +777,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                 type="button"
                 onClick={handleFinalizeSetup}
                 disabled={!codeConfirmed || isProcessing}
-                className="w-2/3 bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-2/3 bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-md text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isProcessing ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -798,7 +798,7 @@ export default function VaultGate({ children }: VaultGateProps) {
         {gateState === 'locked' && !useRecoveryMode && (
           <form onSubmit={handleUnlockWithPassword} className="space-y-4">
             {loadedVaultFromAccount && (
-              <div data-testid="vault-account-record-found" className="rounded-xl border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
+              <div data-testid="vault-account-record-found" className="rounded-md border border-border bg-success-soft p-3.5 text-xs leading-relaxed text-success-text">
                 <strong>Dein Tresor wurde gefunden.</strong> Gib auf diesem neuen Gerät dein bestehendes Tresor-Passwort ein. Erst danach kann KLASSIO deinen verschlüsselten Datenstand prüfen und laden. Eine Backup-Datei ist dafür nicht nötig, sofern dein Konto-Datenstand vollständig verfügbar ist.
               </div>
             )}
@@ -816,7 +816,7 @@ export default function VaultGate({ children }: VaultGateProps) {
                   placeholder="Passwort eingeben"
                   autoFocus
                   required
-                  className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                  className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
                 />
                 <button
                   type="button"
@@ -829,7 +829,7 @@ export default function VaultGate({ children }: VaultGateProps) {
               </div>
             </div>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 p-3 rounded-md bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={trustThisDevice}
@@ -845,7 +845,7 @@ export default function VaultGate({ children }: VaultGateProps) {
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full bg-[var(--accent)] hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-md text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -892,11 +892,11 @@ export default function VaultGate({ children }: VaultGateProps) {
                 spellCheck={false}
                 autoFocus
                 required
-                className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                className="w-full bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] rounded-md px-3.5 py-2.5 text-sm font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 p-3 rounded-md bg-[var(--surface-subtle,var(--surface))] border border-[var(--border)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={trustThisDevice}
@@ -915,14 +915,14 @@ export default function VaultGate({ children }: VaultGateProps) {
                   setUseRecoveryMode(false);
                   setErrorMessage(null);
                 }}
-                className="w-1/3 py-2.5 px-3 bg-[var(--surface-muted)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] border border-[var(--border)] rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                className="w-1/3 py-2.5 px-3 bg-[var(--surface-muted)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] border border-[var(--border)] rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Zurück
               </button>
               <button
                 type="submit"
                 disabled={isProcessing}
-                className="w-2/3 bg-accent hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-2/3 bg-accent hover:bg-accent-hover text-accent-text font-semibold min-h-11 py-2.5 px-4 rounded-md text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isProcessing ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
