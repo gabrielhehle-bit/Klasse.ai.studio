@@ -849,8 +849,37 @@ async function main() {
       }
       await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
     };
+    // The full legacy audit represents an existing teacher's saved board, not
+    // a new board. Retired tools must not be added through the teaching dock.
+    // Seed only prior-open metadata in this synthetic browser fixture; do not
+    // alter settings, geometry, visibility, or the real archive access rules.
+    const teachingTypes = ['kidattendance','waldruhe','timeline','instruction','timer','groups',
+      'tischcheck','classweeklyplan','zahlenraum','kopfrechnen','geometry',
+      'vocabulary','wortsatzwerkstatt','compass','watercycle','sounds','dice','randomname','pet'];
+    const legacyFixtureTypes = await evaluate(client, `(() => {
+      const dock=document.querySelector('.klassio-widget-dock');
+      const key=Object.keys(dock||{}).find(k=>k.startsWith('__reactFiber$'));
+      for(let f=dock?.[key];f;f=f.return){
+        for(let h=f.memoizedState;h;h=h.next){
+          const layout=h.memoizedState;
+          if(!Array.isArray(layout)||!layout.some(w=>w?.type==='dienste'&&w?.id==='widget-dienste')||
+            !layout.every(w=>w&&typeof w.id==='string'&&typeof w.type==='string'&&typeof w.visible==='boolean')||
+            typeof h.queue?.dispatch!=='function')continue;
+          const regular=new Set(${q(teachingTypes)});
+          const archived=layout.filter(w=>!regular.has(w.type)&&w.type!=='studentlist');
+          h.queue.dispatch(previous=>previous.map(w=>!regular.has(w.type)&&w.type!=='studentlist'
+            ? {...w,hasBeenOpened:true}:w));
+          return archived.map(w=>w.type);
+        }
+      }
+      throw Error('Could not seed the synthetic saved legacy board layout');
+    })()`);
+    if(!legacyFixtureTypes.includes('dienste'))throw new Error('Legacy duty fixture missing.');
     await openArchiveCatalog();
+    await waitFor(client,'saved legacy duty is available in archive',
+      'Boolean(document.querySelector(\'[data-archived-widget="dienste"]\'))');
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
+    if(!archivedTypes.has('dienste'))throw new Error('Saved duty unavailable in archive.');
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
     await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
 
