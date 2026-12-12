@@ -118,7 +118,7 @@ export default function PlanungHub() {
   };
 
   return (
-    <div data-planning-hub className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+    <div data-planning-hub data-atlas-planning-hub className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-6 sm:py-6">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">Planung</h1>
@@ -127,7 +127,7 @@ export default function PlanungHub() {
       </header>
 
       <section data-planning-week-overview aria-labelledby="planung-wochenblick"
-        className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+        className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 id="planung-wochenblick" aria-live="polite" className="text-base font-semibold text-[var(--text)]">
@@ -158,7 +158,7 @@ export default function PlanungHub() {
           <div className="w-full min-w-0 sm:w-auto">
             <label htmlFor="planning-week-picker" className="mb-1 block text-sm font-semibold text-[var(--text)]">Planungswoche wählen</label>
             <select id="planning-week-picker" value={activeKW} onChange={event => selectWeek(Number(event.target.value))}
-              className="min-h-11 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+              className="min-h-11 w-full max-w-full rounded-md border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
               {!selectedWeek && <option value={activeKW}>KW {activeKW}</option>}
               {schoolWeeks.map(week => (
                 <option key={week.monday.toISOString()} value={week.kw}>
@@ -198,7 +198,7 @@ export default function PlanungHub() {
             const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + day.index);
             return (
               <div key={day.day} data-planning-day-summary={day.day}
-                className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--surface2)] p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <strong className="text-sm text-[var(--text)]">{day.day}</strong>
                   <span className="text-xs text-[var(--text3)]">{date.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' })}</span>
