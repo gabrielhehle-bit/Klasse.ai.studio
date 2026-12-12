@@ -549,7 +549,10 @@ async function checkReadingWorkshop(client) {
   const entry = `document.querySelector('[data-testid="cockpit-core-group-wortsatzwerkstatt"] [data-widget-card-action="primary"]')`;
   await waitFor(client, 'the regular library offers the same workshop entry', `Boolean(${entry})`);
   await evaluate(client, `${entry}.click()`);
-  await waitFor(client, 'a new workshop starts with a two-syllable picture clue', `
+  await waitFor(client, 'new workshop uses the third-grade reading preset', `
+    ${practice}?.dataset.readingMode === 'syllables' && ${practice}.querySelector('select')?.value === '3' && ${practice}.querySelector('[role="img"]')?.getAttribute('aria-label') === 'Regenbogen'`);
+  await evaluate(client, `(() => {const select=${practice}.querySelector('select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'1');select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await waitFor(client, 'teacher can select first grade with a two-syllable picture clue', `
     ${practice}?.dataset.readingMode === 'syllables' && ${practice}.querySelector('[role="img"]').getAttribute('aria-label') === 'Lama' && ${heading}.textContent.includes('Silben')`);
   await waitFor(client, 'enabled reading controls fit and stay clear of the dock', `(() => {
     const buttons = [...${practice}.querySelectorAll('button:enabled')];
