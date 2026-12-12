@@ -927,7 +927,7 @@ export default function Attendance() {
       {/* ========================================================= */}
       {/* 3. SIMPLIFIED HEADER SECTION                             */}
       {/* ========================================================= */}
-      <header className="min-w-0 bg-white rounded-lg p-3 sm:p-4 border border-slate-200/80 print:hidden flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <header className="min-w-0 bg-white rounded-lg p-3 sm:p-4 border border-slate-200/80 print:hidden flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 sm:gap-3">
         {/* Title, Date & Class */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3 md:w-auto">
           <button
