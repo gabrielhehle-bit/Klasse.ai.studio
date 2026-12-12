@@ -601,6 +601,17 @@ async function main() {
 
     await clickSidebar(client, 'Jahresplanung');
     await waitFor(client, 'yearly plan', 'document.body?.innerText.toLowerCase().includes("jahresplan")||document.body?.innerText.toLowerCase().includes("jahresplanung")');
+    await waitFor(client, 'Atlas yearly navigation and readable grid',
+      `(() => {
+        const root=document.querySelector('[data-atlas-yearly]');
+        const header=root?.querySelector('[data-yearly-header]');
+        const table=root?.querySelector('[data-atlas-yearly-grid]');
+        const view=header?.querySelector('[data-planning-view]');
+        return Boolean(header&&table&&view&&parseFloat(getComputedStyle(header).borderTopLeftRadius)<=8&&
+          [...view.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=43.5)&&
+          table.querySelector('td[role="button"][tabindex="0"]'));
+      })()`);
+    await saveScreenshot(client, SCREENSHOT_PATH.replace(/\.png$/, '-atlas-yearly.png'));
     if (syncState === 'available') {
       // The toast may also contain the saved topic; only the actual year-plan
       // table cell may be used to open a saved lesson.
