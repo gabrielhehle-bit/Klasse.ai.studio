@@ -1,0 +1,102 @@
+name: Atlas Direct Upgrade Real Chrome E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'scripts/backup-fresh-device-browser-e2e.mjs'
+      - '.github/workflows/atlas-direct-upgrade-browser-e2e.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  atlas-legacy-backup-browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Backup and safety unit tests
+        run: bun test src/lib/backupRestore.test.ts src/lib/backupCryptoService.test.ts src/lib/backupCompatibility.test.ts
+
+      - name: Production build
+        run: bun run build
+
+      - name: Build exact previous PR base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach /tmp/klassio-atlas-old "$BASE_SHA"
+          cd /tmp/klassio-atlas-old
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Upgrade isolated local test server with unchanged Chrome profile
+        env:
+          NODE_ENV: production
+          PORT: 3100
+          APP_URL: http://localhost:3100
+          SESSION_SECRET: ci-backup-two-profiles-session-secret-longer-than-32-characters
+          LEHRERAPP_ACCESS_TEAM: ci-mobile-audit-access-2026
+          LEHRERAPP_ACCESS_EXTERNAL: ci-mobile-audit-external-2026
+          KLASSIO_DATA_DIR: /tmp/klassio-direct-upgrade-data
+          KLASSIO_E2E_BASE_URL: http://localhost:3100/login
+          KLASSIO_CHROME_A_URL: http://127.0.0.1:9282
+          KLASSIO_E2E_ACCESS_CODE: ci-mobile-audit-access-2026
+        run: |
+          set -euo pipefail
+          mkdir -p "$KLASSIO_DATA_DIR" /tmp/klassio-fresh-restore-downloads
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --remote-debugging-port=9282 --remote-allow-origins=* \
+            --user-data-dir=/tmp/klassio-direct-upgrade-chrome about:blank \
+            > /tmp/klassio-direct-upgrade-chrome.log 2>&1 &
+          CHROME_PID=$!
+          SERVER_PID=
+          cleanup() {
+            if [ -n "$SERVER_PID" ]; then kill "$SERVER_PID" 2>/dev/null || true; fi
+            kill "$CHROME_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          wait_health() {
+            for i in {1..60}; do
+              if curl --fail --silent http://localhost:3100/api/health | grep -q '"status":"ok"'; then return 0; fi
+              sleep 0.5
+            done
+            return 1
+          }
+          (cd /tmp/klassio-atlas-old && exec node dist/server.cjs) > /tmp/klassio-direct-upgrade-old.log 2>&1 &
+          SERVER_PID=$!
+          wait_health
+          KLASSIO_DIRECT_UPGRADE_PHASE=seed bun scripts/backup-fresh-device-browser-e2e.mjs
+          kill "$SERVER_PID"
+          wait "$SERVER_PID" || true
+          node dist/server.cjs > /tmp/klassio-direct-upgrade-new.log 2>&1 &
+          SERVER_PID=$!
+          wait_health
+          KLASSIO_DIRECT_UPGRADE_PHASE=verify bun scripts/backup-fresh-device-browser-e2e.mjs
+
+      - name: Upload non-secret browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: klassio-atlas-direct-upgrade-diagnostics
+          path: |
+            /tmp/klassio-direct-upgrade-old.log
+            /tmp/klassio-direct-upgrade-new.log
+            /tmp/klassio-direct-upgrade-chrome.log
+          if-no-files-found: ignore
+          retention-days: 3
