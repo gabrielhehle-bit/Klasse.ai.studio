@@ -486,7 +486,11 @@ async function checkSubjectWidgets(client) {
   await fill(client, 'Musik & Klänge: Bereich auswählen', 'rhythm');
   const rhythm = `${widget('sounds')}.querySelector('[aria-label="Rhythmus-Klopfer"]')`;
   await waitFor(client, 'Rhythmus is available within the music tool',
-    `${rhythm}?.querySelectorAll('[data-rhythm-step]').length === 4`);
+    `${rhythm}?.querySelectorAll('[data-rhythm-step]').length === 8`);
+  // The grade-three demo starts with two bars. Choose the known basic pattern
+  // before checking the exact next movement, instead of assuming grade one.
+  await evaluate(client, `Array.from(${rhythm}.querySelectorAll('button')).find(b=>b.textContent.trim()==='Grundmuster').click()`);
+  await waitFor(client, 'basic rhythm starts with stamping', `${rhythm}.querySelector('[data-rhythm-step="0"]').textContent.includes('Stampfen')`);
   await evaluate(client, `${rhythm}.querySelector('[data-rhythm-step="0"]').click()`);
   await waitFor(client, 'a tap edits the rhythm pattern',
     `${rhythm}.querySelector('[data-rhythm-step="0"]').textContent.includes('Patschen')`);
