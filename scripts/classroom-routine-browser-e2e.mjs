@@ -1659,8 +1659,18 @@ async function main() {
     await auditMenu('starsreview', 'Widget schließen');
     await openAuditWidget('kidattendance', 'Ich bin da!', 'Ich bin da!');
     const checkInRoot = `Array.from(document.querySelectorAll('[data-widget-type="kidattendance"]')).find(el=>el.getClientRects().length)`;
-    const checkInContent = `${checkInRoot}?.querySelector('[data-widget-content]')?.textContent`;
-    const checkInBefore = await evaluate(client, checkInContent);
+    // Compare every child's actual attendance status in the teacher view,
+    // not responsive text that changes when the widget is resized.
+    const checkInDialog = '[role="dialog"][aria-label="Lehrer-Anwesenheitskorrektur"]';
+    const attendanceSnapshot = async () => {
+      await evaluate(client, `${checkInRoot}.querySelector('button[aria-label="Anwesenheit bearbeiten: Da, Fehlt oder Entschuldigt"]').click()`);
+      await waitFor(client, 'check-in correction lists children', `Boolean(document.querySelector(${q(checkInDialog+' [role="group"][aria-label^="Anwesenheit von "]')}))`);
+      const snapshot = await evaluate(client, `JSON.stringify(Array.from(document.querySelectorAll(${q(checkInDialog+' [role="group"][aria-label^="Anwesenheit von "]')}), group => ({name:group.getAttribute('aria-label'),status:group.previousElementSibling.textContent.trim(),choices:Array.from(group.querySelectorAll('button[aria-pressed]'), button=>[button.getAttribute('aria-label'),button.getAttribute('aria-pressed')])})))`);
+      await evaluate(client, `Array.from(document.querySelectorAll(${q(checkInDialog+' button')})).find(b=>b.textContent.trim()==='Schließen').click()`);
+      await waitFor(client, 'check-in correction closes', `!document.querySelector(${q(checkInDialog)})`);
+      return snapshot;
+    };
+    const checkInBefore = await attendanceSnapshot();
     const statsTabs = `${checkInRoot}?.querySelector('[data-presence-behavior-stats] [role="tablist"]')`;
     for (let attempt = 0; attempt < 2; attempt++) {
       await evaluate(client, `${checkInRoot}.querySelector('button[aria-label="Ich bin da Statistik öffnen"]').click()`);
@@ -1676,7 +1686,8 @@ async function main() {
       await evaluate(client, `Array.from(${statsTabs}.querySelectorAll('[role="tab"]')).find(b=>b.textContent==='Letzte 6 Wochen').click()`);
       await waitFor(client, 'check-in statistics returns to recent weeks', `${statsTabs}?.querySelector('[aria-selected="true"]')?.textContent === 'Letzte 6 Wochen'`);
       await evaluate(client, `Array.from(${checkInRoot}.querySelectorAll('button')).find(b=>b.textContent.trim()==='Zur Anwesenheit zurück').click()`);
-      await waitFor(client, 'check-in attendance survives statistics round trip', `!${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && ${checkInContent} === ${q(checkInBefore)}`);
+      await waitFor(client, 'check-in attendance view returns', `! ${checkInRoot}?.querySelector('[data-presence-behavior-stats]') && Boolean(${checkInRoot}?.querySelector('button[aria-label="Ich bin da Statistik öffnen"]'))`);
+      if (await attendanceSnapshot() !== checkInBefore) throw new Error('Check-in attendance changed during statistics round trip.');
     }
     await auditMenu('kidattendance', 'Widget schließen');
     console.log('✓ Check-in widget: statistics opens twice, recent/year switches, selected year survives minimize, attendance remains unchanged.');
