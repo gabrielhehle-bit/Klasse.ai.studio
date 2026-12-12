@@ -839,13 +839,29 @@ async function main() {
     await clickSelector(client, waldruheWidget + ' button[aria-label="Widget-Menü öffnen"]');
     await clickButton(client, 'Widget schließen', true);
     await waitFor(client, 'Waldruhe closes cleanly', `!${waldruhePanel}`);
+    const archiveElement = 'dialog[aria-labelledby="cockpit-archive-title"]';
     const archiveDialog = 'dialog[open][aria-labelledby="cockpit-archive-title"]';
     const openArchiveCatalog = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector(${q(archiveDialog)}))`)) return;
+      // Native dialog.close() clears the open attribute before the asynchronous
+      // close event unmounts the React portal. Reopening before that event can
+      // race with onClose and immediately close the new archive.
+      await waitFor(client, 'previous archive portal unmounted', `!document.querySelector(${q(archiveElement)})`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
-        await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
-        await clickButton(client, 'Widget-Archiv', true);
+        const menu = '#klassio-cockpit-settings';
+        if (!await evaluate(client, `Boolean(document.querySelector(${q(menu)}))`)) {
+          await clickSelector(client, 'button[aria-label="Cockpit-Einstellungen"]');
+        }
+        await waitFor(client, 'cockpit settings menu open', `Boolean(document.querySelector(${q(menu)}))`);
+        const opened = await evaluate(client, `(() => {
+          const button=[...document.querySelectorAll('#klassio-cockpit-settings button')]
+            .find(b=>b.textContent.trim()==='Widget-Archiv'&&!b.disabled);
+          if(!button)return false;
+          button.click();return true;
+        })()`);
+        if(!opened)throw new Error('Archive action missing from cockpit settings.');
       }
       await waitFor(client, 'archive is open', `Boolean(document.querySelector(${q(archiveDialog)}))`);
     };
@@ -881,7 +897,8 @@ async function main() {
     const archivedTypes = new Set(await evaluate(client, `Array.from(document.querySelectorAll('[data-archived-widget]'), node => node.dataset.archivedWidget)`));
     if(!archivedTypes.has('dienste'))throw new Error('Saved duty unavailable in archive.');
     await clickSelector(client, 'button[aria-label="Widget-Archiv schließen"]');
-    await waitFor(client, 'archive catalogue closes', `!document.querySelector(${q(archiveDialog)})`);
+    await waitFor(client, 'archive catalogue closes and restores focus', `!document.querySelector(${q(archiveElement)}) &&
+      document.activeElement===document.querySelector('button[aria-label="Cockpit-Einstellungen"]')`);
 
     const openAuditWidget = async (type) => {
       const frame = `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}][data-widget-minimized="false"]')).some(el=>el.getClientRects().length)`;
