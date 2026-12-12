@@ -1412,8 +1412,14 @@ async function main() {
       if(overlap) throw new Error('Compass covers its explanation at zoom ' + zoom);
     }
     await evaluate(client, `document.documentElement.style.zoom='1'`);
-    await clickButton(client, 'Üben', true);
-    await waitFor(client, 'compass practice task', `document.querySelector('[data-compass-explanation]').textContent.includes('Stelle')`);
+    const compassModeButton = '[data-widget-type="compass"] [aria-label="Lernmodus"] button';
+    await clickSelector(client, compassModeButton+':nth-child(2)');
+    await waitFor(client, 'compass practice task', `(() => {
+      const root=document.querySelector('[data-widget-type="compass"]');
+      const panel=root?.querySelector('[data-compass-explanation]');
+      return Boolean(root?.querySelector('[aria-label="Lernmodus"] button:nth-child(2)[aria-pressed="true"]') &&
+        panel?.querySelector('h3')?.textContent.trim() && panel?.textContent.includes('Aufgabe'));
+    })()`);
     const compassDrag=await evaluate(client,`(() => {const r=document.querySelector('[data-widget-type="compass"]').getBoundingClientRect();return {x:r.x+80,y:r.y+23};})()`);
     await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...compassDrag});
     await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...compassDrag,button:'left',clickCount:1});
@@ -2604,11 +2610,18 @@ async function main() {
     }
 
     await clickMathText(compassRoot,'Üben');
-    await sleep(100); // Let the mode effect finish preparing its new round.
-    const compassTarget=await evaluate(client,`document.querySelector(${q(compassRoot+' h3')}).textContent.match(/Stelle (.+) ein/)[1]`);
-    const directionNames=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+    const compassGradeSelector=compassRoot+' label select';
+    await waitFor(client,'compass grade selector appears',`Boolean(document.querySelector(${q(compassGradeSelector)}))`);
+    // Stufe 1 intentionally uses an arrow instead of a direction name.
+    // Select it explicitly; solve the actual visible exercise below.
+    await evaluate(client,`(() => {const select=document.querySelector(${q(compassGradeSelector)});
+      const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;
+      setter.call(select,'1');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await waitFor(client,'compass grade one arrow task',`document.querySelector(${q(compassRoot+' [data-compass-explanation] h3')})?.textContent.includes('wie den Pfeil')`);
+    const compassTarget=await evaluate(client,`document.querySelector(${q(compassRoot+' [data-compass-explanation] h3')}).textContent.trim().split(':').pop().trim()`);
+    const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
     const directionLabels=['N','NO','O','SO','S','SW','W','NW'];
-    const expectedDirection=directionLabels[directionNames.indexOf(compassTarget)];
+    const expectedDirection=directionLabels[directionArrows.indexOf(compassTarget)];
     if(!expectedDirection)throw Error('Unknown visible compass direction: '+compassTarget);
     const wrongDirection=await evaluate(client,`Array.from(document.querySelectorAll(${q(compassRoot+' [aria-label="Himmelsrichtung wählen"] button')})).find(b=>b.textContent.trim()!==${q(expectedDirection)}).textContent.trim()`);
     await clickMathText(compassRoot,wrongDirection);await clickMathText(compassRoot,'Prüfen');
