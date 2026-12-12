@@ -115,7 +115,7 @@ export const IndividualProfileView: React.FC<IndividualProfileViewProps> = ({
     return (
       <div className="space-y-6">
         {/* Compact Student Header */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 rounded-lg bg-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 font-bold text-base flex items-center justify-center shadow-2xs">
               {student.vorname?.[0]}{student.nachname?.[0]}
@@ -178,7 +178,7 @@ export const IndividualProfileView: React.FC<IndividualProfileViewProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Student Header Card */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 rounded-lg bg-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-base flex items-center justify-center shadow-2xs">
             {student.vorname?.[0]}{student.nachname?.[0]}
@@ -262,7 +262,7 @@ export const IndividualProfileView: React.FC<IndividualProfileViewProps> = ({
           return (
             <div
               key={domain.id}
-              className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 space-y-4"
+              className="bg-white rounded-lg border border-slate-200/90 p-4 space-y-4"
             >
               {/* Domain Title bar */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -295,7 +295,7 @@ export const IndividualProfileView: React.FC<IndividualProfileViewProps> = ({
                     <div
                       key={comp.id}
                       onClick={() => onOpenCompetencyDetail(comp)}
-                      className="group p-3.5 rounded-2xl border border-slate-200/80 hover:border-indigo-300 bg-slate-50/50 hover:bg-white hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-3"
+                      className="group p-3.5 rounded-md border border-slate-200/80 hover:border-indigo-300 bg-slate-50/50 hover:bg-white transition-colors cursor-pointer flex flex-col justify-between gap-3"
                     >
                       {/* Top: Competency name & description */}
                       <div className="space-y-1">
