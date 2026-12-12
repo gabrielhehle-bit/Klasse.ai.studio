@@ -1905,11 +1905,15 @@ async function main() {
       const calmState = `document.querySelector('${calm} [data-calm-playing]')`;
       const masterLabel = await evaluate(client, `Array.from(document.querySelectorAll('${calm} input[type="range"]')).find(i=>['Gesamtlautstärke','Master-Lautstärke'].includes(i.getAttribute('aria-label'))).getAttribute('aria-label')`);
       await setInputByLabel(client, masterLabel, '35');
-      const windChip = calm+' #calmrain-track-btn-wind';
-      if(await evaluate(client, `document.querySelector('${windChip}')?.getAttribute('aria-pressed')!=='true'`)) await clickSelector(client, windChip);
-      await evaluate(client, `Array.from(document.querySelectorAll('${calm} button')).find(b=>b.textContent.trim()==='Regler').click()`);
-      await waitFor(client, 'focus sound mixer exposes wind volume', `Boolean(document.querySelector('${calm} [aria-label="Lautstärke für Wind"]'))`);
-      await setInputByLabel(client, 'Lautstärke für Wind', '25');
+      // The compact mixer uses chips; the standard mixer exposes tracks and sliders together.
+      const windChip = calm+' #calmrain-track-btn-wind, '+calm+' button[aria-label^="Wind "]';
+      await waitFor(client, 'focus sound wind toggle available', `Boolean(document.querySelector(${q(windChip)}))`);
+      if(await evaluate(client, `document.querySelector(${q(windChip)})?.getAttribute('aria-pressed')!=='true'`)) await clickSelector(client, windChip);
+      await evaluate(client, `Array.from(document.querySelectorAll('${calm} button')).find(b=>b.textContent.trim()==='Regler')?.click()`);
+      const windSlider = calm+' [aria-label="Lautstärke für Wind"], '+calm+' [aria-label="Lautstärke Wind"]';
+      await waitFor(client, 'focus sound mixer exposes enabled wind volume', `Boolean(document.querySelector(${q(windSlider)}) && !document.querySelector(${q(windSlider)}).disabled)`);
+      const windVolumeLabel = await evaluate(client, `document.querySelector(${q(windSlider)}).getAttribute('aria-label')`);
+      await setInputByLabel(client, windVolumeLabel, '25');
       await clickSelector(client, calm+' [aria-label="Klangdauer 5m"]');
       await clickSelector(client, calm+' [id^="calmrain-toggle-btn-"]');
       await waitFor(client, 'focus sounds start a genuine Chrome audio context and timer', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>290 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].state==='running' && Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
@@ -1918,7 +1922,7 @@ async function main() {
       await auditMenu('calmrain', 'Minimieren');
       await openAuditWidget('calmrain', 'Fokus-Klänge');
       await waitFor(client, 'focus sounds retain playing muted state and timer on restore', `${calmState}?.dataset.calmPlaying==='true' && Number(${calmState}?.dataset.calmRemaining)>280 && window.__auditCalmContexts.length===1 && window.__auditCalmContexts[0].auditGains[0].gain.value===0 && document.querySelector('${calm} [aria-label="Klangdauer 5m"]')?.getAttribute('aria-pressed')==='true'`);
-      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.value==='25' && document.querySelector('${calm} [aria-label="Lautstärke für Wind"]')?.disabled===false`);
+      await waitFor(client, 'focus sound mixer selection and volume survive restore', `document.querySelector(${q(windSlider)})?.value==='25' && document.querySelector(${q(windSlider)})?.disabled===false`);
       await setInputByLabel(client, masterLabel, '35');
       await waitFor(client, 'focus sounds restore selected audible gain', `Math.abs(window.__auditCalmContexts[0].auditGains[0].gain.value-0.35)<0.001`);
       await clickSelector(client, calm+' [aria-label="Klangdauer Endlos"]');

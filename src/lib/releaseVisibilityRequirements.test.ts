@@ -36,7 +36,7 @@ test('login uses classic KLASSIO surfaces, petrol accent tokens and accessible l
   const login = readFileSync('src/components/AccessGate.tsx', 'utf8');
   assert.match(app, /data-style="classic_light" className="relative min-h-screen bg-app-bg font-sans"/);
   assert.match(login, /data-klassio-login/);
-  assert.match(login, /bg-surface-card rounded-2xl/);
+  assert.match(login, /bg-surface-card rounded-lg/);
   assert.match(login, /bg-accent hover:bg-accent-hover/);
   assert.doesNotMatch(login, /bg-slate-950|bg-indigo-|blur-3xl|shadow-indigo/);
   for (const id of ['klassio-login-email', 'klassio-login-code', 'klassio-login-access']) {
