@@ -22,7 +22,7 @@ interface CockpitWidgetGroup {
 
 export const COCKPIT_TEACHING_WIDGET_SECTIONS = [
   { id: 'core', label: 'Kernwidgets', icon: '🧩', widgets: ['kidattendance', 'waldruhe', 'timeline', 'instruction', 'timer', 'groups'] },
-  { id: 'classroom', label: 'Klassenalltag', icon: '🎒', widgets: ['tischcheck', 'classweeklyplan'] },
+  { id: 'classroom', label: 'Klassenalltag', icon: '🎒', widgets: ['tischcheck', 'classweeklyplan', 'klassenglas'] },
   { id: 'mathe', label: 'Mathe', icon: '🔢', widgets: ['zahlenraum', 'kopfrechnen', 'geometry'] },
   { id: 'deutsch', label: 'Deutsch', icon: '📖', widgets: ['vocabulary', 'wortsatzwerkstatt'] },
   { id: 'sachunterricht', label: 'Sachunterricht', icon: '🌍', widgets: ['compass', 'watercycle'] },
@@ -30,7 +30,7 @@ export const COCKPIT_TEACHING_WIDGET_SECTIONS = [
   { id: 'play', label: 'Spiele', icon: '🎲', widgets: ['dice'] },
 ] as const satisfies readonly { id: string; label: string; icon: string; widgets: readonly CockpitWidgetLibraryId[] }[];
 
-const integratedWidgetIds = new Set<CockpitWidgetLibraryId>(['timer', 'zahlenraum', 'sounds']);
+const integratedWidgetIds = new Set<CockpitWidgetLibraryId>(['timer', 'zahlenraum', 'sounds', 'klassenglas']);
 
 function makeWidgetGroup(id: CockpitWidgetLibraryId): CockpitWidgetGroup {
   const planned = PLANNED_COCKPIT_WIDGETS.find(group => group.id === id);
