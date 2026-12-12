@@ -1694,8 +1694,8 @@ async function main() {
     await sleep(250);
     await screenshot(client, 'widget-kernwidgets');
     await clickButton(client, 'Klassenalltag');
-    await waitFor(client, 'the classroom category contains two practical tools',
-      `${coreCards} === 'tischcheck,classweeklyplan'`);
+    await waitFor(client, 'the classroom category contains three practical tools including the class goal',
+      `${coreCards} === 'tischcheck,classweeklyplan,klassenglas'`);
     for (const [category, tools] of [
       ['Mathe', 'zahlenraum,kopfrechnen,geometry'],
       ['Deutsch', 'vocabulary,wortsatzwerkstatt'],
