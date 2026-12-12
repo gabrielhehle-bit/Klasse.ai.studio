@@ -1338,10 +1338,27 @@ async function main() {
     await clickButton(client, 'Tafelfläche', true);
     await evaluate(client, `document.querySelector('[data-widget-type="calculator"] button[aria-label="Größeneinstellung schließen"]').click()`);
     await sleep(400);
-    await waitFor(client, 'board-size preset leaves room for its lower grips above the dock', `(() => {
-      const frame = document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();
-      const dock = document.querySelector('.klassio-widget-dock').getBoundingClientRect();
-      return frame.bottom + 12 <= dock.top;
+    await waitFor(client, 'board-size preset leaves room for lower grips within the available board', `(() => {
+      const widget = document.querySelector('[data-widget-type="calculator"]');
+      const stage = document.querySelector('#widget-board-stage');
+      if(!widget || !stage) return false;
+      const frame = widget.getBoundingClientRect();
+      const board = stage.getBoundingClientRect();
+      const dock = document.querySelector('.klassio-widget-dock');
+      const archive = document.querySelector('#open-cockpit-widget-archive');
+      // The legacy calculator lives in the archive, where the normal dock
+      // is intentionally absent. Continue checking real clearance in both views.
+      if(!dock && !archive) return false;
+      const strips = [...(stage.closest('.klassio-cockpit-shell')?.querySelectorAll('.klassio-widget-dock, .klassio-minimized-strip') || [])]
+        .map(el=>el.getBoundingClientRect()).filter(r=>r.height>0 && r.top>board.top);
+      const bottom = Math.min(board.bottom, ...strips.map(r=>r.top));
+      const grips = ['s','sw','se'].map(direction=>widget.querySelector('[data-widget-resize="'+direction+'"]'));
+      return frame.bottom + 12 <= bottom && grips.every(grip=>{
+        if(!grip)return false;
+        const r=grip.getBoundingClientRect();
+        const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return r.width>0 && r.height>0 && r.bottom<=bottom && Boolean(hit && grip.contains(hit));
+      });
     })()`);
     const resizeBox = () => evaluate(client, `(() => {const r=document.querySelector('[data-widget-type="calculator"]').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);
     const dragResize = async (direction, dx, dy) => {
