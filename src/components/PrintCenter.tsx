@@ -1637,10 +1637,10 @@ export default function PrintCenter() {
       ` }} />
 
       {/* Screen View Cockpit Framework */}
-      <div className="print-center-overlay-parent max-w-7xl mx-auto space-y-4 pb-24 px-4 md:px-6 print:p-0" data-zoom-container={zoomLevel} data-print-theme={printTheme}>
+      <div data-atlas-print-center className="print-center-overlay-parent max-w-7xl mx-auto space-y-4 pb-24 px-4 md:px-6 print:p-0" data-zoom-container={zoomLevel} data-print-theme={printTheme}>
         
         {/* Simplified Header */}
-        <div className="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/90 shadow-2xs relative no-print">
+        <div className="bg-white rounded-lg p-4 md:p-5 border border-slate-200/90 relative no-print">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-3xs">
@@ -1834,7 +1834,7 @@ export default function PrintCenter() {
         </div>}
 
         {/* Document catalogue: step 1 */}
-        <div id="print-center-catalog" className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3.5 no-print shadow-2xs scroll-mt-4">
+        <div id="print-center-catalog" className="bg-white rounded-lg border border-slate-200/90 p-4 space-y-3.5 no-print scroll-mt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-semibold text-slate-900">1. Dokument auswählen</h2>
@@ -1888,7 +1888,7 @@ export default function PrintCenter() {
 
           {/* Grid of Templates */}
           {filteredTemplates.length > 0 ? (
-            <div data-testid="print-template-grid" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5">
+            <div data-testid="print-template-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
               {filteredTemplates.map(t => {
                 const IconComp = t.icon;
                 const isSel = activeTemplate === t.id;
@@ -1907,34 +1907,34 @@ export default function PrintCenter() {
                           document.getElementById('print-center-configuration')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                       }}
-                    className={`group min-h-20 rounded-xl border p-3 text-left flex items-center gap-3 transition-colors cursor-pointer sm:h-28 sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 ${
+                    className={`group min-h-20 rounded-md border p-3 text-left flex items-center gap-3 transition-colors cursor-pointer sm:items-start ${
                       isSel
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md ring-2 ring-emerald-600/20'
-                        : 'bg-slate-50/70 hover:bg-white border-slate-200/80 text-slate-700 hover:border-slate-300 shadow-3xs'
+                        ? 'bg-emerald-50 text-emerald-950 border-emerald-600'
+                        : 'bg-white hover:bg-slate-50 border-slate-200/80 text-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className={`w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center ${
-                        isSel ? 'bg-white/20 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                        isSel ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-50 text-slate-700 border border-slate-200'
                       }`}>
                         <IconComp size={15} />
                       </div>
-                      <span className={`hidden sm:inline-flex text-[0.5625rem] font-black uppercase px-1.5 py-0.5 rounded ${
+                      <span className={`sr-only text-[0.5625rem] font-semibold px-1.5 py-0.5 rounded ${
                         isSel ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
                       }`}>
                         {t.badge}
                       </span>
                     </div>
 
-                    <div className="min-w-0 flex-1 sm:flex-none">
-                      <div className="text-sm font-semibold leading-snug tracking-tight sm:text-xs">{t.label}</div>
-                      <div className={`mt-1 text-xs font-medium leading-snug line-clamp-2 sm:line-clamp-1 sm:text-[0.6875rem] ${
-                        isSel ? 'text-emerald-100' : 'text-slate-400'
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold leading-snug">{t.label}</div>
+                      <div className={`mt-1 text-xs font-medium leading-snug line-clamp-2 ${
+                        isSel ? 'text-emerald-800' : 'text-slate-600'
                       }`}>
                         {t.desc}
                       </div>
                     </div>
-                    {isSel && <Check size={18} aria-hidden="true" className="shrink-0 sm:hidden" />}
+                    {isSel && <Check size={18} aria-hidden="true" className="shrink-0" />}
                   </button>
                 );
               })}
@@ -1955,7 +1955,7 @@ export default function PrintCenter() {
         </div>
 
         {/* The selected document stays visible even when the catalogue is filtered. */}
-        <div className="bg-slate-900 text-white p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 no-print shadow-sm" data-testid="print-selected-template">
+        <div className="bg-slate-900 text-white p-3 rounded-lg flex flex-wrap items-center justify-between gap-3 no-print" data-testid="print-selected-template">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-black">
               ✓
@@ -1991,8 +1991,8 @@ export default function PrintCenter() {
             </div>
 
             {/* Print defaults stay available without making teachers configure them for every report. */}
-            <details data-testid="print-center-advanced-format" className="group rounded-3xl border border-slate-200/80 bg-white shadow-inner">
-              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-3xl p-5 text-sm font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-600">
+            <details data-testid="print-center-advanced-format" className="group rounded-lg border border-slate-200/80 bg-white">
+              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg p-4 text-sm font-semibold text-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-600">
                 <span className="flex items-center gap-2"><Sliders size={16} className="text-slate-500" /> Druckformat anpassen <span className="text-xs font-normal text-slate-500">(optional)</span></span>
                 <span aria-hidden="true" className="text-slate-500 transition-transform group-open:rotate-180">⌄</span>
               </summary>
