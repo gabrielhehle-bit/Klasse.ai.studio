@@ -11,6 +11,12 @@ on:
       - 'src/lib/backupRestore.ts'
       - 'src/lib/backupCryptoService.ts'
       - 'src/lib/secureStorageService.ts'
+      # Entry and onboarding changes must also preserve the existing vault.
+      - 'src/components/AccessGate.tsx'
+      - 'src/components/VaultGate.tsx'
+      - 'src/components/SetupWizardCore.tsx'
+      - 'src/components/PublicWelcome.tsx'
+      - 'src/components/EmailAccountLogin.tsx'
   push:
     branches: [main, test/backup-fresh-device-real-chrome-20261116]
     paths:
