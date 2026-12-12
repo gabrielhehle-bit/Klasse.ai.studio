@@ -776,8 +776,16 @@ async function main() {
     await waitFor(client, 'reset also corrects subject participation in the gradebook', bookPointsExpression + ' === ' + initialBookPoints);
     await clickSidebar(client, 'Lehrercockpit');
     await client.send('Emulation.setDeviceMetricsOverride', { width:1366, height:768, deviceScaleFactor:1, mobile:false });
+    const openTeachingWidgetPicker = async () => {
+      if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
+        await clickButton(client, 'Zurück zur Tafel', true);
+      }
+      const selector = '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]';
+      await waitFor(client, 'teaching dock add control visible and enabled', `(() => {const button=document.querySelector(${q(selector)});return Boolean(button && !button.disabled && button.getClientRects().length);})()`);
+      await clickSelector(client, selector);
+    };
     // The normal picker stays small; exact legacy names remain available separately.
-    await clickSelector(client, '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]');
+    await openTeachingWidgetPicker();
     await clickButton(client, 'Kernwidgets');
     await waitFor(client, 'regular picker has six core entries', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length === 6`);
     await waitFor(client, 'student-list resize grip is removed while choosing widgets', `!document.querySelector('[aria-label="Breite der Schülerliste ändern"]')`);
@@ -808,7 +816,7 @@ async function main() {
         && !document.querySelector('.klassio-widget-library-sidebar')?.textContent.includes('Weitere Widgets')`);
     await evaluate(client, `document.querySelector('button[aria-label="Widget-Bibliothek schließen"]').click()`);
     await waitFor(client, 'student-list resize grip returns after closing the picker', `Boolean(document.querySelector('[aria-label="Breite der Schülerliste ändern"]'))`);
-    await clickSelector(client, '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]');
+    await openTeachingWidgetPicker();
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Shy Safari');
     await waitFor(client, 'Waldruhe is listed as a core widget', `Boolean(document.querySelector('button[aria-label="Waldruhe (Shy Safari) öffnen"]'))`);
@@ -1480,7 +1488,7 @@ async function main() {
       await auditMenu(type,'Widget schließen');
     }
     // The regular time entry is one working tool, with independent state per mode.
-    await clickSelector(client, '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]');
+    await openTeachingWidgetPicker();
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Stoppuhr');
     await waitFor(client, 'time search opens one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-timer"] [data-widget-card-action="variants"]')`);
@@ -1795,7 +1803,7 @@ async function main() {
       await auditMenu(type, 'Widget schließen');
     }
     // One class goal, three direct visualizations; display changes never reset progress.
-    await clickSelector(client, '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]');
+    await openTeachingWidgetPicker();
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Ziel-Thermometer');
     await waitFor(client, 'goal variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-klassenglas"] [data-widget-card-action="variants"]')`);
@@ -3585,7 +3593,7 @@ async function main() {
     await clickSelector(client,fairRoot+' [aria-label="Runden-Übersicht schließen"]');await waitFor(client,'paused classmates do not produce false completion',`!document.querySelector(${q(fairRoot)}).textContent.includes('Alle waren einmal dran!')&&document.querySelector(${q(fairRoot+' [aria-label="Nächstes Kind aufrufen"]')}).disabled`);
     await clickSelector(client,fairRoot+' [aria-label="Neue Runde"]');await practiceScreen('faircall');await auditMenu('faircall','Widget schließen');
 
-    await clickSelector(client, '.klassio-widget-dock button[aria-label="Weitere Widgets hinzufügen"]');
+    await openTeachingWidgetPicker();
     await clickButton(client, 'Kernwidgets');
     await setInputByLabel(client, 'Widget suchen', 'Glücksrad');
     await waitFor(client, 'random variants are one integrated entry', `document.querySelectorAll('[data-testid^="cockpit-core-group-"]').length===1 && !document.querySelector('[data-testid="cockpit-core-group-groups"] [data-widget-card-action="variants"]')`);
