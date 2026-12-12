@@ -668,6 +668,15 @@ async function main() {
       for (const width of [390,820,1440]) {
         await client.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false});
         await sleep(400);
+        if (key === 'hub' && width === 390) {
+          await waitFor(client,'mobile week check readable status and separate action row',`(() => {
+            const panel=document.querySelector('[data-testid="planning-preparation-status"]');
+            const status=panel?.querySelector('[role="status"]')?.getBoundingClientRect();
+            const action=panel?.querySelector('button')?.getBoundingClientRect();
+            return Boolean(status && action && status.width>=100 &&
+              action.top>=status.bottom-1 && action.height>=43.5);
+          })()`);
+        }
         if (key === 'weekly' && width === 390) {
           // Exercise the mobile day-card surface in real Chrome, not just the
           // wide grid's horizontal scrolling layout.
