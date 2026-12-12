@@ -170,7 +170,7 @@ async function assertWeeklyEntries(c,entry,absent){
   if(absent && await evalPage(c,'document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(absent.homework)+')'))throw new Error('Unexpected homework from replaced or unimported state');
   await click(c,'button[aria-label="Hausübungen schließen"]');
 }
-async function comparePlanningBackup(c,before){
+async function comparePlanningBackup(c,before,password=OTHER_PASSWORD){
   const dir=path.join(DOWNLOAD_DIR,'restored');
   await fs.mkdir(dir,{recursive:true});
   await goTo(c,'datensicherung','Datensicherung');
@@ -183,7 +183,7 @@ async function comparePlanningBackup(c,before){
     await sleep(200);
   }
   if(!file)throw new Error('Missing restored encrypted backup');
-  const after=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),OTHER_PASSWORD)).appState;
+  const after=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),password)).appState;
   for(const key of ['wochenplanung','hausuebungen']){
     if(!isDeepStrictEqual(before[key],after[key]))throw new Error('Restored planning field differs: '+key);
   }
@@ -270,7 +270,72 @@ async function chooseFile(c,fileName,dialogPlan) {
 }
 function plan(type,accept,text){return {type,accept,text};}
 
+async function unlockExisting(c,password){
+  await until(c,'existing login, vault or navigation', 'Boolean(document.querySelector("nav[aria-label=Hauptnavigation]")) || Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren") || Boolean(document.querySelector("#klassio-login-access"))');
+  if(await evalPage(c,'Boolean(document.querySelector("#klassio-login-access"))')){
+    await fill(c,'Zugangscode',CODE);await clickText(c,'Klassio öffnen');
+    await until(c,'existing vault or navigation','Boolean(document.querySelector("nav[aria-label=Hauptnavigation]")) || Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren")');
+  }
+  if(await evalPage(c,'Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Tresor entsperren")')){
+    await fill(c,'Tresor-Passwort',password);await clickText(c,'Tresor entsperren');
+  }
+  await until(c,'existing vault unlocked without new setup','Boolean(document.querySelector("nav[aria-label=Hauptnavigation]"))');
+}
+
+async function directUpgradePhase(phase){
+  if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
+  const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
+  const metaFile=path.join(DOWNLOAD_DIR,'upgrade-metadata.json');
+  try{
+    if(phase==='seed'){
+      await enterDemo(c,PASSWORD);
+      await setAssessment(c,markerA);
+      const entry=await setWeeklyEntries(c,planA);
+      await goTo(c,'datensicherung','Datensicherung');
+      await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
+      await clickText(c,'Sicherung herunterladen');
+      let file;
+      for(let i=0;i<100;i++){
+        const files=(await fs.readdir(DOWNLOAD_DIR)).filter(n=>/^Klassio_Sicherung_.*\.json$/.test(n));
+        if(files.length===1){file=path.join(DOWNLOAD_DIR,files[0]);break;}
+        await sleep(200);
+      }
+      if(!file)throw new Error('Missing pre-upgrade encrypted backup');
+      const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
+      if(!scripts.length)throw new Error('No old version script identity');
+      const before=await evalPage(c,'performance.timeOrigin');
+      c.allowReloadBeforeUnload=true;
+      await c.send('Page.reload',{ignoreCache:true});
+      await until(c,'old version reload completed','performance.timeOrigin>'+before);
+      c.allowReloadBeforeUnload=false;
+      await unlockExisting(c,PASSWORD);
+      await assertMarker(c,markerA,true);
+      await assertWeeklyEntries(c,entry);
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts}));
+      console.log('PASS Existing data persisted on old version before replacement');
+    }else{
+      const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
+      await unlockExisting(c,PASSWORD);
+      await until(c,'Atlas navigation loaded','Boolean(document.querySelector("[data-atlas-sidebar]"))');
+      const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
+      if(isDeepStrictEqual(scripts,meta.scripts))throw new Error('Old client bundle still loaded');
+      await assertMarker(c,markerA,true);
+      await assertWeeklyEntries(c,meta.entry);
+      const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
+      await comparePlanningBackup(c,original,PASSWORD);
+      console.log('PASS Same browser profile and origin preserved old data without importing a backup');
+    }
+    if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
+  }finally{
+    try{await c.send('Page.close');}catch{}
+    c.close();
+  }
+}
+
 await fs.mkdir(DOWNLOAD_DIR,{recursive:true});
+if(process.env.KLASSIO_DIRECT_UPGRADE_PHASE){
+  await directUpgradePhase(process.env.KLASSIO_DIRECT_UPGRADE_PHASE);
+}else{
 const first=await openBrowser(process.env.KLASSIO_CHROME_A_URL||'http://127.0.0.1:9282');
 const second=await openBrowser(process.env.KLASSIO_CHROME_B_URL||'http://127.0.0.1:9283');
 try {
@@ -370,4 +435,6 @@ try {
 } finally {
   first.close();
   second.close();
+}
+
 }
