@@ -175,7 +175,7 @@ export default function PlanungHub() {
           )}
         </div>
         <div data-testid="planning-preparation-status"
-          className="flex flex-wrap items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-md border border-[var(--border)] bg-[var(--surface2)] p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           <span aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--text2)]">
             {preparation.kind === 'topics-entered' ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}
           </span>
@@ -189,7 +189,7 @@ export default function PlanungHub() {
             )}
           </div>
           <button type="button" onClick={() => setPage('planungszentrale')}
-            className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)]">
+            className="col-span-2 min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] sm:col-span-1 sm:w-auto">
             Wochen-Check öffnen
           </button>
         </div>
