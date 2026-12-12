@@ -1919,15 +1919,11 @@ export default function PrintCenter() {
                       }`}>
                         <IconComp size={15} />
                       </div>
-                      <span className={`sr-only text-[0.5625rem] font-semibold px-1.5 py-0.5 rounded ${
-                        isSel ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
-                      }`}>
-                        {t.badge}
-                      </span>
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold leading-snug">{t.label}</div>
+                      <span className="hidden sm:block text-[0.6875rem] font-medium text-slate-600 mt-0.5">{t.badge}</span>
                       <div className={`mt-1 text-xs font-medium leading-snug line-clamp-2 ${
                         isSel ? 'text-emerald-800' : 'text-slate-600'
                       }`}>
