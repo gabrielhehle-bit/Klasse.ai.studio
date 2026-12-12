@@ -923,25 +923,25 @@ export default function Attendance() {
   const validationErrors = getValidationErrors();
 
   return (
-    <div className="space-y-4 max-w-6xl mx-auto pb-12">
+    <div data-atlas-attendance className="space-y-4 max-w-6xl mx-auto pb-12">
       {/* ========================================================= */}
       {/* 3. SIMPLIFIED HEADER SECTION                             */}
       {/* ========================================================= */}
-      <header className="min-w-0 bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 print:hidden flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <header className="min-w-0 bg-white rounded-lg p-3 sm:p-4 border border-slate-200/80 print:hidden flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Title, Date & Class */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3 md:w-auto">
           <button
             onClick={() => navDate(-1)}
             aria-label="Vorheriger Schultag"
             title="Vorheriger Schultag"
-            className="flex h-10 w-10 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200/70 transition-all active:scale-95 cursor-pointer shrink-0"
+            className="flex h-11 w-11 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200/70 transition-colors cursor-pointer shrink-0"
           >
             <ChevronLeft size={20} />
           </button>
 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-              <h1 className="text-[0.9375rem] sm:text-[1.125rem] font-black text-slate-900 tracking-tight leading-none uppercase">
+              <h1 className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight leading-tight">
                 Anwesenheit
               </h1>
               {classLabel && (
@@ -974,7 +974,7 @@ export default function Attendance() {
             onClick={() => navDate(1)}
             aria-label="Nächster Schultag"
             title="Nächster Schultag"
-            className="flex h-10 w-10 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200/70 transition-all active:scale-95 cursor-pointer shrink-0"
+            className="flex h-11 w-11 items-center justify-center hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200/70 transition-colors cursor-pointer shrink-0"
           >
             <ChevronRight size={20} />
           </button>
@@ -986,7 +986,7 @@ export default function Attendance() {
             type="button"
             onClick={() => setShowOnlyOpen(previous => !previous)}
             aria-pressed={showOnlyOpen}
-            className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+            className={`min-h-11 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
               showOnlyOpen ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
@@ -999,7 +999,7 @@ export default function Attendance() {
           <button
             onClick={handleCompleteCheck}
             disabled={isFree || sortedStudents.length === 0 || activeHours.length === 0 || isChecked}
-            className={`min-h-11 min-w-0 px-2 sm:px-4 py-2.5 rounded-xl text-[0.75rem] font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95 shadow-sm ${
+            className={`min-h-11 min-w-0 px-2 sm:px-4 py-2.5 rounded-md text-[0.75rem] font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95 shadow-sm ${
               isChecked
                 ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-600/10"
                 : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10"
@@ -1237,7 +1237,7 @@ export default function Attendance() {
       {/* FREE / HOLIDAY STATE                                      */}
       {/* ========================================================= */}
       {isFree ? (
-        <div className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50/50 to-white px-6 py-10 text-center shadow-xs print:hidden">
+        <div className="rounded-lg border border-rose-200 bg-rose-50/40 px-6 py-10 text-center print:hidden">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-600 shadow-xs">
             <Calendar size={24} />
           </div>
@@ -1274,7 +1274,7 @@ export default function Attendance() {
         /* ========================================================= */
         /* 5. SIMPLIFIED MAIN STUDENT LIST (COMPACT & HOURLY)        */
         /* ========================================================= */
-        <div className="min-w-0 bg-white rounded-2xl shadow-xs border border-slate-200/80 print:hidden overflow-hidden">
+        <div className="min-w-0 bg-white rounded-lg border border-slate-200/80 print:hidden overflow-hidden">
           {showOnlyOpen && visibleStudents.length === 0 && sortedStudents.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
               <span>Keine offenen Anwesenheitseinträge mehr für diesen Tag.</span>
@@ -1414,11 +1414,11 @@ export default function Attendance() {
                     {/* Right: Status Toggle & Quick Reason */}
                     <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:gap-2 sm:w-auto sm:shrink-0">
                       {/* Presence Toggle Buttons */}
-                      <div className="inline-flex min-w-0 flex-1 sm:flex-none p-0.5 rounded-xl bg-slate-100 border border-slate-200/80">
+                      <div className="inline-flex min-w-0 flex-1 sm:flex-none p-0.5 rounded-md bg-slate-100 border border-slate-200/80">
                         <button
                           type="button"
                           onClick={() => setWholeDay(s.id, "a")}
-                          className={`min-h-10 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg text-[0.75rem] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          className={`min-h-11 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-md text-[0.75rem] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1 ${
                             isPresent
                               ? "bg-emerald-600 text-white shadow-xs"
                               : "text-slate-600 hover:text-emerald-700"
@@ -1437,7 +1437,7 @@ export default function Attendance() {
                             setReasonMenuPlacement(null);
                             setActiveReasonSid(s.id);
                           }}
-                          className={`min-h-10 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg text-[0.75rem] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          className={`min-h-11 min-w-0 flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-md text-[0.75rem] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1 ${
                             isAbsent
                               ? isUnexcused
                                 ? "bg-rose-600 text-white shadow-xs"
@@ -1493,7 +1493,7 @@ export default function Attendance() {
                                 initial={{ opacity: 0, y: 5, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                                className="fixed z-[1000] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 text-[0.75rem] shadow-2xl space-y-1"
+                                className="fixed z-[1000] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-2 text-[0.75rem] shadow-xl space-y-1"
                               >
                                 <div className="px-2 py-1 font-black text-slate-400 uppercase text-[0.5625rem] tracking-wider">
                                   Grund wählen
@@ -1559,7 +1559,7 @@ export default function Attendance() {
                           setCurrentFehlstunden(initialVal);
                           setActiveFehlstundenSid(s.id);
                         }}
-                        className={`min-h-10 min-w-10 px-2 py-1.5 rounded-lg text-[0.75rem] font-black transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-1.5 ${
+                        className={`min-h-11 min-w-11 px-2 py-1.5 rounded-md text-[0.75rem] font-semibold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-1.5 ${
                           studentFehlstunden > 0
                             ? "bg-indigo-100 text-indigo-800 border border-indigo-200 shadow-xs hover:bg-indigo-200"
                             : "text-slate-400 hover:text-slate-700 hover:bg-slate-100 border border-transparent"
@@ -1584,7 +1584,7 @@ export default function Attendance() {
                           setCurrentDelay(details?.verspaetung || 0);
                           setActiveDelaySid(s.id);
                         }}
-                        className={`min-h-10 min-w-10 p-1.5 rounded-lg transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 ${
+                        className={`min-h-11 min-w-11 p-1.5 rounded-md transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 ${
                           details?.verspaetung
                             ? "bg-orange-100 text-orange-700"
                             : "text-slate-400 hover:bg-slate-100"
@@ -1601,7 +1601,7 @@ export default function Attendance() {
                           setActiveNoteSid(s.id);
                           setCurrentNote(details?.notiz || "");
                         }}
-                        className={`min-h-10 min-w-10 p-1.5 rounded-lg transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 ${
+                        className={`min-h-11 min-w-11 p-1.5 rounded-md transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0 ${
                           details?.notiz
                             ? "bg-emerald-100 text-emerald-700"
                             : "text-slate-400 hover:bg-slate-100"
