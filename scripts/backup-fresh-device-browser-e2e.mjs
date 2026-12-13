@@ -1198,9 +1198,11 @@ async function directUpgradePhase(phase){
       })()`);
       await until(c,'historical duty favorite persisted before upgrade',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       const dutiesSeed=await seedDutiesData(c);
-      const behaviorSeed=await seedBehavior(c,diagnosticSeed.id);
+      // Preserve the already validated pointer-layout sequence. Exercise the
+      // independent sidebar and notes scenario only after geometry is saved.
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
+      const behaviorSeed=await seedBehavior(c,diagnosticSeed.id);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
