@@ -1162,6 +1162,77 @@ async function assertBehaviorUI(c,seed){
   await until(c,'Atlas preserves private pinned behavior note',`(() => {const p=Array.from(document.querySelectorAll('div,p')).find(e=>e.childElementCount===0&&e.textContent.trim()===${q(upgradeBehaviorNote)});let node=p;while(node&&!node.querySelector('button[aria-label="Notiz lösen"][aria-pressed="true"]'))node=node.parentElement;return Boolean(node&&node!==document.body);})()`);
 }
 
+
+const upgradeSecondClass='1B Atlas QA';
+const upgradeSecondPupil='Atlas Zweitklasse';
+const classPicker='[aria-label="Klasse auswählen"]';
+async function readActiveClassChoice(c){
+  await goTo(c,'klasse','Klasse');
+  await until(c,'class picker ready','Boolean(document.querySelector("#class-hub-picker"))');
+  return evalPage(c,`(() => {const e=document.querySelector('#class-hub-picker');return {id:e.value,label:e.selectedOptions[0]?.textContent.trim()};})()`);
+}
+async function switchUpgradeClass(c,id){
+  await readActiveClassChoice(c);
+  const changed=await evalPage(c,`(() => {const e=document.querySelector('#class-hub-picker');if(!Array.from(e.options).some(o=>o.value===${q(id)}))return false;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${q(id)});e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  if(!changed)throw new Error('Stored class ID unavailable: '+id);
+  await until(c,'selected original class ID','document.querySelector("#class-hub-picker")?.value==='+q(id));
+}
+async function seedSecondClass(c,firstEntry){
+  const first=await readActiveClassChoice(c);
+  if(!first.id)throw new Error('Missing first class ID');
+  await click(c,classPicker);
+  await clickText(c,'Klasse hinzufügen');
+  await until(c,'second class wizard ready','Boolean(document.querySelector(\'input[placeholder="z.B. 1A"]\'))');
+  await fill(c,'Klassenbezeichnung',upgradeSecondClass);
+  await clickText(c,'Nächster Schritt');
+  await until(c,'second class subjects ready','!document.querySelector(\'input[placeholder="z.B. 1A"]\')');
+  await clickText(c,'Nächster Schritt');
+  await until(c,'second class timetable step ready','document.body.textContent.includes("Stundenplan")');
+  await clickText(c,'Nächster Schritt');
+  await until(c,'second class pupil setup ready','Array.from(document.querySelectorAll("h3")).some(h=>h.textContent.includes("Schülerliste (0)"))');
+  await evalPage(c,`Array.from(document.querySelectorAll('h4')).find(h=>h.textContent.trim()==='Jetzt eingeben')?.click()`);
+  await until(c,'manual pupil fields available','Boolean(document.querySelector(\'input[placeholder="Vorname"]\'))');
+  await fill(c,'Vorname','Atlas');
+  await fill(c,'Nachname','Zweitklasse');
+  await clickText(c,'Hinzufügen');
+  await until(c,'unique second pupil entered','Boolean(document.querySelector(\'button[aria-label="Atlas Zweitklasse entfernen"]\'))');
+  await clickText(c,'Nächster Schritt');
+  await until(c,'second class setup review','document.body.textContent.includes("Bereit für deine Klasse")');
+  await clickText(c,'Einrichtung abschließen');
+  const second=await readActiveClassChoice(c);
+  if(!second.id||first.id===second.id||!second.label.includes(upgradeSecondClass))throw new Error('Second class not created or not selected');
+  await assertMarker(c,markerA,false);
+  await setAssessment(c,markerB);
+  const entry=await setWeeklyEntries(c,planB);
+  await assertWeeklyEntries(c,entry,firstEntry);
+  await switchUpgradeClass(c,first.id);
+  await assertMarker(c,markerA,true);
+  await assertMarker(c,markerB,false);
+  await assertWeeklyEntries(c,firstEntry,entry);
+  return {first,second,entry};
+}
+function assertSecondClassSeed(state,seed){
+  const first=state.classes?.find(c=>c.id===seed.first.id);
+  const second=state.classes?.find(c=>c.id===seed.second.id);
+  if(!first||!second||state.activeClassId!==first.id||second.name!==upgradeSecondClass||second.schueler?.length!==1||second.schueler[0].vorname+' '+second.schueler[0].nachname!==upgradeSecondPupil||first.schueler?.some(p=>p.id===second.schueler[0].id))throw new Error('Second class identity or isolated roster missing');
+  for(const [room,own,other,mark,foreignMark] of [[first,planA,planB,markerA,markerB],[second,planB,planA,markerB,markerA]]){
+    const plan=JSON.stringify(room.wochenplanung||{}), homework=JSON.stringify(room.hausuebungen||{}), assessments=JSON.stringify(room.notenMeta||{});
+    if(!plan.includes(own.lesson)||plan.includes(other.lesson)||!homework.includes(own.homework)||homework.includes(other.homework)||!assessments.includes(mark)||assessments.includes(foreignMark))throw new Error('Missing or mixed second class planning/assessment markers: '+room.id);
+  }
+  console.log('PASS Two distinct class identities and rosters with isolated lesson, homework and assessment data exist in original export');
+}
+async function assertSecondClassUI(c,seed,firstEntry){
+  await switchUpgradeClass(c,seed.second.id);
+  await assertMarker(c,markerB,true);
+  await assertMarker(c,markerA,false);
+  await assertWeeklyEntries(c,seed.entry,firstEntry);
+  await switchUpgradeClass(c,seed.first.id);
+  await assertMarker(c,markerA,true);
+  await assertMarker(c,markerB,false);
+  await assertWeeklyEntries(c,firstEntry,seed.entry);
+  console.log('PASS Atlas switches between both existing classes without leaking weekly entries or assessments');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -1203,6 +1274,7 @@ async function directUpgradePhase(phase){
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
       const behaviorSeed=await seedBehavior(c,diagnosticSeed.id);
+      const secondClassSeed=await seedSecondClass(c,entry);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
@@ -1226,6 +1298,7 @@ async function directUpgradePhase(phase){
       assertDiagnosticSeed(original,diagnosticSeed);
       assertLearningGoalSeed(original,learningGoalSeed);
       assertBehaviorSeed(original,behaviorSeed);
+      assertSecondClassSeed(original,secondClassSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1239,7 +1312,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed,learningGoalSeed,behaviorSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed,learningGoalSeed,behaviorSeed,secondClassSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -1287,6 +1360,7 @@ async function directUpgradePhase(phase){
       assertDiagnosticSeed(original,meta.diagnosticSeed);
       assertLearningGoalSeed(original,meta.learningGoalSeed);
       assertBehaviorSeed(original,meta.behaviorSeed);
+      assertSecondClassSeed(original,meta.secondClassSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1314,6 +1388,7 @@ async function directUpgradePhase(phase){
       await assertDiagnosticUI(c,meta.diagnosticSeed);
       await assertLearningGoalUI(c,meta.learningGoalSeed);
       await assertBehaviorUI(c,meta.behaviorSeed);
+      await assertSecondClassUI(c,meta.secondClassSeed,meta.entry);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
