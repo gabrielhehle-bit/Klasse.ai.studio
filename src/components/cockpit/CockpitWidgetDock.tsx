@@ -152,6 +152,7 @@ export function CockpitWidgetDock({
           aria-label="Widget-Schnellzugriffe">
           {minimizedTypes.filter(type => !settings.enabled || !favorites.some(item => item.id === type)).map(type => (
             <button key={type} type="button" className="grid size-11 shrink-0 place-items-center rounded-lg focus-visible:ring-2"
+              data-dock-restore-type={type}
               aria-label={(metaFor(type)?.label || type) + ' wiederherstellen'}
               title={(metaFor(type)?.label || type) + ' wiederherstellen'}
               onClick={() => onRestoreMinimized?.(type)}>
