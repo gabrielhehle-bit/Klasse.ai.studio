@@ -925,6 +925,59 @@ async function assertTimetableUI(c){
   await clickText(c,'Abbrechen');
 }
 
+
+const upgradeWeightArea='Atlas Upgrade Lesen';
+const weightFields='input[data-weight-subject="Deutsch"][data-weight-key]';
+const weightAreaSection='section[aria-label="Teilbereiche in Deutsch"]';
+const weightAreaInput=`Array.from(document.querySelector(${q(weightAreaSection)})?.querySelectorAll('li')||[]).find(li=>Array.from(li.querySelectorAll('span')).some(e=>e.textContent.trim()===${q(upgradeWeightArea)}))?.querySelector('input[type="number"]')`;
+async function openWeightEditor(c){
+  await goTo(c,'noten','Notenmappe');
+  await until(c,'gradebook weighting trigger ready','Boolean(document.querySelector("[data-gradebook-weight-trigger]"))');
+  if(!await evalPage(c,'Boolean(document.querySelector("#weight-subject"))'))await click(c,'[data-gradebook-weight-trigger]');
+  await until(c,'subject weighting editor ready','Boolean(document.querySelector("#weight-subject"))');
+  await fill(c,'Gewichtung für','Deutsch');
+  await until(c,'German subject weighting ready','Boolean(document.querySelector('+q(weightAreaSection)+'))&&document.querySelector("#weight-subject").value==="Deutsch"');
+}
+async function readWeightValues(c){
+  return evalPage(c,`Object.fromEntries(Array.from(document.querySelectorAll(${q(weightFields)})).map(e=>[e.dataset.weightKey,Number(e.value)]))`);
+}
+async function setWeightControl(c,expression,value){
+  const changed=await evalPage(c,`(() => {const e=${expression};if(!e||e.disabled)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${q(String(value))});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  if(!changed)throw new Error('Weight control missing: '+expression);
+  await until(c,'weight input accepts '+value,'Number(('+expression+')?.value)==='+value);
+}
+const validWeightTotal='Boolean(document.querySelector(\'[data-weight-distribution-preview][aria-label="Gewichtsverteilung für Deutsch: insgesamt 100 Prozent"]\'))';
+async function seedWeights(c){
+  await openWeightEditor(c);
+  const old=await readWeightValues(c);
+  if(!old||!Number.isFinite(old.lzk)||old.lzk<5)throw new Error('Legacy LZK weight cannot supply synthetic area');
+  await clickText(c,'Teilbereich hinzufügen');
+  await fill(c,'Eigener Teilbereich',upgradeWeightArea);
+  await click(c,weightAreaSection+' form button[type="submit"]');
+  await until(c,'custom learning area created','Boolean('+weightAreaInput+')');
+  await setWeightControl(c,weightAreaInput,5);
+  await setWeightControl(c,'document.querySelector('+q(weightFields+'[data-weight-key="lzk"]')+')',old.lzk-5);
+  await until(c,'changed subject sums to 100 percent',validWeightTotal);
+  await clickText(c,'Speichern');
+  await until(c,'custom subject weighting saved','!document.querySelector("#weight-subject")');
+  return {...old,lzk:old.lzk-5};
+}
+function assertWeightSeed(state,seed){
+  const valid=data=>{
+    const w=data.notenGewichtung?.Deutsch;
+    return !!w&&Object.entries(seed).every(([key,value])=>(w[key]||0)===value)&&w.lzkAreas?.some(row=>row.area===upgradeWeightArea&&row.weight===5);
+  };
+  if(!valid(state)||!state.classes?.some(valid))throw new Error('Changed subject weights or custom learning area missing from global or class export');
+  console.log('PASS Explicitly seeded subject weighting and named weighted learning area exist in both exported scopes');
+}
+async function assertWeightUI(c,seed){
+  await openWeightEditor(c);
+  await until(c,'Atlas preserves custom learning area weight','Number(('+weightAreaInput+')?.value)===5');
+  if(!isDeepStrictEqual(await readWeightValues(c),seed))throw new Error('Atlas displayed subject weight values differ from legacy');
+  await until(c,'Atlas preserves valid total weight',validWeightTotal);
+  await clickText(c,'Abbrechen');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -944,6 +997,7 @@ async function directUpgradePhase(phase){
       const orgaSeed=await seedOrgaData(c);
       const yearSeed=await seedYearPlan(c);
       await seedClassTimetable(c);
+      const weightSeed=await seedWeights(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -979,6 +1033,7 @@ async function directUpgradePhase(phase){
       assertOrgaSeed(original,orgaSeed);
       assertYearPlanSeed(original,yearSeed);
       assertTimetableSeed(original);
+      assertWeightSeed(original,weightSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -992,7 +1047,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -1036,6 +1091,7 @@ async function directUpgradePhase(phase){
       assertOrgaSeed(original,meta.orgaSeed);
       assertYearPlanSeed(original,meta.yearSeed);
       assertTimetableSeed(original);
+      assertWeightSeed(original,meta.weightSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1059,6 +1115,7 @@ async function directUpgradePhase(phase){
       await assertOrgaUI(c,meta.orgaSeed);
       await assertYearPlanUI(c,meta.yearSeed);
       await assertTimetableUI(c);
+      await assertWeightUI(c,meta.weightSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
