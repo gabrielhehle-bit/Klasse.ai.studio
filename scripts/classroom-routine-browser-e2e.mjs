@@ -2029,7 +2029,7 @@ async function main() {
 
     // Five-widget math batch: independently calculate displayed tasks, then use the real UI.
     const auditWidgetMinimum = async type => {
-      if(['trafficlight','breathing','weather','image','zahlenraum','anschauung','numberline','wortsatzwerkstatt','soundmachine','drawing','noisemeter','noisescales','aiquiz','phases','dailyquotes','tischcheck','faircall','watertracker','moodmeter','toothbrush','emotions','sounds','rhythm','soundmemory','guitartuner','tonetrainer','animalvoice','challenge','secretagent','weightscale','reflexgame','clockpuzzle','geometry','angledetective','estimationjar','shapepuzzle','divrobot','fractions','fractioncake','fractiongrid','moneycalc','mathcards','mathchain','multitrainer','kopfrechnen','vocabulary','spellingdetective','abcorder','wordbuilder','scrambler','compoundsplit','sentencebuilding'].includes(type)){
+      if(['trafficlight','breathing','weather','image','zahlenraum','anschauung','numberline','wortsatzwerkstatt','soundmachine','drawing','noisemeter','noisescales','aiquiz','phases','dailyquotes','tischcheck','faircall','watertracker','moodmeter','toothbrush','emotions','sounds','rhythm','soundmemory','guitartuner','tonetrainer','animalvoice','challenge','secretagent','weightscale','reflexgame','clockpuzzle','geometry','angledetective','estimationjar','shapepuzzle','divrobot','fractions','fractioncake','fractiongrid','moneycalc','mathcards','mathchain','multitrainer','kopfrechnen','vocabulary','spellingdetective','abcorder','wordbuilder','scrambler','compoundsplit','sentencebuilding','weekdays'].includes(type)){
         // Earlier routines may leave a restored window at the lower board edge.
         // Use the real size preset and drag header before testing the visible grip.
         await auditMenu(type,'Größe');await clickButton(client,'Passend',true);
@@ -2049,6 +2049,9 @@ async function main() {
       await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
       await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
       const end={x:Math.max(1,point.x-500),y:Math.max(1,point.y-500)};
+      await waitFor(client,type+' resize gesture started',`document.querySelector('[data-widget-type=${q(type)}]').hasAttribute('data-widget-interacting')`);
+      await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:Math.round((point.x+end.x)/2),y:Math.round((point.y+end.y)/2),button:'left',buttons:1});
+      await sleep(100);
       await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...end,button:'left',buttons:1});
       // Keep the exact minimum-size assertion and record geometry if it fails.
       try {
@@ -3337,7 +3340,10 @@ async function main() {
 
     // Geometry/estimation block: inspect rendered shapes, rays and individual jar items.
     await openAuditWidget('geometry','Geometrie-Muster');await auditWidgetMinimum('geometry');const geometryRoot=practiceRoot('geometry');
-    await natureClick(geometryRoot,'Alles löschen').catch(()=>{});
+    await waitFor(client,'third-grade geometry opens in shape comparison mode',`document.querySelector(${q(geometryRoot)}).dataset.geometryMode==='compare'`);
+    await natureClick(geometryRoot,'Muster bauen');
+    await waitFor(client,'teacher selects the pattern workspace',`document.querySelector(${q(geometryRoot)}).dataset.geometryMode==='pattern'`);
+    await natureClick(geometryRoot,'Alles löschen');
     for(const [shape,color] of [['Kreis','Rot'],['Quadrat','Gelb'],['Rechteck','Grün'],['Dreieck','Blau']]){
       await natureClick(geometryRoot,shape);await clickSelector(client,geometryRoot+' [aria-label="'+color+'"]');
       await setInputByLabel(client,'Formgröße','76');await setInputByLabel(client,'Drehwinkel','330');await natureClick(geometryRoot,'Form mittig setzen');

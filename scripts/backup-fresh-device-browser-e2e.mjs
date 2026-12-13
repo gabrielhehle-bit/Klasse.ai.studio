@@ -315,10 +315,18 @@ async function directUpgradePhase(phase){
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
+      // Revalidate the actual new document without touching cookies, IndexedDB or localStorage.
+      await c.send('Network.enable');
+      await c.send('Network.setCacheDisabled',{cacheDisabled:true});
+      const previousTimeOrigin=await evalPage(c,'performance.timeOrigin');
+      await c.send('Page.navigate',{url:BASE_URL});
+      await until(c,'new document loaded at unchanged origin','performance.timeOrigin>'+previousTimeOrigin);
       await unlockExisting(c,PASSWORD);
-      await until(c,'Atlas navigation loaded','Boolean(document.querySelector("[data-atlas-sidebar]"))');
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
-      if(isDeepStrictEqual(scripts,meta.scripts))throw new Error('Old client bundle still loaded');
+      console.log('Upgrade bundle identity',JSON.stringify({old:meta.scripts,new:scripts}));
+      if(!scripts.length||isDeepStrictEqual(scripts,meta.scripts))throw new Error('Old client bundle still loaded');
+      await goTo(c,'noten','Notenmappe');
+      await until(c,'Atlas navigation loaded','Boolean(document.querySelector("[data-atlas-sidebar]"))');
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,meta.entry);
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
