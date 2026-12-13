@@ -1177,7 +1177,7 @@ async function switchUpgradeClass(c,id){
   if(!changed)throw new Error('Stored class ID unavailable: '+id);
   await until(c,'selected original class ID','document.querySelector("#class-hub-picker")?.value==='+q(id));
 }
-async function seedSecondClass(c,firstEntry){
+async function createUpgradeClass(c,name=upgradeSecondClass,pupilFirst='Atlas',pupilLast='Zweitklasse'){
   // The class hub intentionally hides its select when only one class exists.
   await goTo(c,'klasse','Klasse');
   await until(c,'original single class header ready','Boolean(document.querySelector("[data-class-hub] h1"))');
@@ -1186,7 +1186,7 @@ async function seedSecondClass(c,firstEntry){
   await click(c,classPicker);
   await clickText(c,'Klasse hinzufügen');
   await until(c,'second class wizard ready','Boolean(document.querySelector(\'input[placeholder="z.B. 1A"]\'))');
-  await fill(c,'Klassenbezeichnung',upgradeSecondClass);
+  await fill(c,'Klassenbezeichnung',name);
   await clickText(c,'Nächster Schritt');
   await until(c,'second class subjects ready','!document.querySelector(\'input[placeholder="z.B. 1A"]\')');
   await clickText(c,'Nächster Schritt');
@@ -1195,24 +1195,29 @@ async function seedSecondClass(c,firstEntry){
   await until(c,'second class pupil setup ready','Array.from(document.querySelectorAll("h3")).some(h=>h.textContent.includes("Schülerliste (0)"))');
   await evalPage(c,`Array.from(document.querySelectorAll('h4')).find(h=>h.textContent.trim()==='Jetzt eingeben')?.click()`);
   await until(c,'manual pupil fields available','Boolean(document.querySelector(\'input[placeholder="Vorname"]\'))');
-  await fill(c,'Vorname','Atlas');
-  await fill(c,'Nachname','Zweitklasse');
+  await fill(c,'Vorname',pupilFirst);
+  await fill(c,'Nachname',pupilLast);
   await clickText(c,'Hinzufügen');
-  await until(c,'unique second pupil entered','Boolean(document.querySelector(\'button[aria-label="Atlas Zweitklasse entfernen"]\'))');
+  await until(c,'unique new pupil entered','Boolean(document.querySelector('+q('button[aria-label='+q(pupilFirst+' '+pupilLast+' entfernen')+']')+'))');
   await clickText(c,'Nächster Schritt');
   await until(c,'second class setup review','document.body.textContent.includes("Bereit für deine Klasse")');
   await clickText(c,'Einrichtung abschließen');
   const second=await readActiveClassChoice(c);
   const first=await evalPage(c,`Array.from(document.querySelector('#class-hub-picker').options).filter(o=>o.value!==${q(second.id)}&&o.textContent.trim().split(' · ')[0]===${q(firstName)}).map(o=>({id:o.value,label:o.textContent.trim()}))[0]`);
-  if(!first?.id||!second.id||first.id===second.id||!second.label.includes(upgradeSecondClass))throw new Error('Second class not created or not selected');
+  if(!first?.id||!second.id||first.id===second.id||!second.label.includes(name))throw new Error('Second class not created or not selected');
+  return {first,second};
+}
+async function seedSecondClassBeforeFirst(c){
+  // The actual old wizard has a proven class-root projection bug (run
+  // 49161518380). Create both class identities BEFORE adding teaching markers,
+  // then populate and switch them separately through the legacy UI.
+  const {first,second}=await createUpgradeClass(c);
   await assertMarker(c,markerA,false);
   await setAssessment(c,markerB);
   const entry=await setWeeklyEntries(c,planB);
-  await assertWeeklyEntries(c,entry,firstEntry);
+  await assertWeeklyEntries(c,entry,planA);
   await switchUpgradeClass(c,first.id);
-  await assertMarker(c,markerA,true);
   await assertMarker(c,markerB,false);
-  await assertWeeklyEntries(c,firstEntry,entry);
   return {first,second,entry};
 }
 function assertSecondClassSeed(state,seed){
@@ -1244,6 +1249,7 @@ async function directUpgradePhase(phase){
   try{
     if(phase==='seed'){
       await enterDemo(c,PASSWORD);
+      const secondClassSeed=await seedSecondClassBeforeFirst(c);
       await setAssessment(c,markerA);
       const entry=await setWeeklyEntries(c,planA);
       const additionalSeed=await seedAdditionalTeachingData(c);
@@ -1278,7 +1284,7 @@ async function directUpgradePhase(phase){
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
       const behaviorSeed=await seedBehavior(c,diagnosticSeed.id);
-      const secondClassSeed=await seedSecondClass(c,entry);
+      await assertSecondClassUI(c,secondClassSeed,entry);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
@@ -1393,6 +1399,18 @@ async function directUpgradePhase(phase){
       await assertLearningGoalUI(c,meta.learningGoalSeed);
       await assertBehaviorUI(c,meta.behaviorSeed);
       await assertSecondClassUI(c,meta.secondClassSeed,meta.entry);
+      // Regression: exercise the repaired wizard with a fully populated class.
+      const third=await createUpgradeClass(c,'1C Atlas QA','Atlas','Drittklasse');
+      await assertMarker(c,markerA,false);
+      await assertMarker(c,markerB,false);
+      await goTo(c,'wochenplanung','Wochenplan');
+      await until(c,'new class weekly grid available','Boolean('+emptyWeeklyCell+')');
+      if(await evalPage(c,'Boolean('+lessonCell(planA.lesson)+')||Boolean('+lessonCell(planB.lesson)+')'))throw new Error('New class inherited existing weekly lessons');
+      await openMondayHomework(c);
+      if(await evalPage(c,'document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(planA.homework)+')||document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(planB.homework)+')'))throw new Error('New class inherited existing homework');
+      await click(c,'button[aria-label="Hausübungen schließen"]');
+      await assertSecondClassUI(c,meta.secondClassSeed,meta.entry);
+      console.log('PASS Atlas wizard adds an isolated third class without overwriting established classes');
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');

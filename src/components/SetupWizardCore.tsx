@@ -2,6 +2,7 @@ import { clearOnboardingCompleted } from '../lib/onboardingState';
 import FirstRunTeamJoin from './FirstRunTeamJoin';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { appendAndActivateClass } from '../lib/appState';
 import LZString from 'lz-string';
 import { getCurrentSchuljahr } from '../lib/utils';
 import { createBeispielklasse } from '../data/beispielklasse';
@@ -384,7 +385,7 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
       return;
     }
 
-    const hatBeispieldaten = app.schueler?.some((s: any) => s.id?.startsWith('demo-'));
+    const hatBeispieldaten = !isNewClass && app.schueler?.some((s: any) => s.id?.startsWith('demo-'));
     let removeDemo = false;
     if (hatBeispieldaten && window.confirm('Es sind noch Beispieldaten vorhanden. Sollen sie entfernt werden?')) {
       removeDemo = true;
@@ -564,6 +565,15 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
        
        setApp((prevOrig: any) => {
          const prev = filterDemo(prevOrig);
+         if (!isFirstSetup) {
+           const activated = appendAndActivateClass(prev, mainClass);
+           return {
+             ...activated,
+             currentPage: 'dashboard',
+             mittagspauseNachStunde,
+             settings: { ...activated.settings, fontFamily, uiScale, theme }
+           };
+         }
          return {
            ...prev,
          ...(isFirstSetup ? {

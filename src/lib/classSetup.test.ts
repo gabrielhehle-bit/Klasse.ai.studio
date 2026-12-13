@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_TAGEPLAN, TAGE_NAMEN } from '../constants';
-import { normalizeAppState, switchClassState, syncActiveClass } from './appState';
+import { appendAndActivateClass, normalizeAppState, switchClassState, syncActiveClass } from './appState';
 import { standardKlassenrolle, leererSek1Tageplan, istUnveraenderterVsTageplan, istLeererTageplan, abweichendeKlassenbezeichnung } from './classSetup';
 
 test('VS defaults to Klassenlehrperson; new MS and AHS-Unterstufe default to Fachlehrperson', () => {
@@ -65,4 +65,38 @@ test('setup persists role, does not overwrite a class on school-type switch and 
   assert.match(setup, /studentsList.length\}<\/div>/);
   assert.doesNotMatch(setup, /studentsList.length \|\| 24/);
   assert.match(setup, /!isSek1 && klassenvorstand \? quickSteps : expertSteps/);
+});
+
+test('adding a class never projects the outgoing class teaching records into the new class', () => {
+  const original = normalizeAppState({
+    activeClassId: 'original', klassenbezeichnung: '1a', stufe: 1,
+    schulart: 'volksschule', klassenvorstand: true,
+    classes: [{ id: 'original', name: '1a', stufe: 1, schulart: 'volksschule', klassenvorstand: true, schueler: [] }],
+  });
+  const marked = {
+    ...original,
+    notenMeta: { Deutsch: { colTitles: { lzk: { 0: 'existing assessment' } } } },
+    wochenplanung: { '50': { montag: { 1: { thema: 'existing lesson' } } } },
+    hausuebungen: [{ id: 'old-homework', text: 'existing homework' }],
+    notes: [{ id: 'old-note', inhalt: 'existing note' }],
+    diagnosticResults: [{ id: 'old-diagnostic' }],
+    studentLernzielSemesterBewertungen: { old: { '1': { goal: 1 } } },
+  } as unknown as typeof original;
+  const oldSnapshot = syncActiveClass(marked).classes[0];
+  const room = { id: 'new', name: '1b', stufe: 1, schulart: 'volksschule', klassenvorstand: true, schueler: [] } as typeof oldSnapshot;
+  const created = syncActiveClass(appendAndActivateClass(marked, room));
+  assert.equal(created.activeClassId, 'new');
+  assert.deepEqual(created.classes.find(c => c.id === 'original'), oldSnapshot);
+  for (const key of ['notenMeta','wochenplanung','studentLernzielSemesterBewertungen'] as const) {
+    assert.deepEqual(created[key], {});
+  }
+  for (const key of ['hausuebungen','notes','diagnosticResults'] as const) {
+    assert.deepEqual(created[key], []);
+  }
+  const restored = switchClassState(created, 'original');
+  for (const key of ['notenMeta','wochenplanung','hausuebungen','notes','diagnosticResults','studentLernzielSemesterBewertungen'] as const) {
+    assert.deepEqual(restored[key], marked[key]);
+  }
+  assert.throws(() => appendAndActivateClass(created, room), /unique class ID/);
+  assert.match(readFileSync('src/components/SetupWizardCore.tsx','utf8'), /appendAndActivateClass\(prev, mainClass\)/);
 });
