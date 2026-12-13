@@ -4127,14 +4127,16 @@ async function main() {
         await client.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false});
         await sleep(350);
         if(key === 'gradebook' && width === 390) {
-          await evaluate(client, `Array.from(document.querySelectorAll('[data-gradebook-header] button')).find(b=>b.textContent.trim()==='Mehr').click()`);
-          await sleep(200);
-          const available = await evaluate(client, `(() => {
-            const menu=document.querySelector('#gradebook-tools-menu[role="dialog"][aria-modal="true"]');
-            return Boolean(menu && ['Notenrechner','Gewichtung','Auswertungen','Leistungsfeedback'].every(label=>
-              Array.from(menu.querySelectorAll('button')).some(b=>b.textContent.trim().endsWith(label)&&b.getBoundingClientRect().width>0)));
+          await waitFor(client,'mobile weighting directly reachable in gradebook header',`(() => {
+            const b=document.querySelector('[data-gradebook-weight-trigger]');if(!b||b.disabled)return false;
+            const r=b.getBoundingClientRect();return b.textContent.includes('Gewichtung')&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1;
           })()`);
-          if(!available) throw new Error('Gradebook mobile tools missing.');
+          await clickSelector(client,'[data-gradebook-header] button[aria-controls="gradebook-tools-menu"]');
+          await waitFor(client,'remaining mobile gradebook tools available',`(() => {
+            const menu=document.querySelector('#gradebook-tools-menu[role="dialog"][aria-modal="true"]');
+            return Boolean(menu && ['Notenrechner','Auswertungen','Leistungsfeedback'].every(label=>
+              Array.from(menu.querySelectorAll('button')).some(b=>b.textContent.trim().endsWith(label)&&b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)));
+          })()`);
           await client.send('Input.dispatchKeyEvent', {type:'keyDown', key:'Escape', code:'Escape'});
           await client.send('Input.dispatchKeyEvent', {type:'keyUp', key:'Escape', code:'Escape'});
           await waitFor(client, 'gradebook tool menu fully closes before layout measurement', `!document.querySelector('#gradebook-tools-menu')`);
@@ -4149,6 +4151,12 @@ async function main() {
       }
       if(key === 'gradebook') {
         const openGradebookTool = async label => {
+          if(label==='Gewichtung'){
+            await waitFor(client,'direct weighting action available',`Boolean(document.querySelector('[data-gradebook-weight-trigger][aria-pressed="false"]')?.getClientRects().length)`);
+            await clickSelector(client,'[data-gradebook-weight-trigger]');
+            await waitFor(client,'weighting editor opens from header',`Boolean(document.querySelector('#weight-subject'))`);
+            return;
+          }
           await clickSelector(client, '[data-gradebook-header] button[aria-controls="gradebook-tools-menu"]');
           await waitFor(client, 'gradebook tool available: '+label, `Array.from(document.querySelectorAll('#gradebook-tools-menu button')).some(b=>b.textContent.trim().endsWith(${q(label)})&&b.getBoundingClientRect().width>0)`);
           await evaluate(client, `Array.from(document.querySelectorAll('#gradebook-tools-menu button')).find(b=>b.textContent.trim().endsWith(${q(label)})).click()`);
