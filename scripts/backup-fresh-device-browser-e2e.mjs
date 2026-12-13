@@ -525,6 +525,36 @@ function assertKelSeed(state,pupilId){
   console.log('PASS Explicitly seeded KEL goal and dated progress exist in both exported scopes');
 }
 
+
+const upgradeMaterialTitle='Atlas Upgrade – persönliches MINT-Material';
+const upgradeMaterialLink='https://example.org/atlas-upgrade-mint';
+const upgradeMaterialCollections=['Atlas Upgrade MINT','Atlas Upgrade Mathematik'];
+async function seedMaterialData(c){
+  await goTo(c,'materialien','Materialbibliothek');
+  await until(c,'legacy material library ready','document.body.innerText.includes("Meine Materialbibliothek")&&document.body.innerText.includes("Material hinzufügen")');
+  await clickText(c,'Material hinzufügen');
+  await until(c,'material type picker','document.body.innerText.includes("Externen Link einfügen")');
+  await clickText(c,'Externen Link einfügen');
+  await until(c,'material editor ready','document.body.innerText.includes("Meine Sammlungen (optional)")');
+  await fill(c,'URL / Link',upgradeMaterialLink);
+  await fill(c,'Titel *',upgradeMaterialTitle);
+  await fill(c,'Meine Sammlungen (optional)',upgradeMaterialCollections.join(', '));
+  const saved=await evalPage(c,`(() => {const e=document.querySelector('[role="dialog"][aria-labelledby="material-dialog-title"]');const b=Array.from(e?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Speichern'&&!b.disabled);if(!b)return false;b.click();return true;})()`);
+  if(!saved)throw new Error('Legacy material save unavailable');
+  await until(c,'old material visibly saved','document.body.innerText.includes('+q(upgradeMaterialTitle)+')&&!document.querySelector(\'[role="dialog"][aria-labelledby="material-dialog-title"]\')');
+  await assertMaterialUI(c);
+}
+async function assertMaterialUI(c){
+  await until(c,'personal material collections available',`(() => {const s=document.querySelector('[aria-label="Persönliche Sammlung auswählen"]');return !!s&&${q(upgradeMaterialCollections)}.every(name=>Array.from(s.options).some(o=>o.value===name));})()`);
+  await fill(c,'Persönliche Sammlung auswählen',upgradeMaterialCollections[0]);
+  await until(c,'personal collection filters to saved material','document.body.innerText.includes('+q(upgradeMaterialTitle)+')&&document.querySelector(\'[aria-label="Persönliche Sammlung auswählen"]\')?.value==='+q(upgradeMaterialCollections[0]));
+}
+function assertMaterialSeed(state){
+  const m=state.materialien?.find(m=>m.titel===upgradeMaterialTitle);
+  if(!m||m.typ!=='link'||m.externerLink!==upgradeMaterialLink||!upgradeMaterialCollections.every(name=>m.sammlungen?.includes(name))||!m.id||!m.erstelltAm)throw new Error('Saved synthetic material and personal collections missing from legacy export');
+  console.log('PASS Explicitly seeded personal material link, ID, date and collections exist in old encrypted backup');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -536,6 +566,7 @@ async function directUpgradePhase(phase){
       const entry=await setWeeklyEntries(c,planA);
       const additionalSeed=await seedAdditionalTeachingData(c);
       const kelSeed=await seedKelData(c);
+      await seedMaterialData(c);
       const cockpitSeed=await seedCockpitData(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
@@ -551,6 +582,7 @@ async function directUpgradePhase(phase){
       assertAdditionalSeed(original,additionalSeed);
       assertCockpitSeed(original,cockpitSeed);
       assertKelSeed(original,kelSeed);
+      assertMaterialSeed(original);
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
       if(!scripts.length)throw new Error('No old version script identity');
       const before=await evalPage(c,'performance.timeOrigin');
@@ -600,6 +632,7 @@ async function directUpgradePhase(phase){
       assertAdditionalSeed(original,meta.additionalSeed);
       assertCockpitSeed(original,meta.cockpitSeed);
       assertKelSeed(original,meta.kelSeed);
+      assertMaterialSeed(original);
       await comparePlanningBackup(c,original,PASSWORD,true);
       // Verify the exact data comparison also corresponds to a usable board.
       await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
@@ -609,6 +642,9 @@ async function directUpgradePhase(phase){
       const page='[role="tablist"][aria-label="Tafelseiten"] [role="tab"][aria-label^="Tafelseite '+meta.cockpitSeed.pageIndex+' ·"]';
       await until(c,'Atlas restores selected custom board page','document.querySelector('+q(page)+')?.getAttribute("aria-selected")==="true"');
       await until(c,'Atlas renders old instruction at saved coordinates',`(() => {const w=document.querySelector(${q(frame)});return w?.textContent.includes(${q(upgradeBoardTask)})&&Math.abs(parseFloat(w.style.left)-${meta.cockpitSeed.x})<.5&&Math.abs(parseFloat(w.style.top)-${meta.cockpitSeed.y})<.5;})()`);
+      await goTo(c,'materialien','Materialbibliothek');
+      await until(c,'Atlas material visible','document.body.innerText.includes('+q(upgradeMaterialTitle)+')');
+      await assertMaterialUI(c);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
