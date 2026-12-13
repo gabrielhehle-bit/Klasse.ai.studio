@@ -197,17 +197,46 @@ async function comparePlanningBackup(c,before,password=OTHER_PASSWORD,compareTea
   }
   console.log('PASS All weekly-plan and homework fields match the original backup, including dates and class-local copies');
   if(compareTeachingData){
-    // Compare complete persisted domain fields, not just titles displayed in the UI.
-    // Navigation, transient sync state and backup timestamps are deliberately excluded.
-    const fields=['schueler','noten','notenMeta','notenGewichtung','jahresplanung','jahresplan_faecher','klassenbuchErgaenzungen','stammplan','anwesenheit','anwesenheitDetail','mitarbeit','mitarbeitLogs','verhalten','karten','diagnostikTests','diagnostikErhebungen','diagnostikErgebnisse','diagnosticResults','notes','notizen','observations','portfolioEntries','elterngespraeche','kelGespraeche','fachConfig','faecher','lernwoerter','klassenglas_count','klassenglas_ziel','klassenglas_belohnung','savedWeekTemplates'];
-    const compare=(oldValue,newValue,scope)=>{
+    // Compare every previously present class property, including unknown legacy
+    // extension fields. Only live teamteaching transport metadata is excluded;
+    // the durable teamTeachingSharedClassId pointer is still compared.
+    const teachingFields = [
+      'schueler','noten','notenMeta','notenGewichtung','saAssessments','jahresplanung','jahresplan_faecher',
+      'klassenbuchErgaenzungen','stammplan','anwesenheit','anwesenheitDetail','mitarbeit','mitarbeitLogs',
+      'mitarbeit_settings','participationSettings','verhalten','karten','behavior_status','behavior_notes',
+      'diagnostikTests','diagnostikErhebungen','diagnostikErgebnisse','diagnosticResults','ikmRecords','antolinRecords',
+      'schuelerGoals','lernzielTracker','studentLernzielBewertungen','studentLernzielSemesterBewertungen','lernzielBewertungsmodell',
+      'notes','notizen','journal','observations','portfolioEntries','kiPortfolioSummaries','oberauData',
+      'elterngespraeche','kelGespraeche','jahresberichte','fachConfig','faecher','lernwoerter','klassenglas_count',
+      'klassenglas_ziel','klassenglas_belohnung','klassenglas_missions','klassenglas_completed_missions',
+      'savedWeekTemplates','parkgarage','wochenplanSyncSet','schuelerWochenplaene','sue_kontrolle','sitzplan_schueler',
+      'sitzplan_objekte','sitzplanLayouts','sitzplanDefaultLayoutId','sitzplanRegeln','dienste','klassenkasse',
+      'checklisten','customLists','studentDevelopmentLists','zugangsdaten','classContracts','councilNotes',
+      'classMascot','statusLog','vertretungsVorbereitung','stundenentwuerfe','stundenZeiten','materialien',
+      'termine','archivedClasses','retiredClasses','photoAlbums','dashboardTodos','customWebLinks','quickLinks',
+      'wochenNotizen','wochenZiele','schuelerNotizen','morgenAufgaben','savedBoardTemplates','boardWidgets',
+      'workspaceProfiles','cockpitLayout','cockpitLayoutA','cockpitLayoutB','cockpitLayoutC','boardSettings',
+      'tafelVorlagen','calendarOverrides','calendarSettings'
+    ];
+    const hasContent=value=>value!==null&&value!==undefined&&value!==''&&
+      (typeof value!=='object'||Object.keys(value).length>0);
+    const compare=(oldValue,newValue,scope,fields)=>{
+      const compared=[], populated=[], absent=[];
       for(const field of fields){
-        if(!Object.hasOwn(oldValue,field))continue;
-        if(!isDeepStrictEqual(oldValue[field],newValue[field]))throw new Error('Direct upgrade changed persisted teaching field: '+scope+'.'+field);
+        if(!Object.hasOwn(oldValue,field)){absent.push(field);continue;}
+        if(!Object.hasOwn(newValue,field)||!isDeepStrictEqual(oldValue[field],newValue[field]))
+          throw new Error('Direct upgrade changed persisted teaching field: '+scope+'.'+field);
+        compared.push(field);
+        if(hasContent(oldValue[field]))populated.push(field);
       }
+      console.log('Upgrade coverage '+scope+': '+JSON.stringify({compared,populated,absent}));
     };
-    compare(before,after,'app');
-    for(const oldClass of before.classes)compare(oldClass,after.classes.find(c=>c.id===oldClass.id),'class');
+    compare(before,after,'app',teachingFields);
+    for(const [index,oldClass] of before.classes.entries()){
+      const newClass=after.classes.find(c=>c.id===oldClass.id);
+      if(!newClass)throw new Error('Class missing during complete class comparison');
+      compare(oldClass,newClass,'class-'+index,Object.keys(oldClass).filter(key=>key!=='teamTeaching').sort());
+    }
     console.log('PASS Existing persisted teaching fields unchanged after direct upgrade, including class-local copies');
   }
 }
