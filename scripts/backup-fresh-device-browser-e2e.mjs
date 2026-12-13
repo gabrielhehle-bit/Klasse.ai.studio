@@ -785,6 +785,25 @@ async function directUpgradePhase(phase){
   try{
     if(phase==='seed'){
       await enterDemo(c,PASSWORD);
+      // The legacy archive only exposes previously opened or pinned widgets.
+      // Establish a synthetic historical favorite in the isolated OLD browser,
+      // using its actual persisted preference format. Duty assignments are
+      // subsequently made through the old UI. Never seed or modify preferences
+      // during verification on Atlas.
+      await evalPage(c,`(() => {
+        const key='cockpit_favorites_by_subject';
+        const old=JSON.parse(localStorage.getItem(key)||'{"Allgemein":[]}');
+        old.Allgemein=Array.from(new Set([...(old.Allgemein||[]),'dienste']));
+        localStorage.setItem(key,JSON.stringify(old));
+        return true;
+      })()`);
+      const beforeSeedReload=await evalPage(c,'performance.timeOrigin');
+      c.allowReloadBeforeUnload=true;
+      await c.send('Page.reload',{ignoreCache:true});
+      await until(c,'legacy historical favorite reload completed','performance.timeOrigin>'+beforeSeedReload);
+      c.allowReloadBeforeUnload=false;
+      await unlockExisting(c,PASSWORD);
+      await until(c,'historical duty favorite persisted before upgrade',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       await setAssessment(c,markerA);
       const entry=await setWeeklyEntries(c,planA);
       const additionalSeed=await seedAdditionalTeachingData(c);
@@ -885,6 +904,7 @@ async function directUpgradePhase(phase){
       await assertMaterialUI(c);
       await assertCalendarUI(c,meta.calendarSeed);
       await assertSeatingUI(c,meta.seatingSeed);
+      await until(c,'Atlas preserves previously pinned legacy duty widget preference',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       await assertDutiesUI(c,meta.dutiesSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
