@@ -348,6 +348,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
     <header
       className={`flex flex-col sticky top-0 z-[100] topbar no-print print:hidden ${className || ''}`}
       data-account-sync-status={accountSyncStatus}
+      data-atlas-topbar
     >
       {/* Haupt-Header Zeile */}
       <div className="border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 sm:px-5">
@@ -369,7 +370,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
               <button
                 type="button"
                 onClick={() => setPage(navigationParent.id)}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-xs font-medium text-[var(--text2)] transition-colors hover:bg-[var(--surface3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-xs font-medium text-[var(--text2)] transition-colors hover:bg-[var(--surface3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 title={`Zurück zu ${navigationParent.label}`}
                 aria-label={`Zurück zu ${navigationParent.label}`}
               >
@@ -421,7 +422,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
                   setShowSchoolYearDetails(false);
                   setShowMehrMenu(false);
                 }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 border rounded-2xl font-bold text-xs shrink-0 shadow-2xs transition-all cursor-pointer active:scale-95 ${
+                className={`flex min-h-11 items-center gap-1.5 px-2.5 py-1.5 border rounded-md font-semibold text-xs shrink-0 transition-colors cursor-pointer ${
                   showWeatherDetails 
                     ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs'
                     : 'bg-[var(--surface-subtle,var(--surface2))] hover:bg-[var(--surface-card,var(--surface))] border-[var(--border-default,var(--border))] text-[var(--text-primary)]'
@@ -436,7 +437,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
               {showWeatherDetails && (
                 <>
                   <div className="fixed inset-0 z-[100]" onClick={() => setShowWeatherDetails(false)} />
-                  <div className="absolute top-full left-0 sm:left-auto sm:right-0 mt-2 bg-[var(--surface-card,var(--surface))]/98 backdrop-blur-2xl rounded-3xl shadow-2xl border border-[var(--border-default,var(--border))] p-4 min-w-[280px] sm:min-w-[320px] z-[101] space-y-3 animate-in fade-in slide-in-from-top-2 duration-150 text-[var(--text-primary)]">
+                  <div className="absolute top-full left-0 sm:left-auto sm:right-0 mt-2 bg-[var(--surface-card,var(--surface))] rounded-lg shadow-lg border border-[var(--border-default,var(--border))] p-4 min-w-[280px] sm:min-w-[320px] z-[101] space-y-3 animate-in fade-in slide-in-from-top-2 duration-150 text-[var(--text-primary)]">
                     
                     {/* Popover Header */}
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle,var(--border))]">
@@ -509,7 +510,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
                   setShowWeatherDetails(false);
                   setShowMehrMenu(false);
                 }}
-                className={`flex items-center gap-2 px-3 py-1.5 border rounded-2xl font-bold text-xs shrink-0 shadow-2xs transition-all cursor-pointer active:scale-95 ${
+                className={`flex min-h-11 items-center gap-2 px-3 py-1.5 border rounded-md font-semibold text-xs shrink-0 transition-colors cursor-pointer ${
                   showSchoolYearDetails
                     ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs'
                     : 'bg-[var(--surface-subtle,var(--surface2))] hover:bg-[var(--surface-card,var(--surface))] border-[var(--border-default,var(--border))] text-[var(--text-primary)]'
@@ -535,7 +536,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
               {showSchoolYearDetails && (
                 <>
                   <div className="fixed inset-0 z-[100]" onClick={() => setShowSchoolYearDetails(false)} />
-                  <div className="absolute top-full right-0 mt-2 bg-[var(--surface-card,var(--surface))]/98 backdrop-blur-2xl rounded-3xl shadow-2xl border border-[var(--border-default,var(--border))] p-4 min-w-[290px] sm:min-w-[340px] z-[101] space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 text-[var(--text-primary)]">
+                  <div className="absolute top-full right-0 mt-2 bg-[var(--surface-card,var(--surface))] rounded-lg shadow-lg border border-[var(--border-default,var(--border))] p-4 min-w-[290px] sm:min-w-[340px] z-[101] space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-150 text-[var(--text-primary)]">
                     
                     {/* Header */}
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle,var(--border))]">
@@ -652,7 +653,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
               {showMehrMenu && (
                 <>
                   <div className="fixed inset-0 z-[100]" onClick={() => setShowMehrMenu(false)} />
-                  <div className="absolute top-full right-0 mt-2 bg-[var(--surface-card,var(--surface))]/98 backdrop-blur-2xl rounded-3xl shadow-2xl border border-[var(--border-default,var(--border))] p-4 min-w-[280px] max-w-xs sm:max-w-sm z-[101] space-y-3.5 animate-in fade-in slide-in-from-top-3 duration-200 max-h-[85vh] overflow-y-auto custom-scrollbar text-[var(--text-primary)]">
+                  <div className="absolute top-full right-0 mt-2 bg-[var(--surface-card,var(--surface))] rounded-lg shadow-lg border border-[var(--border-default,var(--border))] p-4 min-w-[280px] max-w-xs sm:max-w-sm z-[101] space-y-3.5 animate-in fade-in slide-in-from-top-3 duration-200 max-h-[85vh] overflow-y-auto custom-scrollbar text-[var(--text-primary)]">
                     
                     {/* Compact phone header: weather and year remain readable here. */}
                     <div className="grid grid-cols-2 gap-2 sm:hidden text-xs" aria-label="Tagesinformationen">
@@ -676,7 +677,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
                           setShowMehrMenu(false);
                           handleGlobalSearch();
                         }}
-                        className="w-full flex items-center justify-center gap-2 p-2.5 bg-[var(--surface-subtle,var(--surface2))] hover:bg-[var(--surface-muted)] border border-[var(--border-default,var(--border))] rounded-2xl text-xs font-bold text-[var(--text-primary)] transition-colors cursor-pointer shadow-3xs"
+                        className="w-full flex min-h-11 items-center justify-start gap-2 p-2.5 bg-[var(--surface-subtle,var(--surface2))] hover:bg-[var(--surface-muted)] border border-[var(--border-default,var(--border))] rounded-md text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer shadow-3xs"
                       >
                         <Search size={15} className="text-[var(--accent)] shrink-0" />
                         <span>Globale Suche</span>
@@ -848,7 +849,7 @@ const Topbar = memo(({ title, onMenuClick, actions, className }: TopbarProps) =>
             }} 
           />
           
-          <div className={`bg-[var(--surface-card,var(--surface))] rounded-[2rem] p-5 sm:p-7 w-full relative shadow-2xl border border-[var(--border-default,var(--border))] flex flex-col items-center justify-center text-center space-y-4 z-10 transition-all ${
+          <div className={`bg-[var(--surface-card,var(--surface))] rounded-lg p-5 sm:p-7 w-full relative shadow-xl border border-[var(--border-default,var(--border))] flex flex-col items-center justify-center text-center space-y-4 z-10 transition-all ${
             isWifiFullscreen ? 'max-w-2xl sm:p-10' : 'max-w-lg'
           }`}>
             <button 

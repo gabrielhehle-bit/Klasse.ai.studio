@@ -172,3 +172,162 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Atlas: compass controls only; the actual instrument and learning colors
+   remain unchanged. Scope to the existing normal cockpit frame. */
+.cockpit-widget-container[data-atlas-widget-frame][data-widget-type="compass"] [data-compass-explanation] {
+  border-radius: 0.5rem;
+}
+.cockpit-widget-container[data-atlas-widget-frame][data-widget-type="compass"] [aria-label="Lernmodus"] > button {
+  border-radius: 0.375rem;
+}
+
+/* Atlas: subject accents use the same validated FachConfig color as the
+   timetable. Neutral surfaces and readable theme text stay in control. */
+[data-atlas-today] [data-atlas-lesson-focus] {
+  border-inline-start: 3px solid var(--atlas-lesson-color, var(--border));
+  background-image: linear-gradient(var(--atlas-lesson-wash, transparent), var(--atlas-lesson-wash, transparent));
+}
+[data-atlas-today] [data-atlas-lesson-row] {
+  border-inline-start: 3px solid var(--atlas-lesson-color, var(--border));
+  background-image: linear-gradient(var(--atlas-lesson-wash, transparent), var(--atlas-lesson-wash, transparent));
+}
+[data-atlas-today] [data-atlas-lesson-row]:hover {
+  border-color: var(--atlas-lesson-color, var(--accent));
+}
+[data-atlas-today="full"] > section:not([data-atlas-full-priority]) h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Atlas class workspace: retain the existing module actions and editable
+   student columns; make the page read as a directory rather than a card gallery. */
+[data-atlas-class-hub] [data-klassio-module-card] {
+  border-radius: 0.5rem;
+  min-height: 6rem;
+  box-shadow: none;
+}
+[data-atlas-class-hub] [data-klassio-module-card] > span:first-child {
+  border-radius: 0.375rem;
+}
+[data-atlas-student-table] table thead th {
+  white-space: nowrap;
+}
+[data-atlas-student-table] table tbody td {
+  border-bottom-color: var(--border);
+}
+[data-atlas-student-table] table tbody td:last-child button {
+  min-height: 44px;
+}
+[data-atlas-student-controls] input[type="search"],
+[data-atlas-student-controls] select {
+  min-height: 44px;
+}
+
+/* Atlas dossier: preserve grade values, diagnostic/status colors and shared
+   KEL donut semantics. The subject identity belongs to the surrounding frame. */
+[data-atlas-dossier-subject] {
+  border-inline-start: 3px solid var(--atlas-dossier-subject, var(--border));
+  background-image: linear-gradient(var(--atlas-dossier-wash, transparent), var(--atlas-dossier-wash, transparent));
+  border-radius: 0.5rem !important;
+}
+[data-atlas-dossier] > section,
+[data-atlas-dossier] [data-dossier-trend-card],
+[data-atlas-dossier] [data-assessment-domain-donuts],
+[data-atlas-dossier] [data-assessment-area] {
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+[data-atlas-dossier] [data-dossier-summary-card]:hover,
+[data-atlas-dossier] [data-dossier-subject-grid] button:hover {
+  transform: none;
+}
+[data-atlas-dossier] [data-dossier-summary-card] {
+  min-height: 7.6rem;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+[data-atlas-dossier-nav] [data-dossier-actions-menu] button {
+  border-radius: 0.375rem;
+}
+
+/* Atlas annual planning: keep all five palette choices, column fills,
+   drag/drop and completion states. Never alter the printed annual plan. */
+@media screen {
+  [data-atlas-yearly] {
+    background-color: var(--bg);
+  }
+  [data-atlas-yearly] [data-yearly-header] button {
+    border-radius: 0.375rem;
+  }
+  [data-atlas-yearly] [data-planning-view] {
+    border-radius: 0.375rem;
+  }
+  [data-atlas-yearly-grid] thead th {
+    box-shadow: none;
+  }
+  [data-atlas-yearly-grid] td[role="button"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  [data-atlas-planning-hub] [data-klassio-module-card] {
+    border-radius: 0.5rem;
+    min-height: 6rem;
+    box-shadow: none;
+  }
+}
+
+/* Atlas print workspace: screen-only chrome, never the .kl-print-sheet
+   or any descendant of the generated document. */
+@media screen {
+  .print-center-overlay-parent > .no-print,
+  #print-center-catalog,
+  #print-center-configuration > div[class*="rounded-"],
+  #print-center-configuration > details {
+    border-radius: 0.5rem;
+    box-shadow: none;
+  }
+  .print-center-overlay-parent [data-testid="print-quick-access"] > div > button,
+  #print-center-catalog [data-testid="print-template-category"],
+  #print-center-catalog [data-testid="print-template-grid"] > button,
+  .print-center-overlay-parent [data-testid="print-selected-template"] button,
+  #print-center-configuration [data-testid="print-center-advanced-format"] > summary,
+  #print-center-preview [data-testid="print-preview-zoom-controls"],
+  #print-center-preview [data-testid="print-center-primary-print"] {
+    border-radius: 0.375rem;
+    box-shadow: none;
+  }
+  #print-center-catalog [data-testid="print-template-grid"] > button {
+    border-width: 1px;
+    transition-property: background-color, border-color, color;
+  }
+  #print-center-catalog [data-testid="print-template-grid"] > button[aria-pressed="true"] {
+    background-color: var(--accent-soft, #e8eef5);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  #print-center-catalog [data-testid="print-template-grid"] > button[aria-pressed="true"] span,
+  #print-center-catalog [data-testid="print-template-grid"] > button[aria-pressed="true"] div {
+    color: inherit;
+  }
+  #print-center-catalog [data-testid="print-template-grid"] > button[aria-pressed="true"] .bg-white\/20 {
+    background-color: var(--surface);
+  }
+  .print-center-overlay-parent [data-testid="print-template-search"],
+  #print-mobile-category,
+  #print-center-configuration select,
+  #print-center-configuration input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]) {
+    border-radius: 0.375rem;
+    min-height: 44px;
+  }
+  #print-center-configuration [data-testid="print-center-advanced-format"] > summary {
+    padding: 1rem;
+    font-weight: 600;
+  }
+  #print-center-catalog [data-testid="print-template-grid"] > button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}

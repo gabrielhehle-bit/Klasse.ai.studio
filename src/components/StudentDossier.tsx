@@ -351,7 +351,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
         : 'mx-auto w-full max-w-7xl flex flex-col gap-4 min-h-[85vh] pb-20 px-3 sm:px-5 lg:px-7'
     } animate-in fade-in slide-in-from-bottom-4 duration-500`}>
       {/* COMPACT STUDENT NAVIGATION — single shared header for normal and focus mode */}
-      <div data-student-dossier-nav className={`print:hidden flex flex-col gap-2 rounded-2xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${app.dossierFocusMode?'mx-3 mt-3 border-slate-700 bg-slate-900 text-white':'border-slate-200 bg-white'}`}>
+      <div data-student-dossier-nav data-atlas-dossier-nav className={`print:hidden flex flex-col gap-2 rounded-lg border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${app.dossierFocusMode?'mx-3 mt-3 border-slate-700 bg-slate-900 text-white':'border-slate-200 bg-white'}`}>
         <div className="flex min-w-0 items-center gap-2.5">
           {onBack && (
             <button
@@ -414,7 +414,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
           </button>
           <details className="relative shrink-0">
             <summary aria-label="Dossieraktionen öffnen" title="Dossieraktionen öffnen" className={`flex min-h-11 min-w-11 items-center justify-center cursor-pointer list-none rounded-xl border px-2.5 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${app.dossierFocusMode?'border-slate-700 bg-slate-800 text-slate-300':'border-[var(--border)] bg-[var(--surface2)] text-[var(--text)]'}`}><MoreHorizontal size={20} aria-hidden="true" /></summary>
-            <div data-dossier-actions-menu className="absolute right-0 top-full z-40 mt-2 max-h-[70dvh] w-64 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] shadow-xl">
+            <div data-dossier-actions-menu className="absolute right-0 top-full z-40 mt-2 max-h-[70dvh] w-64 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] shadow-xl">
               <button type="button" onClick={() => exportSchuelerPDF(student.id, app)} className="flex min-h-11 w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">Dossier (PDF)</button>
               <button type="button" onClick={() => setPresentationModeActive(true)} className="flex min-h-11 w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">KEL für Eltern</button>
               <button type="button" onClick={() => { setApp(prev => ({ ...prev, activePrintTemplate: 'kel_elternblatt', activePrintStudentId: student.id })); setPage?.('drucken'); }} className="flex min-h-11 w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[var(--accent)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">KEL-Elternblatt drucken</button>
@@ -512,7 +512,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
 
           {/* Unterbereiche des gewählten Dossierbereichs */}
           {!app.dossierFocusMode && activeMainArea !== 'berichte_materialien' && getFilteredSubTabs(activeMainArea).length > 1 && (
-            <div className="mb-4 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5 scrollbar-none lg:flex-wrap print:hidden" role="tablist" aria-label="Dossier-Unterbereiche">
+            <div className="mb-4 flex items-center gap-1.5 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-1.5 scrollbar-none lg:flex-wrap print:hidden" role="tablist" aria-label="Dossier-Unterbereiche">
               {getFilteredSubTabs(activeMainArea).map((subTab) => {
                 const isSubActive = isSubTabActive(subTab.id);
                 const SubIcon = subTab.icon;
@@ -539,7 +539,7 @@ export default function StudentDossier({ schuelerId, onBack, backLabel = 'Zur Sc
           )}
 
           {!app.dossierFocusMode && activeMainArea === 'berichte_materialien' && activeTab !== 'mehr' && activeMoreGroup && (
-            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-1.5 print:hidden">
+            <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-1.5 print:hidden">
               <div className="flex items-center gap-2 overflow-x-auto scrollbar-none lg:flex-wrap" role="tablist" aria-label="Dossier-Unterbereiche">
                 <button
                   type="button"

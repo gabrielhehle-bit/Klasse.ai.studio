@@ -3,8 +3,8 @@ import { readWidgetLifecycleState, usePersistedWidgetLifecycleState } from '../.
 import { GEOMETRY_FIGURES, projectSolid, generateDivisibilityPool, DIVISIBILITY_RULES } from '../../lib/geometryPractice';
 
 type Props = { widget: any; currentIsLight: boolean; onUpdate?: (updates: any) => void };
-const button = 'min-h-11 min-w-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold hover:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:border-accent disabled:opacity-50';
-const panel = 'rounded-xl border border-slate-200 dark:border-slate-700 p-2';
+const button = 'min-h-11 min-w-11 px-3 rounded-md border border-slate-300 dark:border-slate-600 text-sm font-bold hover:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:border-accent disabled:opacity-50';
+const panel = 'rounded-md border border-slate-200 dark:border-slate-700 p-2';
 const playTone = (success: boolean) => {
   try {
     const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -40,7 +40,7 @@ export const ShapepuzzleWidgetContent = ({ widget, onUpdate }: Props) => {
     update({ guess: n, solved: n === fig.sides, ...(n === fig.sides ? { clickedVertices: points.map((_, i) => i), clickedSides: points.map((_, i) => i) } : {}) });
   };
   return <div data-practice-root data-shape-sides={fig.sides} className="h-full w-full p-2 flex flex-col gap-1 min-h-0">
-    <div className="flex gap-2 justify-between items-center"><h3 className="font-bold">{fig.name}</h3><div className="flex gap-2">
+    <div className="flex gap-2 justify-between items-center border-b border-current/10 pb-1"><h3 className="font-semibold">{fig.name}</h3><div className="flex gap-2">
       <button className={button} aria-pressed={state.viewMode === '2d'} onClick={() => update({viewMode:'2d'})}>2D Fläche</button>
       <button className={button} aria-pressed={state.viewMode === '3d'} onClick={() => update({viewMode:'3d'})}>3D Körper</button>
     </div></div>

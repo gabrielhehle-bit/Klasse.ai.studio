@@ -18,12 +18,12 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
   activeClassName,
 }) => {
   return (
-    <div className="max-w-5xl mx-auto py-4 px-2 sm:px-4">
+    <div data-atlas-diagnostic-home className="max-w-5xl mx-auto py-4 px-2 sm:px-4">
       {/* Header Bereich - Ruhig und fokussiert */}
-      <div className="mb-10 text-center sm:text-left">
+      <div className="mb-6 text-left">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-slate-200/80 pb-5">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
               Diagnostik & Lernstand
             </h1>
             <p className="text-base text-slate-500 mt-1 font-normal">
@@ -41,13 +41,13 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
       </div>
 
       {/* Pädagogischer Ablauf */}
-      <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Diagnostischer Ablauf">
+      <div className="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Diagnostischer Ablauf">
         {[
           ['1', 'Erkennen', 'Beobachten oder gezielt prüfen'],
           ['2', 'Verstehen', 'Ergebnisse im Verlauf einordnen'],
           ['3', 'Fördern', 'Nächste pädagogische Schritte ableiten'],
         ].map(([step, title, description]) => (
-          <div key={step} className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
+          <div key={step} className="flex items-start gap-3 rounded-md border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-[11px] font-black text-slate-700">
               {step}
             </span>
@@ -60,11 +60,11 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
       </div>
 
       {/* Die 3 Hauptbereiche */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-8">
         {/* 1. Einzelkind */}
         <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.15 } }}
-          className="group relative flex flex-col justify-between bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer"
+          
+          className="group relative flex flex-col justify-between bg-white rounded-lg p-4 sm:p-5 border border-slate-200/90 hover:border-indigo-300 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           onClick={() => onSelectMode('individual')}
           id="card-diagnostic-individual"
           role="button"
@@ -77,7 +77,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
           }}
         >
           <div>
-            <div className="w-14 h-14 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-5 group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-200">
+            <div className="w-11 h-11 rounded-md bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-3 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-200">
               <User className="w-7 h-7" />
             </div>
             <h2 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors mb-2">
@@ -88,7 +88,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
             </p>
           </div>
 
-          <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-indigo-600 group-hover:text-indigo-700">
+          <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-indigo-600 group-hover:text-indigo-700">
             <span>Kind auswählen</span>
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
           </div>
@@ -96,8 +96,8 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
 
         {/* 2. Klasse */}
         <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.15 } }}
-          className="group relative flex flex-col justify-between bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all duration-200 cursor-pointer"
+          
+          className="group relative flex flex-col justify-between bg-white rounded-lg p-4 sm:p-5 border border-slate-200/90 hover:border-emerald-300 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           onClick={() => onSelectMode('class')}
           id="card-diagnostic-class"
           role="button"
@@ -110,7 +110,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
           }}
         >
           <div>
-            <div className="w-14 h-14 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mb-5 group-hover:scale-105 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-200">
+            <div className="w-11 h-11 rounded-md bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mb-3 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-200">
               <Users className="w-7 h-7" />
             </div>
             <h2 className="text-xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors mb-2">
@@ -121,7 +121,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
             </p>
           </div>
 
-          <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-emerald-600 group-hover:text-emerald-700">
+          <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-emerald-600 group-hover:text-emerald-700">
             <span>Bereich wählen</span>
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
           </div>
@@ -129,8 +129,8 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
 
         {/* 3. Ergebnisse & Entwicklung */}
         <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.15 } }}
-          className="group relative flex flex-col justify-between bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-amber-300 transition-all duration-200 cursor-pointer"
+          
+          className="group relative flex flex-col justify-between bg-white rounded-lg p-4 sm:p-5 border border-slate-200/90 hover:border-amber-300 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           onClick={() => onSelectMode('results')}
           id="card-diagnostic-results"
           role="button"
@@ -143,7 +143,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
           }}
         >
           <div>
-            <div className="w-14 h-14 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 mb-5 group-hover:scale-105 group-hover:bg-amber-600 group-hover:text-white transition-all duration-200">
+            <div className="w-11 h-11 rounded-md bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 mb-3 group-hover:bg-amber-600 group-hover:text-white transition-all duration-200">
               <LineChart className="w-7 h-7" />
             </div>
             <div className="flex items-center justify-between mb-2">
@@ -161,7 +161,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
             </p>
           </div>
 
-          <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-amber-600 group-hover:text-amber-700">
+          <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-amber-600 group-hover:text-amber-700">
             <span>Ergebnisse einordnen</span>
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
           </div>
@@ -169,7 +169,7 @@ export const DiagnosticHome: React.FC<DiagnosticHomeProps> = ({
       </div>
 
       {/* Unauffälliger sekundärer Link zur bisherigen Diagnostik (Übergang) */}
-      <div className="mt-16 pt-6 border-t border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500 text-xs">
+      <div className="mt-8 pt-4 border-t border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500 text-xs">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-slate-400" />
           <span>Bisherige Verfahren bleiben für ältere Einträge erreichbar.</span>

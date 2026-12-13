@@ -427,7 +427,7 @@ export const InstructionWidget: React.FC<InstructionWidgetProps> = ({
     <div
       ref={containerRef}
       onKeyDown={handleKeyDown}
-      className={`relative flex flex-col w-full h-full rounded-2xl overflow-hidden select-none transition-colors duration-200 border ${themeBgClass} ${currentTheme.border}`}
+      className={`relative flex flex-col w-full h-full rounded-lg overflow-hidden select-none transition-colors duration-200 border ${themeBgClass} ${currentTheme.border}`}
     >
       {/* ========================================================================= */}
       {/* 1. ANZEIGEMODUS (Student Smartboard View)                                */}
@@ -495,7 +495,7 @@ export const InstructionWidget: React.FC<InstructionWidgetProps> = ({
                 const value = reference[key] || color?.label;
                 if (!value) return null;
                 return (
-                  <div key={key} className={`min-w-0 rounded-xl border px-2.5 py-2 sm:px-3 ${
+                  <div key={key} className={`min-w-0 rounded-md border px-2.5 py-2 sm:px-3 ${
                     key === 'material' ? 'basis-40 grow-[3]' : 'basis-24 grow'
                   } ${isDarkCanvas ? 'border-white/15 bg-white/10 text-white' : 'border-slate-200 bg-slate-50 text-slate-950'}`}>
                     <dt className="flex items-center gap-1.5 text-xs font-semibold">
@@ -622,7 +622,7 @@ export const InstructionWidget: React.FC<InstructionWidgetProps> = ({
           {(draftBonusTask || hasMetaInfo) && <div className={`shrink-0 space-y-2.5 pt-2 border-t border-black/5 dark:border-white/10 ${showReference ? 'mt-2' : ''}`}>
             {/* Optional Bonus Task Box ("⭐ Wenn du fertig bist") */}
             {draftBonusTask && (
-              <div className={`p-2.5 sm:p-3 rounded-xl border flex items-start gap-2.5 ${
+              <div className={`p-2.5 sm:p-3 rounded-md border flex items-start gap-2.5 ${
                 isDarkCanvas 
                   ? 'bg-amber-500/15 border-amber-500/30 text-amber-200' 
                   : 'bg-amber-50/80 border-amber-200 text-amber-900'

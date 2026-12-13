@@ -23,9 +23,9 @@ test('print centre exposes all document categories in one phone picker and keeps
 
 test('mobile document cards are full-width readable buttons with active selection', () => {
   assert.match(print, /data-testid="print-template-grid" className="grid grid-cols-1 sm:grid-cols-2/);
-  assert.match(print, /group min-h-20 rounded-xl border p-3 text-left flex items-center/);
-  assert.match(print, /text-sm font-semibold leading-snug tracking-tight sm:text-xs/);
-  assert.match(print, /line-clamp-2 sm:line-clamp-1/);
+  assert.match(print, /group min-h-20 rounded-md border p-3 text-left flex items-center/);
+  assert.match(print, /text-sm font-semibold leading-snug/);
+  assert.match(print, /line-clamp-2/);
   assert.match(print, /aria-pressed=\{isSel\}/);
   assert.match(print, /\{isSel && <Check size=\{18\} aria-hidden="true"/);
   assert.match(print, /document\.getElementById\('print-center-configuration'\)\?\.scrollIntoView/);

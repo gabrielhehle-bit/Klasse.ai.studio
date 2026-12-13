@@ -1,5 +1,6 @@
 import TeacherAvatar from './TeacherAvatar';
 import { useApp } from '../context/AppContext';
+import { getFachHexColor, hexToRgba } from '../lib/fachColorUtils';
 import React, { useState } from 'react';
 import {
   CalendarDays,
@@ -27,6 +28,11 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
 
   const lesson = p.freeDayGreeting ? null : isPreview
     ? p.todayLessonsList[0] : p.currentLesson || p.nextLesson;
+  const subjectStyle = (subject?: string): React.CSSProperties | undefined => {
+    if (!subject) return undefined;
+    const hex = getFachHexColor(subject, app.fachConfig);
+    return { '--atlas-lesson-color': hex, '--atlas-lesson-wash': hexToRgba(hex, 0.06) } as React.CSSProperties;
+  };
   const lessonLabel = isPreview ? 'Erste Stunde' : p.currentLesson ? 'Jetzt im Unterricht' : 'Nächste Stunde';
   const lessonAction = !isPreview && !p.freeDayGreeting && p.currentLesson ? 'cockpit' : 'wochenplanung';
   const attendanceOpen = !isPreview && p.attendanceRequired && !p.attendanceRecorded;
@@ -48,7 +54,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
               : 'Noch nicht geprüft';
 
   return (
-    <section aria-label="Heute" data-dashboard-overview data-dashboard-quality-round="1" className="space-y-4 text-[var(--text)]">
+    <section aria-label="Heute" data-dashboard-overview data-dashboard-quality-round="1" data-atlas-today="compact" className="space-y-4 text-[var(--text)]">
       {p.freeDayGreeting && (
         <section role="status" aria-label="Wochenende, Ferien oder Feiertag"
           className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-4 sm:p-5">
@@ -75,8 +81,8 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
 
       </header>
 
-      <section aria-label="Unterricht und Anwesenheit" data-dashboard-day-priority className="grid gap-3 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <section aria-label="Unterricht und Anwesenheit" data-dashboard-day-priority className="grid overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div data-atlas-lesson-focus style={subjectStyle(lesson?.fach)} className="flex min-w-0 flex-col items-start gap-2 border-b border-[var(--border)] bg-[var(--surface)] p-4 sm:border-b-0 sm:border-r">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text2)]">
             <CalendarDays size={18} aria-hidden="true" />
             {lesson ? lessonLabel : 'Unterricht'}
@@ -96,7 +102,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
         </div>
 
         <div data-dashboard-attendance-status
-          className={`flex min-w-0 flex-col items-start gap-2 rounded-xl border bg-[var(--surface)] p-4 ${attendanceOpen ? 'border-amber-500' : 'border-[var(--border)]'}`}>
+          className={`flex min-w-0 flex-col items-start gap-2 border-l-2 bg-[var(--surface)] p-4 ${attendanceOpen ? 'border-amber-500' : 'border-transparent'}`}>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text2)]">
             <Users size={18} aria-hidden="true" />
             Anwesenheit · {dayLabel}
@@ -117,12 +123,12 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
         </div>
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-5" data-atlas-today-workspace>
         <section
           aria-label="Heutiger Unterricht"
-          className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-3"
+          className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold">
                 <CalendarDays size={20} className="text-[var(--accent)]" />
@@ -140,16 +146,17 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
               <p className="mt-1 text-sm text-[var(--text2)]">Dein Stundenplan und deine Planungen bleiben gespeichert.</p>
             </div>
           ) : p.todayLessonsList.length ? (
-            <ol className="divide-y divide-[var(--border)]">
+            <ol className="space-y-1.5">
               {p.todayLessonsList.map((lesson, index) => (
                 <li key={`${lesson.id ?? index}-${index}`}>
                   <button
                     type="button"
                     onClick={() => p.onNavigate('wochenplanung')}
-                    className={`min-h-12 w-full rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                    data-atlas-lesson-row style={subjectStyle(lesson.fach)}
+                    className={`min-h-12 w-full rounded-md border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                       lesson.isCurrent
-                        ? 'border-[var(--accent)]/30 bg-[var(--accent-soft)]'
-                        : 'border-transparent bg-transparent hover:bg-[var(--surface2)]'
+                        ? 'border-[var(--accent)]/30 bg-[var(--surface)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface2)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -167,7 +174,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
                         )}
                       </div>
                       {lesson.isCurrent && (
-                        <span className="shrink-0 rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-bold text-white">
+                        <span className="shrink-0 rounded-md bg-[var(--accent)] px-2.5 py-1 text-xs font-semibold text-[var(--btn-text,#fff)]">
                           Jetzt
                         </span>
                       )}
@@ -187,7 +194,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
 
         <section
           aria-label="Wichtig und offen"
-          className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-2"
+          className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-2"
         >
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -208,7 +215,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
                     <li key={item.id}>
                       <button
                         type="button"
-                        className="min-h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left text-sm leading-relaxed transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="min-h-12 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm leading-relaxed transition-colors hover:bg-[var(--surface2)] hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                         onClick={() => p.onNavigate(item.linkPage || 'orga')}
                       >
                         {item.category && (
@@ -241,7 +248,7 @@ export default function DashboardSimpleOverview(p: DashboardTodayOverviewProps) 
                     <li key={item.id}>
                       <button
                         type="button"
-                        className="min-h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface2)] p-3 text-left text-sm leading-relaxed transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="min-h-12 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm leading-relaxed transition-colors hover:bg-[var(--surface2)] hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                         onClick={() => p.onNavigate(item.linkPage || 'verhalten')}
                       >
                         {item.category && <span className="mb-1 block text-xs font-semibold text-[var(--text3)]">{item.category}</span>}

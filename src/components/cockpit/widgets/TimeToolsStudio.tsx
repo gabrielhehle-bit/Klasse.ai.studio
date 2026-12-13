@@ -34,13 +34,13 @@ export const TimeToolsStudio: React.FC<TimerWidgetProps> = ({ widget, countdown,
   const common = { currentIsLight, onOpenSettings, onCloseSettings };
   return (
     <div className="flex h-full min-h-0 w-full flex-col" data-time-tools-studio>
-      <div className="grid shrink-0 grid-cols-3 gap-1 p-1" role="group" aria-label="Zeitwerkzeug auswählen">
+      <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-current/10 p-1" role="group" aria-label="Zeitwerkzeug auswählen">
         {modes.map(tool => (
           <button key={tool.id} type="button" data-time-tool-mode={tool.id}
             aria-pressed={mode === tool.id} onClick={() => switchMode(tool.id)}
-            className={`min-h-11 rounded-xl px-1 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`min-h-11 rounded-md border border-transparent px-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
               mode === tool.id ? 'bg-accent text-accent-text' : currentIsLight
-                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-white/10 text-white hover:bg-white/20'}`}>
+                ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'}`}>
             {tool.label}
           </button>
         ))}

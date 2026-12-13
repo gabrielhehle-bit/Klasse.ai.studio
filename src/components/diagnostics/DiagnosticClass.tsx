@@ -367,7 +367,7 @@ export const DiagnosticClass: React.FC<DiagnosticClassProps> = ({
                   key={domain.id}
                   id={`btn-class-domain-${domain.id}`}
                   onClick={() => setSelectedDomainId(domain.id)}
-                  className="group flex flex-col justify-between p-6 bg-white border border-slate-200/90 rounded-2xl hover:border-emerald-400 hover:shadow-md transition-all text-left cursor-pointer"
+                  className="group flex flex-col justify-between p-5 bg-white border border-slate-200/90 rounded-lg hover:border-emerald-400 transition-colors text-left cursor-pointer"
                 >
                   <div>
                     <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-4 group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:border-emerald-100 transition-all">
@@ -419,7 +419,7 @@ export const DiagnosticClass: React.FC<DiagnosticClassProps> = ({
                     key={area.id}
                     id={`btn-class-area-${area.id}`}
                     onClick={() => setSelectedAreaId(area.id)}
-                    className="group flex flex-col justify-between p-5 bg-white border border-slate-200/90 rounded-xl hover:border-emerald-400 hover:shadow-sm transition-all text-left cursor-pointer"
+                    className="group flex flex-col justify-between p-4 bg-white border border-slate-200/90 rounded-lg hover:border-emerald-400 transition-colors text-left cursor-pointer"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -475,7 +475,7 @@ export const DiagnosticClass: React.FC<DiagnosticClassProps> = ({
                     key={comp.id}
                     id={`btn-class-competency-${comp.id}`}
                     onClick={() => setSelectedCompetencyId(comp.id)}
-                    className="w-full group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border border-slate-200/90 rounded-xl hover:border-emerald-400 hover:shadow-xs transition-all text-left cursor-pointer"
+                    className="w-full group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border border-slate-200/90 rounded-md hover:border-emerald-400 transition-colors text-left cursor-pointer"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-1">

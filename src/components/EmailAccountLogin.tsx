@@ -116,19 +116,19 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
 
   if (!status) {
     return statusLoadError ? (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+      <div className="rounded-lg border border-rose-200 bg-rose-50 p-5">
         <div className="text-sm font-black text-rose-900">Kontostatus nicht erreichbar</div>
         <p className="mt-1 text-xs font-semibold leading-relaxed text-rose-700">{statusLoadError}</p>
         <button
           type="button"
           onClick={() => void loadStatus().catch(cause => setStatusLoadError(cause instanceof Error ? cause.message : 'Anmeldestatus konnte nicht geladen werden.'))}
-          className="mt-3 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-black text-rose-700"
+          className="mt-3 rounded-md border border-rose-200 bg-white px-4 py-2 text-xs font-black text-rose-700"
         >
           Erneut prüfen
         </button>
       </div>
     ) : (
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 text-sm font-bold text-slate-500">
+      <div className="rounded-lg border border-stone-200 bg-white p-5 text-sm font-bold text-slate-500">
         <Loader2 size={16} className="mr-2 inline animate-spin" /> Anmeldestatus wird geladen …
       </div>
     );
@@ -138,7 +138,7 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
   // separate cookies. Only the latter permits encrypted cross-device sync.
   if (status.authenticated && status.account?.email) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5">
+      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-5">
         <div className="flex items-start gap-3">
           <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-emerald-700" />
           <div>
@@ -164,7 +164,7 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
 
   if (!status.emailLoginEnabled) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-5">
         <div className="flex items-start gap-3">
           <Mail size={20} className="mt-0.5 shrink-0 text-amber-700" />
           <div>
@@ -182,9 +182,9 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
   }
 
   return (
-    <div className={compact ? 'rounded-2xl border border-stone-200 bg-white p-5' : 'rounded-[2rem] border border-stone-200 bg-white p-6 shadow-sm sm:p-8'}>
+    <div className={compact ? 'rounded-lg border border-stone-200 bg-white p-5' : 'rounded-lg border border-stone-200 bg-white p-6 shadow-sm sm:p-8'}>
       <div className="mb-5 flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-700">
           <ShieldCheck size={19} />
         </div>
         <div>
@@ -196,7 +196,7 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
       </div>
 
       {status.identity && !status.account?.email && (
-        <p role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950">
+        <p role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950">
           Eine Schulidentität ist vorhanden, aber kein persönliches E-Mail-Konto angemeldet.
           Ohne E-Mail-Konto werden deine Notizen nicht mit anderen Geräten synchronisiert.
           Melde dich unten mit derselben E-Mail-Adresse wie auf deinem anderen Gerät an.
@@ -205,7 +205,7 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
 
       {step === 'email' ? (
         <form onSubmit={requestCode} className="space-y-3">
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3.5 py-3 text-xs font-semibold leading-relaxed text-indigo-800">
+          <div className="rounded-md border border-indigo-100 bg-indigo-50 px-3.5 py-3 text-xs font-semibold leading-relaxed text-indigo-800">
             <strong>Geräte-Sync:</strong> Mit derselben E-Mail kannst du dich auf einem anderen PC anmelden und deinen vorhandenen verschlüsselten Datenstand automatisch laden.
           </div>
           <input
@@ -215,12 +215,12 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
             placeholder="vorname.nachname@schule.at"
             autoComplete="email"
             required
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button
             type="submit"
             disabled={loading || !email.trim()}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-xs font-black uppercase tracking-wider text-white disabled:opacity-50"
+            className="w-full rounded-md bg-indigo-600 px-4 py-3 text-xs font-black uppercase tracking-wider text-white disabled:opacity-50"
           >
             {loading ? 'Code wird gesendet …' : 'Anmeldecode per E-Mail senden'}
           </button>
@@ -238,20 +238,20 @@ export default function EmailAccountLogin({ compact = false, onSuccess }: EmailA
             placeholder="000000"
             autoComplete="one-time-code"
             required
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-xl font-black tracking-[0.3em] text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-center text-xl font-black tracking-[0.3em] text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => { setStep('email'); setCode(''); setError(null); }}
-              className="flex-1 rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs font-black text-slate-600"
+              className="flex-1 rounded-md border border-stone-200 bg-white px-4 py-3 text-xs font-black text-slate-600"
             >
               Zurück
             </button>
             <button
               type="submit"
               disabled={loading || !/^\d{6}$/.test(code)}
-              className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-black text-white disabled:opacity-50"
+              className="flex-1 rounded-md bg-indigo-600 px-4 py-3 text-xs font-black text-white disabled:opacity-50"
             >
               {loading ? 'Prüfen …' : 'Anmelden & Sync starten'}
             </button>

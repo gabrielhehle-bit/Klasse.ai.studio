@@ -1,7 +1,7 @@
 import { needsServerLoadConfirmation } from '../lib/accountServerLoad';
 import { parseAccountLiveRevision, needsAccountLiveRefresh, type AccountLiveStatus } from '../lib/accountLiveSync';
 import { assertRestorableAppState } from '../lib/backupRestore';
-import { initialAppState, syncActiveClass, normalizeAppState, switchClassState } from '../lib/appState';
+import { initialAppState, syncActiveClass, normalizeAppState, switchClassState, appendAndActivateClass } from '../lib/appState';
 import { hasEstablishedClassroom, hasUnexpectedClassDisappearance, shouldRestoreEstablishedCloudClassroom } from '../lib/appStateContinuity';
 import { removeStudentFromAppState } from '../lib/studentState';
 
@@ -1838,86 +1838,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         schuljahr: prev.schuljahr || '2024/25'
       };
 
-      const { classes } = syncActiveClass(prev);
-
-      // 2. Add new class and switch immediately to it with currentPage: 'setup'
+      // Use the same class-isolation path as the wizard. In particular,
+      // homework, KEL, portfolios and other class-local fields must not
+      // survive on the active root merely because they were not listed here.
       return {
-        ...prev,
+        ...appendAndActivateClass(prev, newClass),
         currentPage: 'setup',
-        activeClassId: id,
-        classes: [...classes, newClass],
-        klassenbezeichnung: newClass.name,
-        stufe: newClass.stufe,
-        schulart: newClass.schulart,
-        klassenvorstand: newClass.klassenvorstand,
-        schueler: newClass.schueler ? JSON.parse(JSON.stringify(newClass.schueler)) : [],
-        saAssessments: newClass.saAssessments || {},
-        scheduleAnalysis: newClass.scheduleAnalysis,
-        noten: newClass.noten,
-        notenMeta: newClass.notenMeta || {},
-        notenGewichtung: newClass.notenGewichtung || {},
-        lernzielTracker: {},
-        studentLernzielBewertungen: {},
-        studentLernzielSemesterBewertungen: {},
-        lernzielBewertungsmodell: undefined,
-        diagnostikErgebnisse: [],
-        diagnostikErhebungen: [],
-        diagnosticResults: [],
-        ikmRecords: [],
-        antolinRecords: [],
-        schuelerGoals: [],
-        observations: [],
-        metaKognitionsProtokolle: [],
-        interaktionsLog: { eintraege: [], wochenEmpfehlung: null },
-        mitarbeit: newClass.mitarbeit,
-        mitarbeit_settings: newClass.mitarbeit_settings,
-        verhalten: newClass.verhalten,
-        karten: newClass.karten,
-        jahresplanung: newClass.jahresplanung,
-        jahresplan_faecher: newClass.jahresplan_faecher,
-        wochenplanung: newClass.wochenplanung ? JSON.parse(JSON.stringify(newClass.wochenplanung)) : {},
-        klassenbuchErgaenzungen: newClass.klassenbuchErgaenzungen ? JSON.parse(JSON.stringify(newClass.klassenbuchErgaenzungen)) : {},
-        parkgarage: [],
-        savedWeekTemplates: {},
-        stammplan: newClass.stammplan ? JSON.parse(JSON.stringify(newClass.stammplan)) : {},
-        anwesenheit: newClass.anwesenheit,
-        anwesenheitDetail: newClass.anwesenheitDetail,
-        schuelerStimmung: newClass.schuelerStimmung || {},
-        dienste: newClass.dienste,
-        checklisten: [],
-        customLists: [],
-        zugangsdaten: newClass.zugangsdaten || [],
-        klassenglas_missions: [],
-        klassenglas_completed_missions: [],
-        klassenglas_count: newClass.klassenglas_count,
-        klassenglas_ziel: newClass.klassenglas_ziel,
-        klassenglas_belohnung: newClass.klassenglas_belohnung || 'Gemeinsame Spielzeit',
-        classContracts: [],
-        councilNotes: [],
-        klassenkasse: newClass.klassenkasse,
-        behavior_status: newClass.behavior_status,
-        behavior_notes: newClass.behavior_notes,
-        notes: [],
-        journal: [],
-        statusLog: [],
-        jahresberichte: {},
-        sue_kontrolle: newClass.sue_kontrolle,
-        sitzplan_schueler: newClass.sitzplan_schueler,
-        sitzplan_objekte: newClass.sitzplan_objekte,
-        sitzplanLayouts: newClass.sitzplanLayouts || [],
-        sitzplanDefaultLayoutId: newClass.sitzplanDefaultLayoutId,
-        sitzplanRegeln: newClass.sitzplanRegeln || [],
-        lastGroups: undefined,
-        stundenZeiten: STUNDEN_INFO,
-        tageplan: DEFAULT_TAGEPLAN,
-        faecher: FAECHER_ALLE,
-        fachConfig: DEFAULT_FACH_COLORS,
-        theme: newClass.theme || prev.theme,
-        customBgColor: newClass.customBgColor || prev.customBgColor,
-        customAccentColor: newClass.customAccentColor || prev.customAccentColor,
-        customTextColor: newClass.customTextColor || prev.customTextColor,
-        customText2Color: newClass.customText2Color || prev.customText2Color,
-        settings: newClass.settings ? JSON.parse(JSON.stringify(newClass.settings)) : (prev.settings ? JSON.parse(JSON.stringify(prev.settings)) : {})
       };
     });
   }, [initialAppState.settings]);

@@ -8930,7 +8930,7 @@ ${content}
             ) : (
               <>
                 {/* LEFT COLUMN: CONTROL CENTER */}
-                <div className="flex-1 flex gap-1.5 min-h-0 relative">
+                <div className="flex-1 flex gap-1.5 min-h-0 min-w-0 relative">
                   {cockpitView === "seating" ? (
                     <div
                       className={`flex-1 flex flex-col ${activePultThemeVars.box || "bg-black/20"} rounded-2xl border ${activePultThemeVars.border || "border-white/10"} overflow-hidden shadow-2xl relative`}
@@ -8980,7 +8980,7 @@ ${content}
                       </div>
                     </div>
                   ) : (
-                    <div className="flex-1 flex flex-col min-h-0 h-full w-full relative gap-1">
+                    <div className="flex-1 flex flex-col min-h-0 min-w-0 h-full w-full relative gap-1">
                       {archiveWidgetTypes ? (
                         <div className="no-print flex min-h-12 shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2 text-slate-900" aria-label="Archivansicht">
                           <button type="button" id="open-cockpit-widget-archive" onClick={openWidgetArchive}

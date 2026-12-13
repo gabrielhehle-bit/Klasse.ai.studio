@@ -547,7 +547,11 @@ function updateShellState() {
     button.dataset.active = active ? 'true' : 'false';
   });
 
-  const sync = shell.querySelector<HTMLElement>('.kqm-sync');
+  updateQuickSyncStatus(shell);
+}
+
+function updateQuickSyncStatus(shell = document.getElementById(SHELL_ID)) {
+  const sync = shell?.querySelector<HTMLElement>('.kqm-sync');
   if (sync) {
     const ready = getSyncReady();
     sync.dataset.ready = ready ? 'true' : 'false';
@@ -587,10 +591,23 @@ function startMobileQuickMode() {
   const media = window.matchMedia(MOBILE_QUERY);
   media.addEventListener('change', scheduleRefresh);
 
-  observer = new MutationObserver(scheduleRefresh);
+  // React commits the truthful save status before the next animation frame.
+  // Mirror it in the observer microtask, not one frame later. The remainder
+  // of the mobile navigation may still be coalesced into an animation frame.
+  observer = new MutationObserver(records => {
+    const sourceChanged = records.some(record => {
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      return Boolean(target?.closest('[data-device-switch-ready]')) ||
+        Array.from(record.addedNodes).some(node => node instanceof Element &&
+          (node.matches('[data-device-switch-ready]') || node.querySelector('[data-device-switch-ready]')));
+    });
+    if (sourceChanged) updateQuickSyncStatus();
+    scheduleRefresh();
+  });
   observer.observe(document.body, {
     subtree: true,
     childList: true,
+    characterData: true,
     attributes: true,
     attributeFilter: ['aria-current', 'data-device-switch-ready', 'data-account-sync-status', 'data-local-save-status'],
   });

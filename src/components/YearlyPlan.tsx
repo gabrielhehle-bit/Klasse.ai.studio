@@ -673,7 +673,7 @@ export default function YearlyPlan() {
         {isDraggable ? (
           densityMode === 'kompakt' ? (
             /* KOMPAKT MODE */
-            <div className={`p-1.5 rounded-lg transition-all shadow-xs select-none min-h-full flex items-start justify-between gap-1.5 ${
+            <div className={`p-1.5 rounded-md transition-colors select-none min-h-full flex items-start justify-between gap-1.5 ${
               isCompleted ? 'bg-emerald-50/70 opacity-70 line-through' :
               data?.type === 'sa' ? 'bg-rose-100/90 ring-1 ring-rose-300' :
               data?.type === 'test' || data?.type === 'lzk' ? 'bg-amber-100/90 ring-1 ring-amber-300' :
@@ -693,7 +693,7 @@ export default function YearlyPlan() {
             </div>
           ) : densityMode === 'normal' ? (
             /* NORMAL MODE */
-            <div className={`p-2 rounded-xl transition-all shadow-sm select-none min-h-full flex flex-col justify-between gap-1.5 ${
+            <div className={`p-2 rounded-md transition-colors select-none min-h-full flex flex-col justify-between gap-1.5 ${
               isCompleted ? 'bg-emerald-50/50 opacity-70 line-through' :
               data?.type === 'sa' ? 'bg-rose-50 ring-1 ring-rose-200' :
               data?.type === 'test' || data?.type === 'lzk' ? 'bg-amber-50 ring-1 ring-amber-200' :
@@ -739,7 +739,7 @@ export default function YearlyPlan() {
           ) : (
             /* DETAIL MODE */
             hasMultipleItems ? (
-              <div className={`flex flex-col gap-2 min-h-full p-2 rounded-xl transition-all shadow-sm select-none ${isCompleted ? 'bg-emerald-50/50 opacity-70 line-through' : 'bg-white/80'}`}>
+              <div className={`flex flex-col gap-2 min-h-full p-2 rounded-md transition-colors select-none ${isCompleted ? 'bg-emerald-50/50 opacity-70 line-through' : 'bg-white/80'}`}>
                 {cellEntries.map((it: any, index: number) => (
                   <div key={it.id || index} className="leading-tight border-b border-stone-100 pb-2 mb-1 last:border-0 last:pb-0 last:mb-0">
                     {(it.subCategories && it.subCategories.length > 0) ? (
@@ -762,7 +762,7 @@ export default function YearlyPlan() {
                 ))}
               </div>
             ) : (
-              <div className={`space-y-1.5 p-2 rounded-xl transition-all shadow-sm select-none min-h-full flex flex-col justify-between gap-1.5 ${isCompleted ? 'bg-emerald-50/50 opacity-70 line-through' : data?.type === 'sa' ? 'bg-rose-50 ring-1 ring-rose-200' : data?.type === 'test' || data?.type === 'lzk' ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-white/80'}`}>
+              <div className={`space-y-1.5 p-2 rounded-md transition-colors select-none min-h-full flex flex-col justify-between gap-1.5 ${isCompleted ? 'bg-emerald-50/50 opacity-70 line-through' : data?.type === 'sa' ? 'bg-rose-50 ring-1 ring-rose-200' : data?.type === 'test' || data?.type === 'lzk' ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-white/80'}`}>
                 <div className="flex-1">
                   <div className="flex items-start justify-between gap-1.5">
                     <div className={`font-black leading-snug text-[0.6875rem] break-words whitespace-normal text-left ${isCompleted ? 'text-stone-500 font-medium' : data?.type === 'sa' ? 'text-rose-950 font-black' : 'text-stone-900 font-bold'}`}>
@@ -999,9 +999,9 @@ export default function YearlyPlan() {
   const activeTab = app.settings?.planTab || 'jahresplan';
 
   return (
-    <div className={`yearly-plan-shell flex flex-col space-y-4 bg-[#f4f7f3] ${isFullscreen ? 'fixed inset-0 z-[450] w-screen h-screen overflow-y-auto p-3 sm:p-5' : 'h-full min-w-0 px-4 py-4 lg:px-6'}`}>
+    <div data-atlas-yearly className={`yearly-plan-shell flex flex-col space-y-4 bg-[#f4f7f3] ${isFullscreen ? 'fixed inset-0 z-[450] w-screen h-screen overflow-y-auto p-3 sm:p-5' : 'h-full min-w-0 px-4 py-4 lg:px-6'}`}>
       {/* Header toolbar */}
-      <div data-yearly-header className="flex flex-col gap-3 bg-white p-3 rounded-2xl border border-slate-200 shrink-0">
+      <div data-yearly-header className="flex flex-col gap-3 bg-white p-3 rounded-lg border border-slate-200 shrink-0">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full justify-start min-w-0">
           <div className="flex items-center gap-2 mr-auto min-w-[190px]">
             <span className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -1211,7 +1211,7 @@ export default function YearlyPlan() {
             <LernzielTracker />
          </div>
       ) : (
-      <div className="flex-1 min-h-[26rem] sm:min-h-0 relative bg-white rounded-2xl border border-slate-200 flex flex-col shadow-sm overflow-hidden">
+      <div className="flex-1 min-h-[26rem] sm:min-h-0 relative bg-white rounded-lg border border-slate-200 flex flex-col overflow-hidden">
         {/* Progress Bar Gadget */}
         <div className="h-1.5 bg-stone-100 w-full  shrink-0">
           <motion.div 
@@ -1224,7 +1224,7 @@ export default function YearlyPlan() {
         {viewMode === 'table' ? (
           <div className="flex-1 flex flex-row overflow-hidden relative">
             <div className="relative overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-stone-200" ref={scrollContainerRef}>
-              <table className="w-full border-separate border-spacing-0 text-[0.6875rem] min-w-[1000px]">
+              <table data-atlas-yearly-grid className="w-full border-separate border-spacing-0 text-[0.6875rem] min-w-[1000px]">
               <thead className="sticky top-0 z-40">
                 <tr className="bg-slate-50">
                   <th className="sticky left-0 top-0 z-50 w-12 min-w-[48px] py-3 px-2 bg-slate-50 font-semibold text-slate-700 border-r-2 border-b-2 border-slate-200 shadow-[2px_2px_0_0_rgba(0,0,0,0.1)]">
@@ -1404,7 +1404,7 @@ export default function YearlyPlan() {
                             role="button"
                             tabIndex={0}
                             aria-label={`KW ${kw}, ${s.label}: ${yearPlanCellDisplayText(data) || 'leer'}`}
-                            className={`${cellPaddingClass} align-top border-r border-b border-stone-100 last:border-r-0 relative cursor-pointer transition-all ${dragOverCell?.kw === kw && dragOverCell?.subjectId === s.id ? 'ring-2 ring-emerald-400 bg-emerald-50' : colBg} hover:bg-white hover:z-20 hover:shadow-lg group/cell`}
+                            className={`${cellPaddingClass} align-top border-r border-b border-stone-100 last:border-r-0 relative cursor-pointer transition-all ${dragOverCell?.kw === kw && dragOverCell?.subjectId === s.id ? 'ring-2 ring-emerald-400 bg-emerald-50' : colBg} hover:bg-white hover:z-20 group/cell`}
                             onClick={() => handleCellClick(kw, s.id)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {

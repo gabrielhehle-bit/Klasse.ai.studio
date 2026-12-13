@@ -267,7 +267,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                   placeholder="Schüler:in suchen..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-xs"
+                  className="w-full min-h-11 pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-md text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-xs"
                 />
               </div>
             </div>
@@ -295,7 +295,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                         setSelectedStudent(s);
                         setSearchQuery('');
                       }}
-                      className="group flex items-center justify-between p-4 bg-white border border-slate-200/90 rounded-xl hover:border-indigo-300 hover:shadow-xs transition-all text-left cursor-pointer"
+                      className="group flex items-center justify-between p-4 bg-white border border-slate-200/90 rounded-md hover:border-indigo-300 transition-colors text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700 shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
@@ -372,7 +372,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                   key={domain.id}
                   id={`btn-domain-${domain.id}`}
                   onClick={() => setSelectedDomainId(domain.id)}
-                  className="group flex flex-col justify-between p-6 bg-white border border-slate-200/90 rounded-2xl hover:border-indigo-400 hover:shadow-md transition-all text-left cursor-pointer"
+                  className="group flex flex-col justify-between p-5 bg-white border border-slate-200/90 rounded-lg hover:border-indigo-400 transition-colors text-left cursor-pointer"
                 >
                   <div>
                     <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-4 group-hover:bg-indigo-50 group-hover:text-indigo-600 group-hover:border-indigo-100 transition-all">
@@ -426,7 +426,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                     key={area.id}
                     id={`btn-area-${area.id}`}
                     onClick={() => setSelectedAreaId(area.id)}
-                    className="group flex flex-col justify-between p-5 bg-white border border-slate-200/90 rounded-xl hover:border-indigo-400 hover:shadow-sm transition-all text-left cursor-pointer"
+                    className="group flex flex-col justify-between p-4 bg-white border border-slate-200/90 rounded-lg hover:border-indigo-400 transition-colors text-left cursor-pointer"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -482,7 +482,7 @@ export const DiagnosticIndividual: React.FC<DiagnosticIndividualProps> = ({
                     key={comp.id}
                     id={`btn-competency-${comp.id}`}
                     onClick={() => setSelectedCompetencyId(comp.id)}
-                    className={`w-full group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border rounded-xl hover:shadow-xs transition-all text-left cursor-pointer ${
+                    className={`w-full group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border rounded-md transition-colors text-left cursor-pointer ${
                       hasTest ? 'border-indigo-200/90 hover:border-indigo-500' : 'border-slate-200/90 hover:border-slate-400'
                     }`}
                   >

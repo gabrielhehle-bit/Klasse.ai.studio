@@ -24,14 +24,14 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
   actionSlot,
 }) => {
   return (
-    <div className="mb-6">
+    <div data-atlas-diagnostic-nav className="mb-5 border-b border-slate-200 pb-4">
       {/* Breadcrumb Navigation & Back Button */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             id="btn-diagnostic-back"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-xs"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 hover:text-slate-900 transition-colors"
             title="Zurück zum vorherigen Schritt"
           >
             <ArrowLeft className="w-4 h-4 text-slate-500" />
@@ -69,7 +69,7 @@ export const DiagnosticNavigationHeader: React.FC<DiagnosticNavigationHeaderProp
 
       {/* Main Title & Subtitle */}
       <div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">{title}</h2>
+        <h2 className="text-xl font-semibold text-slate-900 tracking-tight">{title}</h2>
         {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
     </div>

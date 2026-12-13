@@ -427,7 +427,7 @@ export const ZahlenraumStudio: React.FC<ZahlenraumStudioProps> = ({
           event.stopPropagation();
           if (event.key === 'Escape') { event.preventDefault(); onCloseSettings?.(); }
         }}
-        className="fixed inset-0 m-auto w-[min(700px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] rounded-2xl border border-slate-300 bg-white p-3 text-slate-800 dark:bg-slate-950 dark:text-slate-100 backdrop:bg-black/40">
+        className="fixed inset-0 m-auto w-[min(700px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] rounded-lg border border-slate-300 bg-white p-3 text-slate-800 dark:bg-slate-950 dark:text-slate-100 backdrop:bg-black/40">
       <div
         id="zahlenraum-toolbar"
         role="group" aria-label="Zahlenraum einstellen"
@@ -441,7 +441,7 @@ export const ZahlenraumStudio: React.FC<ZahlenraumStudioProps> = ({
             className="min-h-11 rounded-lg border border-slate-300 dark:border-slate-700 px-3 text-xs font-semibold">Fertig</button>
         </div>
         {/* Modus-Umschalter */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+        <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md">
           <button
             id="zahlenraum-mode-quantity-btn"
             aria-pressed={mode === 'quantity'}
@@ -542,7 +542,7 @@ export const ZahlenraumStudio: React.FC<ZahlenraumStudioProps> = ({
             {/* Steuerung für Mengenwert & Zerlegung */}
             <div
               id="zahlenraum-quantity-controls"
-              className={`w-full max-w-xl flex items-center justify-between gap-2 p-2 rounded-xl border flex-wrap ${
+              className={`w-full max-w-xl flex items-center justify-between gap-2 p-2 rounded-md border flex-wrap ${
                 currentIsLight ? 'bg-white border-slate-200' : 'bg-slate-950 border-slate-800'
               }`}
             >
@@ -653,7 +653,7 @@ export const ZahlenraumStudio: React.FC<ZahlenraumStudioProps> = ({
             {/* Die visuelle Punktmatrix */}
             <div
               id="zahlenraum-matrix-wrapper"
-              className={`flex-1 min-h-0 flex flex-col items-center justify-center w-full max-w-3xl p-2 rounded-2xl border transition-all ${
+              className={`flex-1 min-h-0 flex flex-col items-center justify-center w-full max-w-3xl p-2 rounded-lg border transition-all ${
                 currentIsLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-950 border-slate-800'
               }`}
             >
@@ -780,7 +780,7 @@ export const ZahlenraumStudio: React.FC<ZahlenraumStudioProps> = ({
             {/* Zahlenstrahl SVG Visualisierung */}
             <div
               id="zahlenraum-numberline-canvas"
-              className={`flex-1 min-h-[120px] flex items-center justify-center p-3 rounded-2xl border relative select-none ${
+              className={`flex-1 min-h-[120px] flex items-center justify-center p-3 rounded-lg border relative select-none ${
                 currentIsLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-950 border-slate-800'
               }`}
             >

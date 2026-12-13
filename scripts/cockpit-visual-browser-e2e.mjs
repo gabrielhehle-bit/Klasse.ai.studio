@@ -486,7 +486,11 @@ async function checkSubjectWidgets(client) {
   await fill(client, 'Musik & Klänge: Bereich auswählen', 'rhythm');
   const rhythm = `${widget('sounds')}.querySelector('[aria-label="Rhythmus-Klopfer"]')`;
   await waitFor(client, 'Rhythmus is available within the music tool',
-    `${rhythm}?.querySelectorAll('[data-rhythm-step]').length === 4`);
+    `${rhythm}?.querySelectorAll('[data-rhythm-step]').length === 8`);
+  // The grade-three demo starts with two bars. Choose the known basic pattern
+  // before checking the exact next movement, instead of assuming grade one.
+  await evaluate(client, `Array.from(${rhythm}.querySelectorAll('button')).find(b=>b.textContent.trim()==='Grundmuster').click()`);
+  await waitFor(client, 'basic rhythm starts with stamping', `${rhythm}.querySelector('[data-rhythm-step="0"]').textContent.includes('Stampfen')`);
   await evaluate(client, `${rhythm}.querySelector('[data-rhythm-step="0"]').click()`);
   await waitFor(client, 'a tap edits the rhythm pattern',
     `${rhythm}.querySelector('[data-rhythm-step="0"]').textContent.includes('Patschen')`);
@@ -545,7 +549,10 @@ async function checkReadingWorkshop(client) {
   const entry = `document.querySelector('[data-testid="cockpit-core-group-wortsatzwerkstatt"] [data-widget-card-action="primary"]')`;
   await waitFor(client, 'the regular library offers the same workshop entry', `Boolean(${entry})`);
   await evaluate(client, `${entry}.click()`);
-  await waitFor(client, 'a new workshop starts with a two-syllable picture clue', `
+  await waitFor(client, 'new workshop uses the third-grade reading preset', `
+    ${practice}?.dataset.readingMode === 'syllables' && ${practice}.querySelector('select')?.value === '3' && ${practice}.querySelector('[role="img"]')?.getAttribute('aria-label') === 'Regenbogen'`);
+  await evaluate(client, `(() => {const select=${practice}.querySelector('select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'1');select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await waitFor(client, 'teacher can select first grade with a two-syllable picture clue', `
     ${practice}?.dataset.readingMode === 'syllables' && ${practice}.querySelector('[role="img"]').getAttribute('aria-label') === 'Lama' && ${heading}.textContent.includes('Silben')`);
   await waitFor(client, 'enabled reading controls fit and stay clear of the dock', `(() => {
     const buttons = [...${practice}.querySelectorAll('button:enabled')];
@@ -602,8 +609,7 @@ async function checkClassroomMaterials(client) {
   await clickButton(client, 'Klassenalltag');
   await waitFor(client, 'the daily teaching tools include the material check and the weekly plan', `(() => {
     const items = Array.from(document.querySelectorAll('[data-testid^="cockpit-core-group-"]'));
-    return items.length === 6 && items[0].dataset.testid === 'cockpit-core-group-tischcheck'
-      && items.some(item => item.dataset.testid === 'cockpit-core-group-classweeklyplan');
+    return items.map(item => item.dataset.testid).join(',') === 'cockpit-core-group-tischcheck,cockpit-core-group-classweeklyplan,cockpit-core-group-klassenglas';
   })()`);
   await screenshot(client, 'widget-klassenalltag');
   await clickLabel(client, 'Tisch-Check öffnen');
@@ -1485,8 +1491,8 @@ async function main() {
       `Boolean(document.querySelector('[role="dialog"][aria-label="Widget-Leiste anpassen"]')) && !document.querySelector('${cockpitSettings}')`);
     const dockAdd = `document.querySelector('[aria-labelledby="dock-available-heading"]')`;
     await evaluate(client, `document.querySelector('[aria-label="Widget-Leiste anpassen"] [role="tab"]:last-child').click()`);
-    await waitFor(client, 'the dock offers only the fifteen unpinned teaching tools, grouped by use',
-      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 15
+    await waitFor(client, 'the dock offers the thirteen remaining teaching tools after five default favorites, grouped by use',
+      `${dockAdd}?.querySelectorAll('button[aria-label$="zur Widget-Leiste hinzufügen"]').length === 13
         && Array.from(${dockAdd}.querySelectorAll('h4')).map(heading => heading.textContent).join(',') === 'Kernwidgets,Klassenalltag,Mathe,Deutsch,Sachunterricht,Musik,Spiele'`);
     await fill(client, 'Widgets für die Leiste suchen', 'Zahnputz');
     await waitFor(client, 'retired tools cannot be newly pinned', `${dockAdd}.textContent.includes('Keine weiteren Widgets passen zur Suche.')`);
@@ -1694,8 +1700,8 @@ async function main() {
     await sleep(250);
     await screenshot(client, 'widget-kernwidgets');
     await clickButton(client, 'Klassenalltag');
-    await waitFor(client, 'the classroom category contains two practical tools',
-      `${coreCards} === 'tischcheck,classweeklyplan'`);
+    await waitFor(client, 'the classroom category contains three practical tools including the class goal',
+      `${coreCards} === 'tischcheck,classweeklyplan,klassenglas'`);
     for (const [category, tools] of [
       ['Mathe', 'zahlenraum,kopfrechnen,geometry'],
       ['Deutsch', 'vocabulary,wortsatzwerkstatt'],

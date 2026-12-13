@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 test('First-run setup offers existing shared classroom without creating a duplicate', () => {
   const wizard = readFileSync('src/components/SetupWizardCore.tsx', 'utf8');
   const join = readFileSync('src/components/FirstRunTeamJoin.tsx', 'utf8');
-  assert.match(wizard, /isFirstSetup && <FirstRunTeamJoin onJoined=\{onComplete\} \/>/);
+  assert.match(wizard, /\{isFirstSetup && <div\b[^>]*><FirstRunTeamJoin onJoined=\{onComplete\} \/><\/div>\}/);
   assert.match(join, /ensureRegisteredTeamTeachingDevice\(\)/);
   assert.match(join, /listSharedClasses\(\)/);
   assert.match(join, /pullSharedClass\(summary\.id\)/);

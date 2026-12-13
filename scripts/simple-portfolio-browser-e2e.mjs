@@ -254,6 +254,8 @@ async function main() {
     await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await client.send('Page.navigate', { url: BASE_URL });
     await waitFor(client, 'access gate', 'document.body?.innerText.toLowerCase().includes("geschützter zugang")', 30000);
+    await waitFor(client, 'access input',
+      'Array.from(document.querySelectorAll("input")).some(i=>String(i.placeholder||"").includes("Zugangscode eingeben"))', 30000);
     await setInputByLabel(client, 'Zugangscode', ACCESS_CODE);
     await clickButton(client, 'Klassio öffnen');
     await waitFor(client, 'new encrypted vault', 'document.body?.innerText.toLowerCase().includes("tresor auf diesem gerät einrichten")', 30000);

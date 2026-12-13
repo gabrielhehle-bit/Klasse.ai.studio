@@ -204,8 +204,8 @@ export default function KlasseHub() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6" data-class-hub>
-      <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-6 sm:py-6" data-class-hub data-atlas-class-hub>
+      <header className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)] break-words">
             {className ? `Klasse ${className}` : 'Deine Klasse'}
@@ -219,7 +219,7 @@ export default function KlasseHub() {
             <label htmlFor="class-hub-picker" className="mb-1 block text-sm font-semibold text-[var(--text)]">Klasse wechseln</label>
             <select id="class-hub-picker" value={app.activeClassId || ''}
               onChange={event => switchClass(event.target.value)}
-              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+              className="min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
               {classes.map(room => (
                 <option key={room.id} value={room.id}>
                   {[room.name || `${room.stufe}. Schulstufe`, SCHULARTEN.find(option => option.id === room.schulart)?.label, room.schuljahr].filter(Boolean).join(' · ')}
@@ -230,7 +230,7 @@ export default function KlasseHub() {
         )}
         {students.length > 0 && (
           <button type="button" onClick={() => setPage('anwesenheit')}
-            className="group flex min-h-14 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="group flex min-h-14 items-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             aria-label={`Anwesenheit öffnen: ${attendanceLabel}`}>
             <UserCheck size={20} className={recordedToday === 0 ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--text2)]'} />
             <span className="min-w-0">
@@ -243,13 +243,13 @@ export default function KlasseHub() {
       </header>
 
       {students.length > 0 && (
-        <section aria-labelledby="class-student-search-label" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
+        <section aria-labelledby="class-student-search-label" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
           <label id="class-student-search-label" htmlFor="class-student-search" className="mb-2 block text-sm font-semibold text-[var(--text)]">Schülerdossier finden</label>
           <div className="relative">
             <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text3)]" />
             <input id="class-student-search" type="search" autoComplete="off" value={studentQuery}
               onChange={event => setStudentQuery(event.target.value)} placeholder="Vor- oder Nachname"
-              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]" />
+              className="min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]" />
           </div>
           {studentQuery.trim() && (
             <>
@@ -274,7 +274,7 @@ export default function KlasseHub() {
         </section>
       )}
 
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4" data-class-function-search>
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4" data-class-function-search>
         <label htmlFor="class-function-search" className="mb-2 block text-sm font-semibold text-[var(--text)]">Was möchtest du erledigen?</label>
         <div className="relative">
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text3)]" />
@@ -282,7 +282,7 @@ export default function KlasseHub() {
             value={functionQuery} onChange={event => setFunctionQuery(event.target.value)}
             placeholder="z. B. Sitzplan, Ausflug, Eltern, Checkliste"
             autoComplete="off"
-            className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-12 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface2)] py-2 pl-10 pr-12 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           />
           {functionQuery.length > 0 && (
             <button type="button" onClick={() => setFunctionQuery('')}
@@ -316,7 +316,7 @@ export default function KlasseHub() {
             Kinder & Alltag
           </h2>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {visibleDailyItems.map(item => (
             <ClassCard key={item.id} item={item} onOpen={openItem} />
           ))}
@@ -330,7 +330,7 @@ export default function KlasseHub() {
               Organisation & Gemeinschaft
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {visibleOrganizationItems.map(item => (
               <ClassCard key={item.id} item={item} onOpen={setPage} />
             ))}

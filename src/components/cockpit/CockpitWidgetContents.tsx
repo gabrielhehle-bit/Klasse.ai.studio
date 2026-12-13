@@ -7038,7 +7038,7 @@ export const CompassWidgetContent: React.FC<{
     <div
       role="region"
       aria-label="Geographie-Kompass"
-      className={`relative flex h-full min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden p-3 select-none ${
+      className={`relative flex h-full min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden p-2 select-none ${
         currentIsLight ? 'bg-white text-slate-900' : 'bg-zinc-900 text-slate-100'
       }`}
     >
@@ -7137,7 +7137,7 @@ export const CompassWidgetContent: React.FC<{
         </button>
       </div>
 
-      <div data-compass-layout className="grid shrink-0 items-center gap-3 py-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
+      <div data-compass-layout className="grid shrink-0 items-center gap-3 py-1.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
         <div data-compass-instrument className="flex w-full min-w-0 items-center justify-center">
           <div className={`relative aspect-square w-full max-w-52 rounded-full border-4 shadow-sm ${
             currentIsLight ? 'border-slate-200 bg-slate-50' : 'border-white/10 bg-zinc-800'

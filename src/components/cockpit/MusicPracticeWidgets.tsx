@@ -57,12 +57,13 @@ function rhythmPreset(level:number){
  const lesson=rhythmLessons[level-1];
  return {bpm:lesson.tempo,timeSignature:'4_4',numBars:lesson.bars,sequence:lesson.bars===1?[...lesson.line,...lesson.line]:[...lesson.line]};
 }
-export function RhythmWidgetContent({widget,onUpdate,classGrade}:Props & {classGrade?:number}){
+export function RhythmWidgetContent({widget,onUpdate,classGrade,embedded=false}:Props & {classGrade?:number;embedded?:boolean}){
  const initialLevel=widget?.settings?.__widgetLifecycleState?.rhythm ? 3 : schoolLevel(classGrade);
- const saved=readWidgetLifecycleState(widget,'rhythm',{...rhythmPreset(initialLevel),level:initialLevel,patterns:{} as Record<number,ReturnType<typeof rhythmPreset>>,isMuted:false,streak:0});
+ const saved=readWidgetLifecycleState(widget,'rhythm',{...rhythmPreset(initialLevel),level:initialLevel,patterns:{} as Record<number,ReturnType<typeof rhythmPreset>>,isMuted:false,streak:0,rating:'Wähle Rhythmus starten oder Rhythmus-Echo.'});
  const [level,setLevel]=useState(schoolLevel(saved.level)),[patterns,setPatterns]=useState(saved.patterns);
- const [bpm,setBpm]=useState(saved.bpm),[timeSignature,setTimeSignature]=useState(saved.timeSignature),[numBars,setNumBars]=useState(saved.numBars),[sequence,setSequence]=useState(saved.sequence),[isMuted,setIsMuted]=useState(saved.isMuted),[streak,setStreak]=useState(saved.streak),[rating,setRating]=useState('Wähle Rhythmus starten oder Rhythmus-Echo.'),[isPlaying,setIsPlaying]=useState(false),[currentStep,setCurrentStep]=useState(0);
- usePersistedWidgetLifecycleState(widget,onUpdate,'rhythm',{level,patterns,bpm,timeSignature,numBars,sequence,isMuted,streak});
+ const [bpm,setBpm]=useState(saved.bpm),[timeSignature,setTimeSignature]=useState(saved.timeSignature),[numBars,setNumBars]=useState(saved.numBars),[sequence,setSequence]=useState(saved.sequence),[isMuted,setIsMuted]=useState(saved.isMuted),[streak,setStreak]=useState(saved.streak),[rating,setRating]=useState(saved.rating),[isPlaying,setIsPlaying]=useState(false),[currentStep,setCurrentStep]=useState(0);
+ // Restore lesson feedback, but never start playback automatically after reopening.
+ usePersistedWidgetLifecycleState(widget,onUpdate,'rhythm',{level,patterns,bpm,timeSignature,numBars,sequence,isMuted,streak,rating:isPlaying?'Rhythmus pausiert.':rating});
  const tone=useTone(),clock=useRef({start:0,played:-1,lastHit:-1});const count=(timeSignature==='4_4'?4:3)*numBars;
  const [echo,setEcho]=useState(false);
  const stop=()=>{setEcho(false);setIsPlaying(false);setCurrentStep(0);};
@@ -107,7 +108,7 @@ export function RhythmWidgetContent({widget,onUpdate,classGrade}:Props & {classG
   setRating('Erst zuhören und zuschauen.');
  };
  const tap=()=>{if(echo)return;if(!isPlaying){setRating('Starte zuerst den Rhythmus.');return;}const result=judgeRhythmTap(performance.now()-clock.current.start,bpm,sequence.slice(0,count),clock.current.lastHit);if(result.status==='duplicate'){setRating('Dieser Schlag zählt schon. Warte auf den nächsten.');return;}if(result.status==='hit'){clock.current.lastHit=result.beat;setStreak(s=>s+1);setRating('Im Takt!');}else{setStreak(0);setRating(result.status==='rest'?'Das war eine Pause. Hier bleibt es still.':'Noch nicht im Takt. Klopfe beim Aufleuchten.');}};
- return <div data-practice-root tabIndex={0} aria-label="Rhythmus-Klopfer" onKeyDown={e=>{if(e.code==='Space'&&!e.repeat&&e.target===e.currentTarget){e.preventDefault();tap();}}} className={root+' overflow-y-auto!'}>
+ return <div data-practice-root tabIndex={0} aria-label="Rhythmus-Klopfer" onKeyDown={e=>{if(e.code==='Space'&&!e.repeat&&e.target===e.currentTarget){e.preventDefault();tap();}}} className={(embedded?'h-full w-full p-1 flex flex-col gap-1 overflow-hidden select-none':root)+' overflow-y-auto!'}>
   <div className="flex justify-between items-center"><GradeSelect level={level} change={chooseLevel}/><button className={button} aria-pressed={isMuted} onClick={()=>setIsMuted(!isMuted)}>{isMuted?'🔇 Stumm':'🔊 Ton'}</button></div>
   <div className="flex gap-2 justify-center">{['4_4','3_4'].map(sig=><button key={sig} className={button} aria-pressed={sig===timeSignature} onClick={()=>{if(sig!==timeSignature){change();setTimeSignature(sig);}}}>{sig==='4_4'?'4/4':'3/4'}</button>)}{[1,2].map(n=><button key={n} className={button} aria-pressed={n===numBars} onClick={()=>{if(n!==numBars){change();setNumBars(n);}}}>{n} {n===1?'Takt':'Takte'}</button>)}</div>
   <label className="flex gap-2 items-center text-sm font-bold">Tempo: {bpm} BPM <input className="min-h-11 flex-1 accent-accent" aria-label="Rhythmustempo" type="range" min="55" max="160" value={bpm} onChange={e=>{change();setBpm(Number(e.target.value));}}/></label>

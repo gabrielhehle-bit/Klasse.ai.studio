@@ -192,12 +192,12 @@ export default function ClassroomWeeklyPlanWidget({
     closeFinish();
   };
 
-  const board = <div ref={containerRef} className="classroom-weekly-plan relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl bg-white text-slate-950"
+  const board = <div ref={containerRef} className="classroom-weekly-plan relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg bg-white text-slate-950"
     aria-label="Wochenplan der Klasse">
     {showSettings && <div className="absolute inset-0 z-40 flex flex-col gap-4 bg-white p-4">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-wider text-accent">Wochenplan-Einstellungen</p>
+          <p className="text-sm font-semibold tracking-tight text-accent">Wochenplan-Einstellungen</p>
           <p className="mt-1 text-xs text-slate-500">Bestimme, was Kinder auf der Tafel sehen.</p>
         </div>
         <button type="button" onClick={onCloseSettings}
@@ -272,7 +272,7 @@ export default function ClassroomWeeklyPlanWidget({
                     return <button key={task.id} type="button" aria-label={`Auftrag öffnen: ${task.title} · ${task.fach} · ${task.day}`}
                       onClick={() => openTask(task)} data-klassio-subject-card={task.fach} data-klassio-subject-stripe="true"
                       style={{ '--fach-card-bg': bgLight, '--fach-card-stripe': hex, borderLeftWidth: 5, borderLeftColor: hex } as React.CSSProperties}
-                      className={`weekly-plan-light-card flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white text-left shadow-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${compactBoard ? 'p-2.5' : 'p-3 sm:p-4'}`}>
+                      className={`weekly-plan-light-card flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-md border border-slate-200 bg-white text-left hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${compactBoard ? 'p-2.5' : 'p-3 sm:p-4'}`}>
                       <TaskText task={task} summary showMaterials={preferences.showMaterials} scale={tinyBoard ? 'compact' : roomyBoard ? 'large' : 'normal'} />
                       <ChevronRight size={20} className="shrink-0 text-slate-600" aria-hidden="true" />
                     </button>;
@@ -291,7 +291,7 @@ export default function ClassroomWeeklyPlanWidget({
       <dialog ref={dialogRef} role="dialog" aria-modal="true" aria-label={finishStep === 'details' ? 'Auftrag lesen' : 'Ich bin fertig mit einer Aufgabe'}
         onCancel={event => { event.preventDefault(); event.stopPropagation(); closeFinish(); }}
         onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-        className="classroom-weekly-plan fixed inset-0 m-auto max-h-[94dvh] w-[min(95vw,56rem)] max-w-none overflow-hidden rounded-2xl border-2 border-accent bg-white p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/75">
+        className="classroom-weekly-plan fixed inset-0 m-auto max-h-[94dvh] w-[min(95vw,56rem)] max-w-none overflow-hidden rounded-lg border-2 border-accent bg-white p-0 text-slate-950 shadow-lg backdrop:bg-slate-950/75">
         <div className="flex max-h-[93dvh] min-h-0 flex-col">
           <header className="weekly-plan-light-surface flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 bg-accent-soft px-4 py-3">
             <div>

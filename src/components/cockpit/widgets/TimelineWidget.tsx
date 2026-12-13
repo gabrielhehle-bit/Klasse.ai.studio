@@ -140,7 +140,7 @@ export const TimelineWidget: React.FC<TimelineWidgetProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`flex h-full w-full flex-col gap-1.5 overflow-hidden rounded-b-2xl select-none p-2 ${frameColors}`}
+      className={`flex h-full w-full flex-col gap-1.5 overflow-hidden rounded-b-lg select-none p-2 ${frameColors}`}
     >
       <div id={panelId} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
         {empty ? (
@@ -245,12 +245,12 @@ export const TimelineWidget: React.FC<TimelineWidgetProps> = ({
                     borderColor: theme.borderColor,
                     borderTopColor: theme.hex,
                   }}
-                  className={`flex min-w-0 flex-col gap-1 rounded-xl border ${isNow ? 'border-t-4' : 'border-t-2'} ${roomyTimeline ? 'p-5' : short ? 'p-1.5' : 'p-2.5'}`}
+                  className={`flex min-w-0 flex-col gap-1 rounded-lg border ${isNow ? 'border-t-4' : 'border-t-2'} ${roomyTimeline ? 'p-5' : short ? 'p-1.5' : 'p-2.5'}`}
                 >
                   <div className={roomyTimeline ? 'my-auto flex min-w-0 flex-col items-center gap-2 text-center' : 'contents'}>
                     <div className={`flex items-center ${roomyTimeline ? 'flex-col-reverse gap-3' : 'justify-between gap-1'}`}>
                       <h3 className={`font-bold ${roomyTimeline ? 'text-xl' : 'text-base'}`}>{label}</h3>
-                      <span className={`grid shrink-0 place-items-center rounded-xl ${roomyTimeline ? 'size-20' : short ? 'size-9' : 'size-11'}`}
+                      <span className={`grid shrink-0 place-items-center rounded-md ${roomyTimeline ? 'size-20' : short ? 'size-9' : 'size-11'}`}
                         style={{ backgroundColor: theme.bgMedium, color: currentIsLight ? theme.darkTextColor : undefined }}>
                         <Icon aria-hidden="true" data-timeline-symbol className={roomyTimeline ? 'size-14' : short ? 'size-7' : 'size-9'} strokeWidth={2.3} />
                       </span>

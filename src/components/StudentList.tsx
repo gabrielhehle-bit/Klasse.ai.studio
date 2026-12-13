@@ -290,7 +290,7 @@ export default function StudentList() {
       ) : (
         <>
           <div className={`${isCompact ? "space-y-2" : isLarge ? "space-y-4" : "space-y-3"} print:hidden`}>
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm px-3 py-2 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-700">
+          <div data-atlas-class-summary className="rounded-lg border border-slate-200 bg-white px-3 py-2 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-700">
             <span className="font-extrabold text-slate-900">{schueler.length} Kinder</span>
             <span>{maleCount} Jungen · {femaleCount} Mädchen{diverseCount ? ` · ${diverseCount} divers` : ''}{unknownGenderCount ? ` · ${unknownGenderCount} offen` : ''}</span>
             <span>DaZ {dazCount} · SPF {spfCount} · ESPF {espfCount}</span>
@@ -303,8 +303,8 @@ export default function StudentList() {
           {showClassStatistics && <div id="klassio-class-statistics"><ClassOverviewStats students={schueler} /></div>}
         </div>
 
-        <div className={`flex flex-col gap-3 bg-white border border-slate-200 shadow-sm print:hidden ${
-          isCompact ? 'p-2 rounded-xl' : isLarge ? 'p-4 rounded-2xl' : 'p-2.5 sm:p-3 rounded-xl'
+        <div data-atlas-student-controls className={`flex flex-col gap-3 bg-white border border-slate-200 print:hidden ${
+          isCompact ? 'p-2 rounded-lg' : isLarge ? 'p-4 rounded-lg' : 'p-2.5 sm:p-3 rounded-lg'
         }`}>
           {/* Top row: Title and Add button */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 sm:gap-3 w-full">
@@ -315,7 +315,7 @@ export default function StudentList() {
                 <GraduationCap size={isCompact ? 13 : isLarge ? 18 : 15} />
               </div>
               <div>
-                <h3 className={`${isCompact ? 'text-[0.55rem]' : isLarge ? 'text-[0.7rem]' : 'text-[0.55rem] sm:text-[0.65rem]'} font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-slate-400 leading-none`}>Klassenliste</h3>
+                <h3 className={`${isCompact ? 'text-[0.55rem]' : isLarge ? 'text-[0.7rem]' : 'text-[0.55rem] sm:text-[0.65rem]'} font-semibold text-slate-600 leading-none`}>Klassenliste</h3>
                 <p className={`${isCompact ? 'text-[0.7rem]' : isLarge ? 'text-[0.95rem]' : 'text-[0.7rem] sm:text-[0.8rem]'} text-slate-900 font-black mt-0.5 sm:mt-1`}>
                   {filteredStudents.length} {activeFilters.length > 0 || searchTerm ? `von ${schueler.length}` : ''} Schüler/innen
                 </p>
@@ -343,7 +343,7 @@ export default function StudentList() {
                   setEditingStudent({ plz: '', ort: '', niveau: 3 });
                   setIsModalOpen(true);
                 }}
-                className={`flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-black uppercase tracking-wider flex justify-center items-center transition-all shadow-md active:scale-95 cursor-pointer ${
+                className={`flex-1 sm:flex-none min-h-11 bg-accent hover:bg-accent-hover text-accent-text rounded-md font-semibold flex justify-center items-center transition-colors cursor-pointer ${
                   isCompact ? 'px-2 py-1 text-[0.55rem] gap-1' : isLarge ? 'px-5 py-3 text-[0.75rem] gap-2 rounded-xl' : 'px-3.5 py-2.5 text-[0.6875rem] gap-1.5'
                 }`}
               >
@@ -514,10 +514,10 @@ export default function StudentList() {
           </button>
         </div>
       ) : viewMode === 'list' ? (
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl print:hidden">
-          <div className="overflow-x-auto rounded-2xl">
+        <div data-atlas-student-table className="bg-white border border-slate-200 rounded-lg print:hidden">
+          <div className="overflow-x-auto rounded-lg">
             <table className="w-full min-w-[620px] text-left text-sm text-slate-700">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <tr>
                   <th scope="col" className="w-10 px-3 py-2.5">#</th>
                   <th scope="col" className="px-3 py-2.5">Schüler/in</th>
@@ -535,7 +535,7 @@ export default function StudentList() {
                 {filteredStudents.map((student, index) => {
                   const birthday = isBirthdayToday(student.geburtstag);
                   return (
-                    <tr key={student.id} className={`hover:bg-indigo-50/40 ${birthday ? 'bg-amber-50/40' : ''}`}>
+                    <tr key={student.id} className={`hover:bg-slate-50 ${birthday ? 'bg-amber-50/40' : ''}`}>
                       <td className="px-3 py-2 text-slate-500 tabular-nums">{index + 1}</td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-1.5">

@@ -6,7 +6,7 @@ const source = readFileSync('src/components/Gradebook.tsx', 'utf8');
 const weightSettings = readFileSync('src/components/WeightSettings.tsx', 'utf8');
 
 test('gradebook uses a table-first compact workspace instead of stacking multiple full-width toolbars', () => {
-  assert.match(source, /data-gradebook data-gradebook-fullscreen=\{isFullscreen\} className=\{\`min-w-0 space-y-2 pb-6/);
+  assert.match(source, /data-gradebook[^\n]*data-gradebook-fullscreen=\{isFullscreen\} className=\{\`min-w-0 space-y-2 pb-6/);
   assert.match(source, /data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2\.5/);
   assert.match(source, /data-gradebook-compact-toolbar/);
   assert.match(source, /data-gradebook-assessment-filters/);
@@ -24,7 +24,7 @@ test('weight explanations stay available without permanently occupying the grade
   assert.match(source, /Teilbereich anlegen/);
   assert.match(source, /onClick=\{\(\) => openWeights\(true\)\}/);
   assert.match(source, /data-gradebook-compact-toolbar className="relative z-\[80\]/);
-  const toolbar = source.split('data-gradebook-compact-toolbar')[1].split('{isolatedCol && (() => {')[0];
+  const toolbar = source.split('<div data-gradebook-compact-toolbar className=')[1].split('{isolatedCol && (() => {')[0];
   assert.doesNotMatch(toolbar, /setApp\(/, 'display controls cannot rewrite persisted assessment records');
 });
 

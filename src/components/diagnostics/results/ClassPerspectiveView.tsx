@@ -79,7 +79,7 @@ export const ClassPerspectiveView: React.FC<ClassPerspectiveViewProps> = ({
   // Empty State if no diagnostic results exist yet
   if (results.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs p-8 sm:p-12 text-center space-y-5 max-w-2xl mx-auto">
+      <div className="bg-white rounded-lg border border-slate-200/80 p-6 sm:p-8 text-center space-y-5 max-w-2xl mx-auto">
         <div className="w-16 h-16 rounded-3xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-2xs">
           <Users className="w-8 h-8" />
         </div>
@@ -97,7 +97,7 @@ export const ClassPerspectiveView: React.FC<ClassPerspectiveViewProps> = ({
           <button
             id="btn-empty-start-individual"
             onClick={() => onStartIndividualTest()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Ersten 1:1-Check starten</span>
@@ -107,7 +107,7 @@ export const ClassPerspectiveView: React.FC<ClassPerspectiveViewProps> = ({
             <button
               id="btn-empty-start-class"
               onClick={onStartClassScreening}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-xs font-bold transition-colors cursor-pointer"
             >
               <ClipboardList className="w-3.5 h-3.5 text-slate-500" />
               <span>Klassenscreening</span>

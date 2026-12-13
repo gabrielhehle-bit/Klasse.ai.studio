@@ -560,7 +560,7 @@ export const GroupsWidget: React.FC<GroupsWidgetProps> = ({
       {/* OPTIONEN MODAL / OVERLAY (Pausieren, Paar-Wünsche, Stil)                   */}
       {/* ========================================================================= */}
       {optionsHost && createPortal(
-        <div className={`relative w-full min-h-0 p-4 rounded-2xl border shadow-sm flex flex-col justify-between ${
+        <div className={`relative w-full min-h-0 p-4 rounded-lg border flex flex-col justify-between ${
           currentIsLight ? 'bg-white/98 border-stone-200 text-stone-800' : 'bg-stone-900/98 border-stone-750 text-stone-100'
         }`}>
           <div>
@@ -578,7 +578,7 @@ export const GroupsWidget: React.FC<GroupsWidgetProps> = ({
             </div>
 
             {/* Option Tabs */}
-            <div className="flex items-center gap-1 bg-stone-200/60 dark:bg-stone-800 p-0.5 rounded-xl mb-3">
+            <div className="flex items-center gap-1 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 p-0.5 rounded-md mb-3">
               <button
                 onClick={() => setOptionsTab('pause')}
                 className={`flex-1 min-h-11 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${

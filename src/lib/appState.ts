@@ -1,4 +1,4 @@
-import type { AppState } from '../types';
+import type { AppState, ClassRoom } from '../types';
 import { DEFAULT_TAGEPLAN, FAECHER_ALLE, STUNDEN_INFO, DEFAULT_YEARLY_SUBJECTS, DEFAULT_FACH_COLORS } from '../constants';
 import { getCurrentSchuljahr, getKW } from './utils';
 import { DEFAULT_MORNING_WIDGETS } from '../data/morningWidgets';
@@ -843,6 +843,21 @@ export function normalizeAppState(raw: any): AppState {
   };
 }
 
+
+/** Save the outgoing class before projecting the new class onto the active root.
+ * Never synchronize the outgoing root into the newly assigned class ID.
+ */
+export function appendAndActivateClass(prev: AppState, room: ClassRoom): AppState {
+  const saved = syncActiveClass(prev);
+  if (!room.id || saved.classes.some(existing => existing.id === room.id)) {
+    throw new Error('New class requires a unique class ID');
+  }
+  return switchClassState({
+    ...saved,
+    activeClassId: undefined,
+    classes: [...saved.classes, room],
+  }, room.id);
+}
 
 export function switchClassState(prev: AppState, id: string): AppState {
   const { classes } = syncActiveClass(prev);

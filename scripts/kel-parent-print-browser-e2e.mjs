@@ -274,6 +274,15 @@ try {
 
   await clickButton(client, 'Druckzentrum');
   await waitFor(client, 'print center', 'Boolean(document.querySelector("#print-center-catalog") && document.querySelector("[data-testid=print-center-primary-print]"))');
+  await waitFor(client, 'Atlas print catalogue preserves selection and keyboard focus',
+    `(() => {
+      const catalogue=document.querySelector('#print-center-catalog');
+      const cards=[...catalogue.querySelectorAll('[data-testid="print-template-grid"] > button')];
+      const selected=cards.filter(b=>b.getAttribute('aria-pressed')==='true');
+      return cards.length>0 && selected.length===1 &&
+        parseFloat(getComputedStyle(catalogue).borderTopLeftRadius)<=8 &&
+        cards.every(b=>parseFloat(getComputedStyle(b).borderTopLeftRadius)<=6 && b.tabIndex===0);
+    })()`);
 
   // Real Chrome phone layout: entry points must stay legible, tappable,
   // and horizontally reachable at 360 CSS pixels before checking A4 printing.

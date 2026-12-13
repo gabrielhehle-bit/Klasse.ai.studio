@@ -276,7 +276,7 @@ export const TableCheckWidget: React.FC<TableCheckWidgetProps> = ({
   const pages = Math.max(1, Math.ceil(pageItems.length / pageSize));
   const safePage = Math.min(page, pages - 1);
   const readyCount = readyIds.filter(id => savedSelectedIds.includes(id)).length;
-  const buttonClass = 'min-h-11 min-w-11 rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-30';
+  const buttonClass = 'min-h-11 min-w-11 rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-30';
   const changeSection = (section: typeof editSection) => { setEditSection(section); setPage(0); };
   const pager = <div className="flex shrink-0 items-center justify-between gap-2">
     <button type="button" aria-label="Vorherige Materialseite" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} className={buttonClass}>‹</button>
@@ -306,7 +306,7 @@ export const TableCheckWidget: React.FC<TableCheckWidgetProps> = ({
         {pages > 1 && pager}
         {resolvedActiveItems.length > 0 ? (
           <div className={`grid min-h-0 flex-1 gap-3 ${roomyBoard && resolvedActiveItems.length > 4 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {resolvedActiveItems.slice(safePage * pageSize, (safePage + 1) * pageSize).map(item => <button key={item.id} type="button" aria-label={`Material ${item.label}`} aria-pressed={readyIds.includes(item.id)} onClick={() => handleToggleReady(item.id)} className={`min-h-11 rounded-2xl border p-4 text-center text-lg font-bold ${readyIds.includes(item.id) ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-400/30'}`}><span className="block text-4xl">{item.icon}</span>{item.label}{readyIds.includes(item.id) && <span className="ml-2">✓</span>}</button>)}
+            {resolvedActiveItems.slice(safePage * pageSize, (safePage + 1) * pageSize).map(item => <button key={item.id} type="button" aria-label={`Material ${item.label}`} aria-pressed={readyIds.includes(item.id)} onClick={() => handleToggleReady(item.id)} className={`min-h-11 rounded-lg border p-4 text-center text-lg font-bold ${readyIds.includes(item.id) ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-400/30'}`}><span className="block text-4xl">{item.icon}</span>{item.label}{readyIds.includes(item.id) && <span className="ml-2">✓</span>}</button>)}
           </div>
         ) : (
           <p className="text-center text-sm font-bold">Noch kein Material ausgewählt.</p>
@@ -327,12 +327,12 @@ export const TableCheckWidget: React.FC<TableCheckWidgetProps> = ({
       {activeTab === 'edit' && editSection === 'materials' && <div className="grid grid-cols-2 gap-3">{STANDARD_MATERIALS.slice(safePage * pageSize, (safePage + 1) * pageSize).map(item => <button key={item.id} type="button" aria-pressed={draftSelectedIds.includes(item.id)} onClick={() => handleToggleMaterial(item.id)} className={`${buttonClass} ${draftSelectedIds.includes(item.id) ? 'bg-accent text-accent-text' : ''}`}>{item.icon} {item.label}</button>)}</div>}
       {activeTab === 'edit' && editSection === 'order' && <>
         {!resolvedActiveItems.length && <p>Keine Materialien im Entwurf.</p>}
-        {resolvedActiveItems.slice(safePage * pageSize, (safePage + 1) * pageSize).map((item, offset) => { const index = safePage * pageSize + offset; return <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border p-2"><span className="min-w-0 break-words text-sm font-bold">{index + 1}. {item.icon} {item.label}</span><div className="flex shrink-0 gap-1"><button type="button" aria-label={`${item.label} nach vorne`} disabled={index === 0} onClick={() => handleMoveItem(index, 'up')} className={buttonClass}>↑</button><button type="button" aria-label={`${item.label} nach hinten`} disabled={index === draftSelectedIds.length - 1} onClick={() => handleMoveItem(index, 'down')} className={buttonClass}>↓</button><button type="button" aria-label={`${item.label} entfernen`} onClick={() => handleToggleMaterial(item.id)} className={buttonClass}>×</button></div></div>; })}
+        {resolvedActiveItems.slice(safePage * pageSize, (safePage + 1) * pageSize).map((item, offset) => { const index = safePage * pageSize + offset; return <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border p-2"><span className="min-w-0 break-words text-sm font-bold">{index + 1}. {item.icon} {item.label}</span><div className="flex shrink-0 gap-1"><button type="button" aria-label={`${item.label} nach vorne`} disabled={index === 0} onClick={() => handleMoveItem(index, 'up')} className={buttonClass}>↑</button><button type="button" aria-label={`${item.label} nach hinten`} disabled={index === draftSelectedIds.length - 1} onClick={() => handleMoveItem(index, 'down')} className={buttonClass}>↓</button><button type="button" aria-label={`${item.label} entfernen`} onClick={() => handleToggleMaterial(item.id)} className={buttonClass}>×</button></div></div>; })}
       </>}
       {activeTab === 'edit' && editSection === 'custom' && <>
         <form onSubmit={handleAddCustomItem} className="flex gap-2">
           <select aria-label="Symbol für Material" value={customEmoji} onChange={e => setCustomEmoji(e.target.value)} className={`${buttonClass} bg-transparent`}>{EMOJI_PICKER_LIST.map(emoji => <option key={emoji}>{emoji}</option>)}</select>
-          <input aria-label="Eigener Gegenstand" maxLength={60} value={customName} onChange={e => setCustomName(e.target.value)} placeholder="z. B. Forscherheft" className="min-h-11 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-sm" />
+          <input aria-label="Eigener Gegenstand" maxLength={60} value={customName} onChange={e => setCustomName(e.target.value)} placeholder="z. B. Forscherheft" className="min-h-11 min-w-0 flex-1 rounded-md border bg-transparent px-3 text-sm" />
           <button type="submit" disabled={!customName.trim()} className={buttonClass}>Hinzufügen</button>
         </form>
         {draftCustomItems.slice(safePage * pageSize, (safePage + 1) * pageSize).map(item => <div key={item.id} className="flex gap-2"><button type="button" aria-pressed={draftSelectedIds.includes(item.id)} onClick={() => handleToggleMaterial(item.id)} className={`${buttonClass} flex-1`}>{item.emoji} {item.name}</button><button type="button" aria-label={`${item.name} löschen`} onClick={() => handleRemoveCustomItem(item.id)} className={buttonClass}>×</button></div>)}
