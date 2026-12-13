@@ -470,6 +470,49 @@ function assertCockpitSeed(state,position){
   console.log('PASS Explicitly seeded board page, custom instruction settings and moved widget coordinates exist in old encrypted backup');
 }
 
+
+const upgradeKelGoal='Atlas Upgrade – Silben sicher lesen';
+const upgradeKelProgress='Atlas Upgrade – drei Silben selbstständig gelesen';
+async function seedKelData(c){
+  await goTo(c,'kel','KEL-Gespräche');
+  await until(c,'old KEL page ready','Boolean(document.querySelector("[data-kel-shared-dossier-portal]"))||Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Neues Protokoll"))');
+  if(await evalPage(c,'Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Zu den Protokollen"))'))await clickText(c,'Zu den Protokollen');
+  else if(!await evalPage(c,'Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Neues Protokoll"))'))await clickText(c,'Protokolle');
+  await until(c,'KEL protocols ready','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Neues Protokoll")&&!b.disabled)');
+  await clickText(c,'Neues Protokoll');
+  await until(c,'old quick entry ready','Boolean(document.querySelector("[data-kel-quick-entry]"))');
+  const pupilId=await evalPage(c,'document.querySelector("#kel-quick-student")?.options[1]?.value');
+  if(!pupilId)throw new Error('No synthetic KEL pupil');
+  const setControl=async(selector,value)=>{
+    const changed=await evalPage(c,`(() => {const e=document.querySelector(${q(selector)});if(!e)return false;const proto=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${q(value)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+    if(!changed)throw new Error('Missing old KEL control: '+selector);
+  };
+  await setControl('#kel-quick-student',pupilId);
+  await click(c,'[data-kel-quick-add-goal]');
+  await setControl('[data-kel-quick-goals] input[placeholder="Konkretes Ziel"]',upgradeKelGoal);
+  await click(c,'[data-kel-open-completion-review]');
+  await until(c,'KEL completion review','Boolean(document.querySelector("[data-kel-review-confirm-save]"))');
+  await click(c,'[data-kel-review-confirm-save]');
+  await until(c,'saved KEL protocol','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Protokoll ansehen"))');
+  await clickText(c,'Protokoll ansehen');
+  await until(c,'KEL progress section','Boolean(document.querySelector("[data-kel-goal-progress-add]"))');
+  await click(c,'[data-kel-goal-progress-add]');
+  await until(c,'KEL progress editor','Boolean(document.querySelector("[data-kel-goal-progress-editor]"))');
+  await setControl('[data-kel-goal-progress-editor] textarea',upgradeKelProgress);
+  await click(c,'[data-kel-goal-progress-save]');
+  await until(c,'saved dated KEL observation','document.querySelector("[data-kel-goal-progress-history]")?.textContent.includes('+q(upgradeKelProgress)+')');
+  return pupilId;
+}
+function assertKelSeed(state,pupilId){
+  const scope=state.classes?.find(c=>c.schueler?.some(s=>s.id===pupilId));
+  if(!scope)throw new Error('KEL pupil missing from exported class');
+  for(const [label,data] of [['app',state],['class',scope]]){
+    const meeting=data.kelGespraeche?.find(m=>m.schuelerId===pupilId&&JSON.stringify(m).includes(upgradeKelGoal));
+    if(!meeting||!JSON.stringify(meeting).includes(upgradeKelProgress))throw new Error('Saved KEL goal and dated progress missing in '+label);
+  }
+  console.log('PASS Explicitly seeded KEL goal and dated progress exist in both exported scopes');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -480,6 +523,7 @@ async function directUpgradePhase(phase){
       await setAssessment(c,markerA);
       const entry=await setWeeklyEntries(c,planA);
       const additionalSeed=await seedAdditionalTeachingData(c);
+      const kelSeed=await seedKelData(c);
       const cockpitSeed=await seedCockpitData(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
@@ -494,6 +538,7 @@ async function directUpgradePhase(phase){
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,additionalSeed);
       assertCockpitSeed(original,cockpitSeed);
+      assertKelSeed(original,kelSeed);
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
       if(!scripts.length)throw new Error('No old version script identity');
       const before=await evalPage(c,'performance.timeOrigin');
@@ -504,7 +549,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -542,6 +587,7 @@ async function directUpgradePhase(phase){
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,meta.additionalSeed);
       assertCockpitSeed(original,meta.cockpitSeed);
+      assertKelSeed(original,meta.kelSeed);
       await comparePlanningBackup(c,original,PASSWORD,true);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
