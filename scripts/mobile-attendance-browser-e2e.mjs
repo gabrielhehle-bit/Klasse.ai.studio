@@ -278,6 +278,24 @@ async function main() {
       const source = document.querySelector('[data-testid="mobile-save-state"]')?.textContent?.trim();
       return Boolean(visible && source && visible === source);
     })()`);
+    // Read a single DOM snapshot after the observer's microtask. Assert every
+    // observed save-state transition, rather than only a coincidentally stable label.
+    const saveTransitions = await evaluate(client, `(async () => {
+      const source = document.querySelector('[data-testid="mobile-save-state"]');
+      const quick = document.querySelector('[data-testid="mobile-quick-sync-label"]');
+      if (!source || !quick) return {missing:true};
+      const samples = [];
+      const sample = () => samples.push({source:source.textContent.trim(),quick:quick.textContent.trim()});
+      const observer = new MutationObserver(() => queueMicrotask(sample));
+      observer.observe(source,{subtree:true,characterData:true,childList:true});
+      sample();
+      await new Promise(resolve=>setTimeout(resolve,300));
+      observer.disconnect();
+      return {samples};
+    })()`);
+    if (saveTransitions.missing || saveTransitions.samples.some(s=>!s.source||s.source!==s.quick)) {
+      throw new Error('Phone quick-header must mirror every observed real save state: '+JSON.stringify(saveTransitions));
+    }
     const mobileSave = await evaluate(client, `(() => {
       const label = document.querySelector('[data-testid="mobile-quick-sync-label"]');
       const source = document.querySelector('[data-testid="mobile-save-state"]');
