@@ -778,6 +778,77 @@ async function assertDutiesUI(c,seed){
   await leaveDutiesArchive(c);
 }
 
+
+const upgradeCashIncome='Atlas Upgrade – synthetische Einnahme';
+const upgradeCashExpense='Atlas Upgrade – synthetische Ausgabe';
+const upgradeChecklistTitle='Atlas Upgrade – synthetischer Ausflug';
+const upgradeChecklistDate='2027-02-10';
+const checklistCard=`Array.from(document.querySelectorAll('h3')).find(h=>h.textContent.trim()===${q(upgradeChecklistTitle)})?.parentElement?.parentElement?.parentElement`;
+async function openOrgaTab(c,tab){
+  await goTo(c,'orga','Kasse & Orga');
+  await until(c,'orga header ready','Array.from(document.querySelectorAll("h1")).some(h=>h.textContent.trim()==="Kasse & Orga")');
+  if(await evalPage(c,`Array.from(document.querySelectorAll('h2')).some(h=>h.textContent.trim()===${q(tab)})`))return;
+  const opened=await evalPage(c,`(() => {const h=Array.from(document.querySelectorAll('h1')).find(h=>h.textContent.trim()==='Kasse & Orga');let root=h;while(root&&!Array.from(root.querySelectorAll('button')).some(b=>b.textContent.trim()==='Mehr'&&b.getClientRects().length))root=root.parentElement;const b=Array.from(root?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Mehr'&&b.getClientRects().length);if(!b)return false;b.click();return true;})()`);
+  if(!opened)throw new Error('Orga menu unavailable');
+  await until(c,'orga menu ready','document.body.textContent.includes("Organisationsbereiche")');
+  const selected=await evalPage(c,`(() => {const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim().startsWith(${q(tab+' (')})&&b.getClientRects().length);if(!b)return false;b.click();return true;})()`);
+  if(!selected)throw new Error('Orga tab unavailable: '+tab);
+  await until(c,tab+' ready',`Array.from(document.querySelectorAll('h2')).some(h=>h.textContent.trim()===${q(tab)})`);
+}
+async function seedOrgaData(c){
+  await openOrgaTab(c,'Kassenbuch & Journal');
+  const balance=await evalPage(c,`Array.from(document.querySelectorAll('span')).find(s=>s.textContent.trim()==='Aktuelles Guthaben')?.nextElementSibling?.textContent.trim()`);
+  if(balance===undefined)throw new Error('Initial cash balance unavailable');
+  for(const [type,title,amount] of [['Einnahme (+)',upgradeCashIncome,'21,50'],['Ausgabe (-)',upgradeCashExpense,'7,25']]){
+    await clickText(c,'Manuelle Buchung');
+    await until(c,'manual transaction form ready','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Buchung eintragen")');
+    await clickText(c,type);
+    await fill(c,'Verwendungszweck',title);
+    await fill(c,'Betrag (€)',amount);
+    await clickText(c,'Buchung eintragen');
+    await until(c,'synthetic transaction saved',`Array.from(document.querySelectorAll('div')).some(e=>e.childElementCount===0&&e.textContent===${q(title)})`);
+    await until(c,'transaction editor closed','!Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Buchung eintragen")');
+  }
+  const finalBalance=await evalPage(c,`Array.from(document.querySelectorAll('span')).find(s=>s.textContent.trim()==='Aktuelles Guthaben')?.nextElementSibling?.textContent.trim()`);
+  const euros=t=>Number(t.replace(/[^0-9,.-]/g,'').replace(/\\./g,'').replace(',','.'));
+  if(Math.abs(euros(finalBalance)-euros(balance)-14.25)>.001)throw new Error('Incorrect synthetic cash balance delta');
+  await openOrgaTab(c,'Ausflüge & Checklisten');
+  await clickText(c,'Neue Checkliste');
+  await until(c,'checklist editor ready','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Checkliste anlegen")');
+  await fill(c,'Titel des Ausflugs / der Aufgabe',upgradeChecklistTitle);
+  await fill(c,'Termin (optional)',upgradeChecklistDate);
+  await clickText(c,'Checkliste anlegen');
+  await until(c,'synthetic checklist saved','Boolean('+checklistCard+')');
+  const cell='('+checklistCard+').querySelector("tbody tr td:nth-child(2)")';
+  await until(c,'synthetic checklist first pupil available','Boolean('+cell+')');
+  const pupilName=await evalPage(c,'('+cell+').parentElement.firstElementChild.textContent.trim()');
+  await evalPage(c,'('+cell+').click()');
+  await until(c,'synthetic checklist entry checked','Boolean(('+cell+').querySelector(".bg-emerald-500 svg"))');
+  return {balance:finalBalance,pupilName};
+}
+function assertOrgaSeed(state,seed){
+  const scope=state.classes?.find(c=>c.checklisten?.some(p=>p.titel===upgradeChecklistTitle));
+  if(!scope)throw new Error('Checklist missing from class snapshot');
+  for(const [label,data] of [['app',state],['class',scope]]){
+    const transactions=data.klassenkasse?.transaktionen||[];
+    const income=transactions.find(t=>t.titel===upgradeCashIncome);
+    const expense=transactions.find(t=>t.titel===upgradeCashExpense);
+    if(!income?.id||!income.datum||income.betrag!==21.5||income.typ!=='plus'||!expense?.id||!expense.datum||expense.betrag!==7.25||expense.typ!=='minus')throw new Error('Missing synthetic cash transaction in '+label);
+    const checklist=data.checklisten?.find(p=>p.titel===upgradeChecklistTitle);
+    const column=checklist?.spalten?.find(p=>p.label==='Einverständnis');
+    const pupil=data.schueler?.find(p=>(p.nachname+' '+p.vorname).trim()===seed.pupilName);
+    if(!checklist?.id||!checklist.datum?.startsWith(upgradeChecklistDate)||checklist.spalten?.length!==2||!column||!pupil||checklist.eintraege?.[pupil.id]?.[column.id]!==true)throw new Error('Missing synthetic dated checklist and checked entry in '+label);
+  }
+  console.log('PASS Explicitly seeded income, expense, dated checklist and student checkmark exist in both exported scopes');
+}
+async function assertOrgaUI(c,seed){
+  await openOrgaTab(c,'Kassenbuch & Journal');
+  for(const title of [upgradeCashIncome,upgradeCashExpense])await until(c,'Atlas shows saved transaction '+title,`Array.from(document.querySelectorAll('div')).some(e=>e.childElementCount===0&&e.textContent===${q(title)})`);
+  await until(c,'Atlas preserves exact cash balance',`Array.from(document.querySelectorAll('span')).find(s=>s.textContent.trim()==='Aktuelles Guthaben')?.nextElementSibling?.textContent.trim()===${q(seed.balance)}`);
+  await openOrgaTab(c,'Ausflüge & Checklisten');
+  await until(c,'Atlas preserves original checked checklist entry',`(() => {const card=${checklistCard};const row=Array.from(card?.querySelectorAll('tbody tr')||[]).find(r=>r.firstElementChild.textContent.trim()===${q(seed.pupilName)});return Boolean(row?.querySelector('td:nth-child(2) .bg-emerald-500 svg'));})()`);
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -794,6 +865,7 @@ async function directUpgradePhase(phase){
       await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
       await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
       const seatingSeed=await seedSeatingData(c);
+      const orgaSeed=await seedOrgaData(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -826,6 +898,7 @@ async function directUpgradePhase(phase){
       assertWorkspaceProfileSeed(original,cockpitSeed);
       assertSeatingSeed(original,seatingSeed);
       assertDutiesSeed(original,dutiesSeed);
+      assertOrgaSeed(original,orgaSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -839,7 +912,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -880,6 +953,7 @@ async function directUpgradePhase(phase){
       assertWorkspaceProfileSeed(original,meta.cockpitSeed);
       assertSeatingSeed(original,meta.seatingSeed);
       assertDutiesSeed(original,meta.dutiesSeed);
+      assertOrgaSeed(original,meta.orgaSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -900,6 +974,7 @@ async function directUpgradePhase(phase){
       await assertSeatingUI(c,meta.seatingSeed);
       await until(c,'Atlas preserves previously pinned legacy duty widget preference',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       await assertDutiesUI(c,meta.dutiesSeed);
+      await assertOrgaUI(c,meta.orgaSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
