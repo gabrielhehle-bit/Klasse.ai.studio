@@ -212,9 +212,41 @@ async function comparePlanningBackup(c,before,password=OTHER_PASSWORD,compareTea
   }
 }
 
+const ENTRY_DIR='/tmp/klassio-atlas-entry-visuals';
+async function captureEntry(c, name, selector, checks=[]){
+  await fs.mkdir(ENTRY_DIR,{recursive:true});
+  for(const [width,height] of [[390,844],[820,1000],[1440,980]]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await until(c,name+' root visible at '+width, 'Boolean(document.querySelector('+q(selector)+')?.getClientRects().length)');
+    await evalPage(c,'document.fonts.ready.then(()=>true)');
+    await sleep(350);
+    const geometry=await evalPage(c,`(() => {const root=document.querySelector(${q(selector)});return {viewport:innerWidth,document:document.documentElement.scrollWidth,root:root.clientWidth,content:root.scrollWidth};})()`);
+    if(geometry.document>width+2||geometry.content>geometry.root+2)throw Error(name+' horizontal overflow at '+width+': '+JSON.stringify(geometry));
+    for(const [label,expr] of checks)await until(c,name+' '+label+' at '+width,expr);
+    const image=await c.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});
+    await fs.writeFile(path.join(ENTRY_DIR,name+'-'+width+'.png'),Buffer.from(image.data,'base64'));
+    console.log('PASS '+name+' rendered screenshot '+width);
+  }
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:980,deviceScaleFactor:1,mobile:false});
+}
+async function capturePublicEntry(c){
+  await c.send('Page.navigate',{url:new URL('/',BASE_URL).href});
+  await until(c,'public landing loaded','Boolean(document.querySelector("[data-atlas-public]"))');
+  await captureEntry(c,'homepage','[data-atlas-public]',[
+    ['hero actions fit','Array.from(document.querySelectorAll("[data-public-landing-hero] button")).every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=innerWidth+1)']
+  ]);
+}
 async function enterDemo(c, password, url=BASE_URL) {
+  const visual=process.env.KLASSIO_ENTRY_VISUALS==='1' && password===PASSWORD && url===BASE_URL;
+  if(visual)await capturePublicEntry(c);
   await c.send('Page.navigate',{url});
   await until(c,'access screen','document.body?.textContent.toLowerCase().includes("geschützter zugang")');
+  if(visual){
+    await until(c,'blank access-code form ready','Boolean(document.querySelector("#klassio-login-access"))');
+    await captureEntry(c,'code-login','[data-klassio-login]',[
+      ['blank code field fits','(() => {const n=document.querySelector("#klassio-login-access"),r=n.getBoundingClientRect();return !n.value&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1;})()']
+    ]);
+  }
   await fill(c,'Zugangscode',CODE);
   await clickText(c,'Klassio öffnen');
   await until(c,'new vault setup','document.body?.textContent.toLowerCase().includes("tresor auf diesem gerät einrichten")');
@@ -228,6 +260,13 @@ async function enterDemo(c, password, url=BASE_URL) {
   if(!accepted)throw new Error('Recovery acknowledgement missing');
   await clickText(c,'Einrichtung abschließen');
   await until(c,'new demo setup','document.body?.textContent.toLowerCase().includes("willkommen bei klassio")');
+  if(visual){
+    await until(c,'wizard marker present','Boolean(document.querySelector("[data-atlas-setup]"))');
+    await captureEntry(c,'setup-wizard','[data-atlas-setup]',[
+      ['progress accessible','Boolean(document.querySelector("[role=progressbar][aria-label=Einrichtungsfortschritt][aria-valuenow=\\\"1\\\"]"))'],
+      ['setup options fit','Array.from(document.querySelectorAll("[data-atlas-setup] button[aria-pressed]")).filter(b=>b.getClientRects().length).length>=2 && Array.from(document.querySelectorAll("[data-atlas-setup] button[aria-pressed]")).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=innerWidth+1)']
+    ]);
+  }
   await clickText(c,'Beispielklasse erkunden');
   await until(c,'demo dashboard','Array.from(document.querySelectorAll("button")).some(b=>b.textContent?.trim()==="Heute")');
   return code;

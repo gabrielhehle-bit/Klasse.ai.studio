@@ -64,6 +64,7 @@ jobs:
           LEHRERAPP_ACCESS_EXTERNAL: ci-mobile-audit-external-2026
           KLASSIO_DATA_DIR: /tmp/klassio-fresh-restore-server-data
           KLASSIO_E2E_BASE_URL: http://localhost:3100/login
+          KLASSIO_ENTRY_VISUALS: '1'
           KLASSIO_CHROME_A_URL: http://127.0.0.1:9282
           KLASSIO_CHROME_B_URL: http://127.0.0.1:9283
           KLASSIO_E2E_ACCESS_CODE: ci-mobile-audit-access-2026
@@ -96,6 +97,15 @@ jobs:
           done
           grep -q '"status":"ok"' /tmp/klassio-fresh-restore-health.json
           bun scripts/backup-fresh-device-browser-e2e.mjs
+
+      - name: Upload rendered Atlas entry previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: klassio-atlas-entry-visuals
+          path: /tmp/klassio-atlas-entry-visuals/*.png
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload non-secret browser diagnostics
         if: always()
