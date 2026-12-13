@@ -279,6 +279,9 @@ async function enterDemo(c, password, url=BASE_URL) {
   await fill(c,'Zugangscode',CODE);
   await clickText(c,'Klassio öffnen');
   await until(c,'new vault setup','document.body?.textContent.toLowerCase().includes("tresor auf diesem gerät einrichten")');
+  if(visual)await captureEntry(c,'vault-setup','[data-atlas-entry="vault"]',[
+    ['password field empty and reachable','(() => {const n=document.querySelector("#vault-new-password"),r=n?.getBoundingClientRect();return !!r&&!n.value&&r.left>=0&&r.right<=innerWidth+1;})()']
+  ]);
   await fill(c,'Eigenes Tresor-Passwort',password);
   await fill(c,'Passwort bestätigen',password);
   await clickText(c,'Weiter zum Wiederherstellungscode');

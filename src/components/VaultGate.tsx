@@ -578,11 +578,21 @@ export default function VaultGate({ children }: VaultGateProps) {
     : useRecoveryMode ? 'Wiederherstellung' : 'Schritt 2: Datentresor';
 
   return (
-    <div data-style="classic_light" data-atlas-entry="vault" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 py-10 sm:py-16 font-sans">
+    <div data-style="classic_light" data-atlas-entry="vault" className="min-h-screen w-full bg-app-bg flex items-start sm:items-center justify-center px-4 py-8 sm:py-12 font-sans">
+      <div className="grid w-full max-w-[1060px] min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+        <aside aria-label="KLASSIO Datenschutz" className="hidden lg:block min-w-0 rounded-lg border border-[#dce4e6] bg-[#e7f2f1] p-10 text-[#1e2d34]">
+          <div className="flex items-center gap-3 text-[#116971]"><ShieldCheck size={32} aria-hidden="true"/><span className="text-xl font-bold tracking-tight">KLASSIO</span></div>
+          <p className="mt-12 text-4xl font-bold leading-tight tracking-tight">Deine Klassendaten.<br/>Dein Schlüssel.</p>
+          <p className="mt-4 max-w-sm text-base leading-7 text-slate-700">Anmeldung und Datentresor haben unterschiedliche Aufgaben.</p>
+          <div className="mt-10 border-t border-[#bad4d4] pt-5 space-y-4 text-sm">
+            <div className="flex gap-3"><KeyRound size={20} className="shrink-0 text-[#116971]" aria-hidden="true"/><div><p className="font-semibold">Anmeldung</p><p className="mt-1 text-slate-600">Der Zugang zu KLASSIO wurde bestätigt.</p></div></div>
+            <div className="flex gap-3"><Lock size={20} className="shrink-0 text-[#116971]" aria-hidden="true"/><div><p className="font-semibold">Datentresor</p><p className="mt-1 text-slate-600">Das eigene Tresor-Passwort schützt deine verschlüsselten Klassendaten.</p></div></div>
+          </div>
+        </aside>
       <motion.div
         animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md bg-surface-card border border-border rounded-lg shadow-sm p-5 sm:p-8 text-text-primary"
+        className="w-full max-w-md mx-auto min-w-0 bg-surface-card border border-border rounded-lg shadow-sm p-5 sm:p-8 text-text-primary"
       >
         <div className="mb-5 flex items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-subtle,var(--surface))] px-3.5 py-2.5 text-[11px]">
           <span className="font-semibold text-text-secondary">KLASSIO</span>
@@ -964,6 +974,7 @@ export default function VaultGate({ children }: VaultGateProps) {
           </span>
         </div>
       </motion.div>
+      </div>
     </div>
   );
 }
