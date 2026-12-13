@@ -178,13 +178,22 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   };
 
   return (
-    <div data-klassio-login data-atlas-entry="login" className="min-h-screen w-full bg-app-bg flex items-start sm:items-center justify-center px-4 pt-8 pb-16 sm:px-6 sm:py-20 relative font-sans text-text-primary">
-
+    <div data-klassio-login data-atlas-entry="login" className="min-h-screen w-full bg-app-bg flex items-start sm:items-center justify-center px-4 pt-8 pb-16 sm:px-6 sm:py-12 relative font-sans text-text-primary">
+      <div className="grid w-full max-w-[1060px] min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+        <aside className="hidden lg:block min-w-0 rounded-lg border border-[#dce4e6] bg-[#e7f2f1] p-10 text-[#1e2d34]" aria-label="KLASSIO Arbeitsbereich">
+          <div className="flex items-center gap-3 text-[#116971]"><GraduationCap size={32} aria-hidden="true"/><span className="text-xl font-bold tracking-tight">KLASSIO</span></div>
+          <p className="mt-12 text-4xl font-bold leading-tight tracking-tight">Dein Arbeitsbereich.<br/>Deine Klassendaten.</p>
+          <p className="mt-4 max-w-sm text-base leading-7 text-slate-700">Plane deinen Unterricht und begleite die Entwicklung deiner Klasse an einem Ort.</p>
+          <div className="mt-10 border-t border-[#bad4d4] pt-5 space-y-4 text-sm">
+            <div className="flex gap-3"><KeyRound size={20} className="shrink-0 text-[#116971]" aria-hidden="true"/><div><p className="font-semibold">Anmeldung</p><p className="mt-1 text-slate-600">Öffne KLASSIO mit deinem Konto oder Zugangscode.</p></div></div>
+            <div className="flex gap-3"><ShieldCheck size={20} className="shrink-0 text-[#116971]" aria-hidden="true"/><div><p className="font-semibold">Persönlicher Datentresor</p><p className="mt-1 text-slate-600">Dein separates Tresor-Passwort schützt deine Klassendaten.</p></div></div>
+          </div>
+        </aside>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.18 }}
-        className="w-full max-w-md bg-surface-card rounded-lg p-5 sm:p-8 shadow-sm border border-border relative space-y-6"
+        className="w-full max-w-md mx-auto bg-surface-card rounded-lg p-5 sm:p-8 shadow-sm border border-border relative space-y-6"
       >
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -405,6 +414,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
         )}
         <EntrySupport stage={entryStage} failed={Boolean(error) || statusCheckFailed} />
       </motion.div>
+      </div>
     </div>
   );
 }

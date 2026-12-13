@@ -930,45 +930,40 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
         <div className="flex-1 overflow-y-auto w-full p-4 md:p-8 pb-32 soft-scrollbar relative" onClick={() => setActiveColorPicker(null)}>
            
            {STEPS[currStep].title === 'Start' && (
-              <div className="max-w-2xl mx-auto text-center space-y-6 py-8 md:py-12 bg-slate-50 rounded-lg border border-slate-200 mb-12 animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out">
-                 <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center mx-auto shadow-sm">
-                   <Sparkles size={41} />
-                 </div>
-                 <div className="px-6">
-                   <h1 className="text-[1.875rem] leading-tight md:text-4xl font-black text-slate-900 tracking-tight mb-3">Willkommen bei Klassio!</h1>
-                   <p className="text-[0.875rem] font-black text-emerald-600 tracking-widest uppercase mb-4">Gabriel Intelligent Classroom</p>
-                   <p className="text-slate-500 font-medium max-w-lg mx-auto">Wähle später Schulart und deine Aufgabe in der Klasse. Volksschulklassen und Fachunterricht in der Unterstufe werden unterschiedlich eingerichtet. Alternativ kannst du ein Backup wiederherstellen.</p>
+              <div className="max-w-3xl mx-auto space-y-4 mb-8">
+                 <div className="border-b border-slate-200 pb-4">
+                   <p className="text-xs font-bold tracking-wide text-[#116971]">KLASSIO · Erste Schritte</p>
+                   <h1 className="mt-2 text-2xl leading-tight md:text-4xl font-bold text-slate-900 tracking-tight">Willkommen bei Klassio!</h1>
+                   <p className="mt-2 text-sm leading-6 text-slate-600">Wähle, wie du starten möchtest. Schulart und Aufgabe legst du im nächsten Schritt fest.</p>
                  </div>
 
-                 {isFirstSetup && <FirstRunTeamJoin onJoined={onComplete} />}
-
-                 <div className="mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 px-6 max-w-xl">
+                 <div role="group" aria-label="Einrichtungsart wählen" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                    <button
                      type="button"
                      onClick={() => setSetupMode('quick')}
                      aria-pressed={setupMode === 'quick'}
-                     className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'quick' ? 'border-emerald-500 bg-white shadow-md' : 'border-slate-200 bg-white/50 hover:border-slate-300'}`}
+                     className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'quick' ? 'border-[#116971] bg-[#e7f2f1]' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                    >
-                     <div className="flex items-center gap-2 font-black text-slate-800"><Sparkles size={17} className="text-emerald-500" /> Schnell einrichten</div>
+                     <div className="flex items-center gap-2 font-black text-slate-800"><Sparkles size={17} className="text-[#116971]" /> Schnell einrichten</div>
                      <p className="mt-1 text-[0.75rem] text-slate-500">In wenigen Minuten starten. Fächer und Stundenplan später ergänzen.</p>
                    </button>
                    <button
                      type="button"
                      onClick={() => setSetupMode('expert')}
                      aria-pressed={setupMode === 'expert'}
-                     className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'expert' ? 'border-indigo-500 bg-white shadow-md' : 'border-slate-200 bg-white/50 hover:border-slate-300'}`}
+                     className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'expert' ? 'border-[#116971] bg-[#e7f2f1]' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                    >
-                     <div className="flex items-center gap-2 font-black text-slate-800"><Settings2 size={17} className="text-indigo-500" /> Vollständig einrichten</div>
+                     <div className="flex items-center gap-2 font-black text-slate-800"><Settings2 size={17} className="text-[#116971]" /> Vollständig einrichten</div>
                      <p className="mt-1 text-[0.75rem] text-slate-500">Fächer, Farben und Stammstundenplan direkt konfigurieren.</p>
                    </button>
                  </div>
                  
-                 <div className="flex flex-col sm:flex-row justify-center mt-8 pb-4 px-6 relative z-10 gap-4">
-                    <button onClick={triggerBackupSelect} className="px-6 py-4 border-2 border-slate-200 hover:border-emerald-500 hover:bg-white bg-white/50 rounded-lg flex items-center gap-3 transition-all text-slate-700 font-bold w-full sm:w-auto shadow-sm hover:shadow-md pointer-events-auto cursor-pointer relative z-50">
-                       <Upload size={20} className="text-emerald-500" />
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative z-10 border-t border-slate-200 pt-4">
+                    <button onClick={triggerBackupSelect} className="px-4 py-3 border border-slate-200 hover:border-[#116971] hover:bg-slate-50 bg-white rounded-lg flex items-center gap-3 transition-all text-slate-700 font-bold w-full sm:w-auto pointer-events-auto cursor-pointer relative z-50">
+                       <Upload size={20} className="text-[#116971]" />
                        <div className="text-left">
-                         <div className="text-[0.875rem] leading-snug font-black whitespace-nowrap">Backup wiederherstellen</div>
-                         <div className="text-[0.625rem] text-slate-500 font-medium uppercase tracking-wider">Aus einer Sicherungsdatei (.json)</div>
+                         <div className="text-[0.875rem] leading-snug font-semibold">Backup wiederherstellen</div>
+                         <div className="text-xs text-slate-600 font-medium">Aus einer Sicherungsdatei (.json)</div>
                        </div>
                     </button>
 
@@ -981,15 +976,16 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
                          }));
                          onComplete();
                        }} 
-                       className="px-6 py-4 border-2 border-slate-200 hover:border-emerald-500 hover:bg-white bg-white/50 text-slate-700 rounded-lg flex items-center gap-3 transition-all font-bold w-full sm:w-auto shadow-sm hover:shadow-md pointer-events-auto cursor-pointer relative z-50"
+                       className="px-4 py-3 border border-slate-200 hover:border-[#116971] hover:bg-slate-50 bg-white text-slate-700 rounded-lg flex items-center gap-3 transition-all font-bold w-full sm:w-auto pointer-events-auto cursor-pointer relative z-50"
                     >
                        <Sparkles size={20} />
                        <div className="text-left">
-                         <div className="text-[0.875rem] leading-snug font-black whitespace-nowrap">Beispielklasse erkunden</div>
-                         <div className="text-[0.625rem] text-slate-500 font-medium uppercase tracking-wider">Sofort ansehen ohne Setup</div>
+                         <div className="text-[0.875rem] leading-snug font-semibold">Beispielklasse erkunden</div>
+                         <div className="text-xs text-slate-600 font-medium">Sofort ansehen ohne Setup</div>
                        </div>
                     </button>
                  </div>
+                 {isFirstSetup && <div className="border-t border-slate-200 pt-4"><FirstRunTeamJoin onJoined={onComplete} /></div>}
               </div>
            )}
 
