@@ -367,6 +367,67 @@ async function unlockExisting(c,password){
   await until(c,'existing vault unlocked without new setup','Boolean(document.querySelector("nav[aria-label=Hauptnavigation]"))');
 }
 
+
+const upgradeAbsenceNote='Atlas Upgrade – synthetischer Fehlgrund';
+const upgradeObservation='Atlas Upgrade – synthetische Unterrichtsbeobachtung';
+async function seedAdditionalTeachingData(c){
+  await goTo(c,'anwesenheit','Anwesenheit');
+  const row='[data-attendance-student]';
+  await until(c,'attendance rows ready','Boolean(document.querySelector('+q(row+' button[aria-label="Notiz oder Grund eintragen"]')+'))');
+  const pupil=await evalPage(c,`(() => {
+    const row=document.querySelector('[data-attendance-student]');
+    const name=Array.from(row.querySelectorAll('button')).find(b=>!b.querySelector('svg')&&b.textContent.trim());
+    return {id:row.dataset.attendanceStudent,parts:name?.textContent.trim().split(/\\s+/)};
+  })()`);
+  if(!pupil?.id||!pupil.parts?.length)throw new Error('Missing synthetic attendance pupil identity');
+  const date=await evalPage(c,`(() => {
+    const input=document.querySelector('[aria-label="Anwesenheitsdatum"]');
+    if(!input?.value)return null;
+    const d=new Date(input.value+'T12:00:00Z');
+    while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()-1);
+    const value=d.toISOString().slice(0,10);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);
+    input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+    return value;
+  })()`);
+  if(!date)throw new Error('Missing attendance date');
+  await until(c,'weekday selected','document.querySelector(\'[aria-label="Anwesenheitsdatum"]\')?.value==='+q(date));
+  const selectedRow=row+'[data-attendance-student='+q(pupil.id)+']';
+  const absentClicked=await evalPage(c,`(() => {const r=document.querySelector(${q(selectedRow)});const b=Array.from(r?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='fehlt');if(!b||b.disabled)return false;b.click();return true;})()`);
+  if(!absentClicked)throw new Error('Missing real absence action');
+  await click(c,selectedRow+' button[aria-label="Notiz oder Grund eintragen"]');
+  await fill(c,'Grund der Abwesenheit oder wichtige Notiz',upgradeAbsenceNote);
+  await clickText(c,'Speichern');
+  await until(c,'absence note editor closes','!document.querySelector(\'textarea[placeholder^="Grund der Abwesenheit"]\')');
+  await goTo(c,'dossier','Schülerdossier');
+  await until(c,'pupil picker','Boolean(document.querySelector(\'input[placeholder="Kind suchen …"]\'))');
+  const found=await evalPage(c,`(() => {const parts=${q(pupil.parts)};const b=Array.from(document.querySelectorAll('button')).find(b=>b.querySelector('svg.lucide-chevron-right')&&parts.every(p=>b.innerText.includes(p)));if(!b)return false;b.click();return true;})()`);
+  if(!found)throw new Error('Synthetic pupil not found in dossier');
+  await until(c,'dossier opened','Boolean(document.querySelector(\'button[title="Zur Schülerauswahl"]\'))');
+  await clickText(c,'Beobachtungen');
+  await until(c,'observations ready','document.body.innerText.includes("Beobachtung notieren")');
+  await clickText(c,'Pädagogische Notizen');
+  await clickText(c,'Beobachtung notieren');
+  await fill(c,'Konkrete, wertfreie Unterrichtsbeobachtung',upgradeObservation);
+  await fill(c,'Pädagogische Einordnung','positiv');
+  await clickText(c,'Beobachtung speichern');
+  await until(c,'synthetic observation visibly saved','document.body.innerText.includes('+q(upgradeObservation)+')');
+  return {pupilId:pupil.id,date};
+}
+
+function assertAdditionalSeed(state,seed){
+  const has=(value,marker)=>JSON.stringify(value??null).includes(marker);
+  const scope=state.classes?.find(c=>c.schueler?.some(s=>s.id===seed.pupilId));
+  if(!scope)throw new Error('Seeded pupil missing from class snapshot');
+  for(const [label,data] of [['app',state],['class',scope]]){
+    const status=data.anwesenheit?.[seed.pupilId]?.[seed.date];
+    if(!status||!Object.values(status).includes('e'))throw new Error('Missing seeded excused absence in '+label);
+    if(!has(data.anwesenheitDetail?.[seed.pupilId]?.[seed.date],upgradeAbsenceNote))throw new Error('Missing seeded absence reason in '+label);
+    if(!has(data.observations,upgradeObservation)&&!has(data.notes,upgradeObservation)&&!has(data.journal,upgradeObservation))throw new Error('Missing seeded pedagogical observation in '+label);
+  }
+  console.log('PASS Explicitly seeded attendance, reason and pedagogical observation exist in both exported scopes');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -376,6 +437,7 @@ async function directUpgradePhase(phase){
       await enterDemo(c,PASSWORD);
       await setAssessment(c,markerA);
       const entry=await setWeeklyEntries(c,planA);
+      const additionalSeed=await seedAdditionalTeachingData(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
@@ -386,6 +448,8 @@ async function directUpgradePhase(phase){
         await sleep(200);
       }
       if(!file)throw new Error('Missing pre-upgrade encrypted backup');
+      const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),PASSWORD)).appState;
+      assertAdditionalSeed(original,additionalSeed);
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
       if(!scripts.length)throw new Error('No old version script identity');
       const before=await evalPage(c,'performance.timeOrigin');
@@ -396,7 +460,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -432,6 +496,7 @@ async function directUpgradePhase(phase){
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,meta.entry);
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
+      assertAdditionalSeed(original,meta.additionalSeed);
       await comparePlanningBackup(c,original,PASSWORD,true);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
