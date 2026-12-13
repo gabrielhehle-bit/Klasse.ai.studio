@@ -869,7 +869,7 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
       <div className="bg-white md:rounded-lg border border-slate-300 shadow-sm w-full max-w-6xl relative min-h-screen md:min-h-[85vh] my-0 flex flex-col ">
         
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-6 border-b border-slate-100 bg-white sticky top-0 z-50 shrink-0 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center px-4 py-4 sm:px-6 border-b border-slate-200 bg-white sticky top-0 z-50 shrink-0 gap-x-4 gap-y-3">
           <div>
             <h2 className="text-[1.25rem] leading-normal font-black text-slate-900 tracking-tight">Klassen-Einstellungen</h2>
             <p className="text-[0.75rem] leading-tight font-medium text-slate-500 mt-1 uppercase tracking-wider">
@@ -877,8 +877,12 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
             </p>
           </div>
           
-          {/* Progress Bar (Desktop) */}
-          <div className="hidden md:flex items-center gap-2">
+          {/* Current progress stays visible even when the full step list is too wide. */}
+          <div className="order-last sm:col-span-2">
+            <div role="progressbar" aria-label="Einrichtungsfortschritt" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={currStep+1} className="h-1.5 rounded-full bg-slate-100 overflow-hidden md:mb-3">
+              <div className="h-full bg-emerald-700 transition-[width]" style={{ width: `${(currStep+1)/STEPS.length*100}%` }} />
+            </div>
+          <nav aria-label="Einrichtungsschritte" className="hidden md:flex flex-wrap items-center gap-2">
             {STEPS.map((step, idx) => {
               const isActive = idx === currStep;
               const isPast = idx < currStep;
@@ -889,31 +893,33 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
                     type="button"
                     onClick={() => handleStepClick(idx)}
                     aria-current={isActive ? "step" : undefined}
+                    aria-label={`Gehe zu Schritt ${idx+1}: ${step.title === 'Klasse & Theme' ? 'Klasse & Aufgabe' : step.title}`}
                     title={`Gehe zu Schritt: ${step.title === 'Klasse & Theme' ? 'Klasse & Aufgabe' : step.title}`}
                     className={`min-h-11 min-w-11 rounded-md flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer ${isActive ? 'bg-emerald-700 text-white ring-2 ring-emerald-600 ring-offset-2' : isPast ? 'bg-emerald-100 text-emerald-600 hover:bg-emerald-200' : 'bg-slate-100 text-slate-400 hover:bg-slate-200'}`}
                   >
                     <Icon size={14} />
                   </button>
                   {idx < STEPS.length - 1 && (
-                    <div className={`w-6 h-1 mx-1 rounded-full ${isPast ? 'bg-emerald-200' : 'bg-slate-100'}`} />
+                    <div aria-hidden="true" className={`w-3 h-1 mx-1 rounded-full ${isPast ? 'bg-emerald-200' : 'bg-slate-100'}`} />
                   )}
                 </div>
               );
             })}
+          </nav>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
              {(isEditing || isNewClass) && (
-               <button onClick={handleCancel} className="flex-1 sm:flex-none px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-[0.75rem] leading-tight uppercase tracking-wider rounded-md transition-all">
+               <button onClick={handleCancel} className="flex-1 sm:flex-none min-h-11 px-4 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-md transition-colors">
                  Abbrechen
                </button>
              )}
              {currStep === STEPS.length - 1 ? (
-                <button onClick={() => handleSaveAndComplete()} className="flex-1 sm:flex-none px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[0.75rem] leading-tight uppercase tracking-wider rounded-md shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 transform hover:-translate-y-0.5">
+                <button onClick={() => handleSaveAndComplete()} className="flex-1 sm:flex-none min-h-11 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-md transition-colors flex items-center justify-center gap-2">
                   <Check size={16} /> Speichern
                 </button>
              ) : (
-                <button onClick={nextStep} className="flex-1 sm:flex-none px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[0.75rem] leading-tight uppercase tracking-wider rounded-md shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <button onClick={nextStep} className="flex-1 sm:flex-none min-h-11 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer">
                   {STEPS[currStep].title === 'Start' ? 'Einrichtung starten' : 'Weiter'}
                 </button>
              )}
@@ -940,6 +946,7 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
                    <button
                      type="button"
                      onClick={() => setSetupMode('quick')}
+                     aria-pressed={setupMode === 'quick'}
                      className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'quick' ? 'border-emerald-500 bg-white shadow-md' : 'border-slate-200 bg-white/50 hover:border-slate-300'}`}
                    >
                      <div className="flex items-center gap-2 font-black text-slate-800"><Sparkles size={17} className="text-emerald-500" /> Schnell einrichten</div>
@@ -948,6 +955,7 @@ export default function SetupWizard({ onComplete, isNewClass }: { onComplete: ()
                    <button
                      type="button"
                      onClick={() => setSetupMode('expert')}
+                     aria-pressed={setupMode === 'expert'}
                      className={`p-4 rounded-lg border-2 text-left transition-all ${setupMode === 'expert' ? 'border-indigo-500 bg-white shadow-md' : 'border-slate-200 bg-white/50 hover:border-slate-300'}`}
                    >
                      <div className="flex items-center gap-2 font-black text-slate-800"><Settings2 size={17} className="text-indigo-500" /> Vollständig einrichten</div>

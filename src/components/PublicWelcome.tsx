@@ -140,7 +140,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
                 key={id}
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={'inline-flex min-h-10 snap-start items-center gap-2 rounded-md px-3.5 text-xs font-black transition-all ' + (tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-white hover:text-slate-800')}
+                className={'inline-flex min-h-11 snap-start items-center gap-2 rounded-md px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600 ' + (tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-white hover:text-slate-800')}
               >
                 <Icon size={15} />
                 {label}
@@ -149,7 +149,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
           </div>
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-slate-50 p-2 shadow-sm sm:rounded-[1.8rem] sm:p-5">
+        <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-2 sm:p-5">
           {tab === 'dashboard' && <DashboardDemo />}
           {tab === 'planung' && <WeeklyPlanDemo />}
           {tab === 'cockpit' && <CockpitDemo />}
@@ -160,7 +160,7 @@ function ProductPreviewSection({ onDemo }: Pick<PublicWelcomeProps, 'onDemo'>) {
           <button
             type="button"
             onClick={onDemo}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-slate-950 px-6 text-sm font-black text-white shadow-lg shadow-slate-950/10 transition-all hover:-translate-y-0.5 hover:bg-indigo-600"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-indigo-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             Interaktive Demo öffnen
             <ArrowRight size={17} />
@@ -692,7 +692,7 @@ function Demo({ onLogin, onHome }: Pick<PublicWelcomeProps, 'onLogin' | 'onHome'
                 key={id}
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={`inline-flex min-h-10 snap-start items-center gap-2 rounded-md px-3.5 text-xs font-black transition-all ${tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
+                className={`inline-flex min-h-11 snap-start items-center gap-2 rounded-md px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600 ${tab === id ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
               >
                 <Icon size={15} />
                 {label}

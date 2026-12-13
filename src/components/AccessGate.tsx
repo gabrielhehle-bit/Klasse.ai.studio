@@ -178,7 +178,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
   };
 
   return (
-    <div data-klassio-login data-atlas-entry="login" className="min-h-screen w-full bg-app-bg flex items-center justify-center px-4 pt-20 pb-24 sm:px-6 sm:py-20 relative font-sans text-text-primary">
+    <div data-klassio-login data-atlas-entry="login" className="min-h-screen w-full bg-app-bg flex items-start sm:items-center justify-center px-4 pt-8 pb-16 sm:px-6 sm:py-20 relative font-sans text-text-primary">
 
       <motion.div
         initial={{ opacity: 0 }}
@@ -290,7 +290,7 @@ export default function AccessGate({ onSuccess }: AccessGateProps) {
                       autoComplete="one-time-code"
                       autoFocus
                       required
-                      className="w-full py-3 px-4 bg-surface-subtle border border-border-default rounded-md text-center text-2xl tracking-[0.35em] font-semibold tabular-nums text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
+                      className="w-full min-h-11 py-3 px-4 bg-surface-subtle border border-border-default rounded-md text-center text-2xl tracking-[0.35em] font-semibold tabular-nums text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:bg-surface-card transition-colors"
                     />
                   </div>
 
