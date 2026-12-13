@@ -4144,6 +4144,14 @@ async function main() {
         const layout = await evaluate(client, `(() => {const node=document.querySelector('${selector}');return {overflow:document.documentElement.scrollWidth>innerWidth+3,heading:node.querySelector('h1')?.textContent.trim(),smallTargets:Array.from(node.querySelectorAll('${key === 'gradebook' ? '[data-gradebook-header] button, [data-gradebook-actions] button' : 'section button'}')).filter(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().height<43).map(b=>b.textContent.trim())};})()`);
         if(layout.overflow || !layout.heading || layout.smallTargets.length) throw new Error(page+' layout at '+width+': '+JSON.stringify(layout));
         if (key === 'gradebook' && width === 390) {
+          const compact = await evaluate(client, `(() => {
+            const header=document.querySelector('[data-gradebook-header]');
+            const controls=Array.from(document.querySelectorAll('[data-gradebook-primary-actions] > button, [data-gradebook-primary-actions] > div > button')).filter(b=>b.getClientRects().length);
+            const rects=controls.map(b=>b.getBoundingClientRect());
+            return {height:header?.getBoundingClientRect().height, count:rects.length, allReachable:rects.every(r=>r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1), oneRow:rects.every(r=>Math.abs(r.top-rects[0].top)<2)};
+          })()`);
+          if(!compact.height||compact.height>165||compact.count!==4||!compact.allReachable||!compact.oneRow)throw new Error('Mobile gradebook primary controls not compact/reachable: '+JSON.stringify(compact));
+          console.log('✓ Mobile gradebook compact header: '+JSON.stringify(compact));
           const pinnedWidth = await evaluate(client, `(() => {const cells=document.querySelector('.gradebook-table thead tr')?.children;return cells ? cells[0].getBoundingClientRect().width+cells[1].getBoundingClientRect().width : 0;})()`);
           if (!pinnedWidth || pinnedWidth > 180) throw new Error('Mobile gradebook pinned columns obscure editable scores: '+pinnedWidth);
         }

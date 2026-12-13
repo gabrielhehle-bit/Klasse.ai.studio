@@ -1782,6 +1782,42 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
             background-image: linear-gradient(var(--atlas-subject-wash), var(--atlas-subject-wash));
           }
         }
+        /* Phone layout: keep the original controls and actions; shorten only
+           the visible add-action caption and remove redundant vertical space. */
+        @media screen and (max-width: 639px) {
+          [data-gradebook-header] { padding: 8px; }
+          [data-gradebook-heading-layout] { gap: 6px; }
+          [data-gradebook-subject-layout] {
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: "heading subject" "year subject";
+            gap: 2px 8px; align-items: center;
+          }
+          [data-gradebook-heading] { grid-area: heading; min-width: 0; }
+          [data-gradebook-heading] h1 { font-size: 1rem; line-height: 1.25; }
+          [data-gradebook-heading] p { margin-top: 0; }
+          [data-gradebook-year] { grid-area: year; justify-self: start; padding: 0; background: transparent; font-size: 0.6875rem; }
+          #gradebook-active-subject { grid-area: subject; width: 100%; min-width: 0; padding-inline: 8px; }
+          [data-gradebook-primary-actions] { display: flex; flex-wrap: nowrap; gap: 4px; align-items: stretch; }
+          [data-gradebook-primary-actions] > button,
+          [data-gradebook-primary-actions] > div { flex: 1 1 0; min-width: 0; }
+          [data-gradebook-primary-actions] > button,
+          [data-gradebook-primary-actions] > div > button {
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; gap: 2px; min-height: 44px; min-width: 44px;
+            padding: 3px 2px; font-size: 11px; line-height: 1.15; text-align: center;
+          }
+          [data-gradebook-primary-actions] > div > button { width: 100%; }
+          [data-gradebook-primary-actions] [data-gradebook-full-label] { overflow-wrap: anywhere; }
+          #gradebook-add-assessment-trigger [data-gradebook-full-label] { display: none; }
+          #gradebook-add-assessment-trigger [data-gradebook-short-label] { display: inline; }
+          [data-gradebook-actions] [data-performance-view] {
+            flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+          }
+          [data-gradebook-actions] [data-performance-view] > button {
+            min-height: 44px; min-width: 44px; padding-inline: 7px; font-size: 11px;
+          }
+          [data-gradebook-compact-toolbar] { padding-block: 6px; }
+        }
         .gradebook-scroll-area {
           scrollbar-width: auto;
           scrollbar-color: #9baea7 #edf2ef;
@@ -1884,9 +1920,9 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
 
       {/* Primary gradebook actions sit beside the subject selector. */}
       <header data-gradebook-header className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm print:hidden" aria-label="Notenmappe – Fach und Werkzeuge">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {activeView === 'verhalten' ? <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">Verhalten · Klassenübersicht</p></div> : <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">{app.klassenbezeichnung || 'Deine Klasse'}</p></div>
+        <div data-gradebook-heading-layout className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {activeView === 'verhalten' ? <div><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">Verhalten · Klassenübersicht</p></div> : <div data-gradebook-subject-layout className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <div data-gradebook-heading><h1 className="text-lg font-semibold text-slate-900">Notenmappe</h1><p className="mt-0.5 text-xs text-slate-500">{app.klassenbezeichnung || 'Deine Klasse'}</p></div>
             <label className="sr-only" htmlFor="gradebook-active-subject">Schulfach auswählen</label>
             <select id="gradebook-active-subject" value={activeFach}
               onChange={event => {
@@ -1906,33 +1942,34 @@ export default function Gradebook({ initialSection = 'grades', initialSubject }:
               {availableSubjects.length === 0 && <option value="">Bitte zuerst im Klassen-Setup Fächer anlegen</option>}
               {availableSubjects.map(fach => <option key={fach} value={fach}>{fach}</option>)}
             </select>
-            <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800">Ganzes Schuljahr</span>
+            <span data-gradebook-year className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800">Ganzes Schuljahr</span>
           </div>}
 
               {/* Right: + Bewertung & Mehr Menu */}
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+              <div data-gradebook-primary-actions className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
                 <button type="button" onClick={() => void toggleFullscreen()} aria-pressed={isFullscreen}
                   aria-label={isFullscreen ? 'Vollbild beenden' : 'Notenmappe im Vollbild öffnen'}
                   className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 flex items-center gap-2">
                   {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
-                  <span>{isFullscreen ? 'Vollbild beenden' : 'Vollbild'}</span>
+                  <span data-gradebook-full-label>{isFullscreen ? 'Vollbild beenden' : 'Vollbild'}</span>
                 </button>
                 {activeView !== 'verhalten' && activeFach && !showOverview && !showFeedback && <button type="button"
                   ref={weightTriggerRef} onClick={() => showWeights ? closeWeights() : openWeights()}
-                  aria-pressed={showWeights} data-gradebook-weight-trigger
+                  aria-pressed={showWeights} aria-label={showWeights ? 'Zur Notenmappe' : 'Gewichtung'} data-gradebook-weight-trigger
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50">
-                  <Settings size={16} aria-hidden="true" /> {showWeights ? 'Zur Notenmappe' : 'Gewichtung'}
+                  <Settings size={16} aria-hidden="true" /><span data-gradebook-full-label>{showWeights ? 'Zur Notenmappe' : 'Gewichtung'}</span>
                 </button>}
                 <button
                   id="gradebook-add-assessment-trigger"
                   type="button"
+                  aria-label="Bewertung hinzufügen"
                   aria-haspopup="dialog"
                   aria-expanded={showAddAssessmentModal}
                   onClick={() => { setActiveView('noten'); setShowWeights(false); setShowAddAssessmentModal(true); }}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:flex-none"
                 >
                   <Plus size={16} strokeWidth={3} />
-                  <span>Bewertung hinzufügen</span>
+                  <span data-gradebook-full-label>Bewertung hinzufügen</span><span data-gradebook-short-label aria-hidden="true" className="hidden">Bewertung</span>
                 </button>
 
                 <div className="relative">
