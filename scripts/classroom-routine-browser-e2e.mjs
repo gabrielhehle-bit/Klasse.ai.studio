@@ -4433,7 +4433,13 @@ async function main() {
             await clickSelector(client,'button[aria-label='+q('Bewertungen für '+title+' eintragen')+']');
           }
           await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-quick-'+typ+'.png'));
-          await clickButton(client,'Alle Bewertungen anzeigen',true);
+          const returnLabel=await evaluate(client,`Array.from(document.querySelectorAll('[data-column-entry-status] button')).map(b=>b.textContent.trim()).find(label=>label==='Zur Gesamtübersicht'||label.startsWith('Zurück zu '))`);
+          if(!returnLabel)throw new Error('Missing explicit return from focused assessment entry');
+          await clickButton(client,returnLabel,true);
+          await waitFor(client,'focused entry closes after '+typ,`!document.querySelector('[data-column-entry-status]')&&document.querySelector('[data-gradebook-compact-toolbar]')?.hidden===false`);
+          if(await evaluate(client,`document.querySelector('[data-gradebook-assessment-filters] select')?.value!=='all'`)){
+            await evaluate(client,`(() => {const select=document.querySelector('[data-gradebook-assessment-filters] select');select.value='all';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+          }
           await waitFor(client,'quick '+typ+' leaves original assessment values intact',`document.querySelector('input[data-col="sa-0"]').value==='18'&&document.querySelector('input[data-col="lzk-0"]').value==='7'&&!document.querySelector('[data-column-entry-status]')`);
         }
         console.log('✓ Quick LZK/WP/SA: native immediate Enter, next visible pupil, invalid input, Escape, recorded zero, metadata and encrypted restoration.');
