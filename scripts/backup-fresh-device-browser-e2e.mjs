@@ -34,9 +34,10 @@ class Client {
           }
           const next=this.dialogQueue.shift();
           this.dialogSeen.push(m.params?.type||'unknown');
-          if(!next || next.type!==m.params?.type) this.dialogErrors.push('Unexpected browser dialog type: '+String(m.params?.type));
+          const matches=next?.type===m.params?.type&&(!next?.message||next.message===m.params?.message);
+          if(!matches) this.dialogErrors.push('Unexpected browser dialog: '+String(m.params?.type)+' '+String(m.params?.message));
           void this.send('Page.handleJavaScriptDialog', {
-            accept: Boolean(next?.accept && next.type===m.params?.type),
+            accept: Boolean(next?.accept && matches),
             ...(next?.type==='prompt' ? {promptText:next.text||''} : {}),
           }).catch(()=>this.dialogErrors.push('Could not dismiss dialog'));
           return;
@@ -1177,7 +1178,7 @@ async function switchUpgradeClass(c,id){
   if(!changed)throw new Error('Stored class ID unavailable: '+id);
   await until(c,'selected original class ID','document.querySelector("#class-hub-picker")?.value==='+q(id));
 }
-async function createUpgradeClass(c,name=upgradeSecondClass,pupilFirst='Atlas',pupilLast='Zweitklasse'){
+async function createUpgradeClass(c,name=upgradeSecondClass,pupilFirst='Atlas',pupilLast='Zweitklasse',legacyDemoPrompt=false){
   // The class hub intentionally hides its select when only one class exists.
   await goTo(c,'klasse','Klasse');
   await until(c,'original single class header ready','Boolean(document.querySelector("[data-class-hub] h1"))');
@@ -1201,8 +1202,13 @@ async function createUpgradeClass(c,name=upgradeSecondClass,pupilFirst='Atlas',p
   await until(c,'unique new pupil entered','Boolean(document.querySelector('+q('button[aria-label='+q(pupilFirst+' '+pupilLast+' entfernen')+']')+'))');
   await clickText(c,'Nächster Schritt');
   await until(c,'second class setup review','document.body.textContent.includes("Bereit für deine Klasse")');
+  if(legacyDemoPrompt)c.dialogQueue.push({type:'confirm',accept:false,message:'Es sind noch Beispieldaten vorhanden. Sollen sie entfernt werden?'});
   await clickText(c,'Einrichtung abschließen');
   const second=await readActiveClassChoice(c);
+  if(legacyDemoPrompt){
+    if(c.dialogQueue.length||c.dialogErrors.length)throw new Error('Legacy keep-demo confirmation not handled exactly: '+JSON.stringify(c.dialogErrors));
+    console.log('PASS Legacy demo deletion prompt explicitly declined; original class retained');
+  }
   const first=await evalPage(c,`Array.from(document.querySelector('#class-hub-picker').options).filter(o=>o.value!==${q(second.id)}&&o.textContent.trim().split(' · ')[0]===${q(firstName)}).map(o=>({id:o.value,label:o.textContent.trim()}))[0]`);
   if(!first?.id||!second.id||first.id===second.id||!second.label.includes(name))throw new Error('Second class not created or not selected');
   return {first,second};
@@ -1211,7 +1217,7 @@ async function seedSecondClassBeforeFirst(c){
   // The actual old wizard has a proven class-root projection bug (run
   // 49161518380). Create both class identities BEFORE adding teaching markers,
   // then populate and switch them separately through the legacy UI.
-  const {first,second}=await createUpgradeClass(c);
+  const {first,second}=await createUpgradeClass(c,upgradeSecondClass,'Atlas','Zweitklasse',true);
   await assertMarker(c,markerA,false);
   await setAssessment(c,markerB);
   const entry=await setWeeklyEntries(c,planB);
@@ -1413,7 +1419,7 @@ async function directUpgradePhase(phase){
       console.log('PASS Atlas wizard adds an isolated third class without overwriting established classes');
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
-    if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
+    if(c.dialogErrors.length||c.dialogQueue.length)throw new Error('Unexpected browser dialog during version upgrade: '+JSON.stringify(c.dialogErrors));
   }finally{
     try{await c.send('Page.close');}catch{}
     c.close();
