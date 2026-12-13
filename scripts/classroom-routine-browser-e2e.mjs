@@ -855,6 +855,8 @@ async function main() {
       // close event unmounts the React portal. Reopening before that event can
       // race with onClose and immediately close the new archive.
       await waitFor(client, 'previous archive portal unmounted', `!document.querySelector(${q(archiveElement)})`);
+      // Sidebar selection can precede mounting the cockpit after vault unlock.
+      await waitFor(client, 'cockpit archive entry controls mounted', `Array.from(document.querySelectorAll('#open-cockpit-widget-archive, button[aria-label="Cockpit-Einstellungen"]')).some(b=>!b.disabled&&b.getClientRects().length)`);
       if (await evaluate(client, `Boolean(document.querySelector('#open-cockpit-widget-archive'))`)) {
         await clickSelector(client, '#open-cockpit-widget-archive');
       } else {
@@ -4040,7 +4042,9 @@ async function main() {
     await evaluate(client,`navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError')}`);await natureClick(guitarRoot,'Mikrofon starten');await waitFor(client,'denied microphone keeps reference tones available',`document.querySelector(${q(guitarRoot)}).textContent.includes('Berechtigung wurde verweigert')`);await natureClick(guitarRoot,'Referenzton abspielen');await natureClick(guitarRoot,'Referenzton stoppen');await evaluate(client,'navigator.mediaDevices.getUserMedia=window.__musicOriginalGetMedia');await practiceScreen('guitartuner');await auditMenu('guitartuner','Widget schließen');await musicClosed();
 
     await openAuditWidget('sounds','Musik & Klänge');await auditWidgetMinimum('sounds');
-    for(const mode of ['rhythm','tonetrainer']){await evaluate(client,`(() => {const select=document.querySelector('[data-widget-type="sounds"] [aria-label="Musik & Klänge: Bereich auswählen"]');select.value=${q(mode)};select.dispatchEvent(new Event('change',{bubbles:true}));})()`);await practiceScreen('sounds');}
+    for(const mode of ['rhythm','tonetrainer']){await evaluate(client,`(() => {const select=document.querySelector('[data-widget-type="sounds"] [aria-label="Musik & Klänge: Bereich auswählen"]');select.value=${q(mode)};select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await waitFor(client,'music studio mounts selected '+mode,`document.querySelector('[data-widget-type="sounds"] [aria-label="Musik & Klänge: Bereich auswählen"]')?.value===${q(mode)} && Boolean(document.querySelector(${q(practiceRoot('sounds'))}))`);
+      await practiceScreen('sounds');}
     await auditMenu('sounds','Widget schließen');await musicClosed();
     console.log('✓ Music block: all memory sizes solved by real oscillator pitches; real rhythm/rest/duplicate rules; eight pitches/three timbres, octave, three hearing lengths and three melody excerpts; six robot programs and six guitar strings, real analyser flat/sharp/silence plus denied mic; native frames, full close/restoration and no leaked contexts.');
 

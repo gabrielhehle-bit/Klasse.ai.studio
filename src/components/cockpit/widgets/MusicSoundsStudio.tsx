@@ -93,7 +93,7 @@ export const MusicSoundsStudio: React.FC<MusicSoundsStudioProps> = ({
         {mode === 'signals' && <SoundsWidget widget={widget} currentIsLight={currentIsLight}
           isFullscreen={isFullscreen} onUpdate={onUpdate} showVolumeControls={false} />}
         {mode === 'piano' && <PianoWidgetContent widget={widget} currentIsLight={currentIsLight} />}
-        {mode === 'rhythm' && <RhythmWidgetContent classGrade={classGrade} onUpdate={onUpdate} widget={widget} currentIsLight={currentIsLight} />}
+        {mode === 'rhythm' && <RhythmWidgetContent embedded classGrade={classGrade} onUpdate={onUpdate} widget={widget} currentIsLight={currentIsLight} />}
         {mode === 'tonetrainer' && <TonetrainerWidgetContent onUpdate={onUpdate} widget={widget} currentIsLight={currentIsLight} />}
         {mode === 'ambient' && <SoundmachineWidgetContent widget={widget} currentIsLight={currentIsLight}
           isFullscreen={isFullscreen} onUpdate={onUpdate} />}
