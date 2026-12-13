@@ -874,8 +874,8 @@ async function seedYearPlan(c){
   return target.slice(0,-4);
 }
 function assertYearPlanSeed(state,prefix){
-  const week=prefix.match(/^KW (\\d+),/)?.[1];
-  if(!week)throw new Error('Year plan week not identified');
+  const week=prefix.split(',')[0].replace(/^KW /,'').trim();
+  if(!week||!Number.isInteger(Number(week))||Number(week)<1||Number(week)>53)throw new Error('Year plan week not identified: '+prefix);
   const matches=data=>Object.entries(data.jahresplanung?.[week]||{}).filter(([,p])=>p.thema===upgradeYearTopic&&p.buch===upgradeYearMaterial&&p.type==='standard');
   const global=matches(state);
   if(global.length!==1||!state.classes?.some(c=>matches(c).some(([id,p])=>id===global[0][0]&&isDeepStrictEqual(p,global[0][1]))))throw new Error('Synthetic yearly plan missing from original week or class');
