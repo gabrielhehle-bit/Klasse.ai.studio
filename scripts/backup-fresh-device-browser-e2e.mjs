@@ -460,7 +460,19 @@ async function seedCockpitData(c){
   await until(c,'custom widget position persisted','!document.querySelector('+q(frame)+')?.hasAttribute("data-widget-interacting")');
   const position=await evalPage(c,`(() => {const w=document.querySelector(${q(frame)});return {x:parseFloat(w.style.left),y:parseFloat(w.style.top)};})()`);
   if(!Number.isFinite(position.x)||!Number.isFinite(position.y))throw new Error('Invalid moved board coordinates');
-  return position;
+  // The legacy implementation writes the live layout to cockpitLayout and
+  // snapshots the current page into cockpitLayoutByBoardPage on tab change.
+  // Exercise that actual save path and prove returning does not lose content.
+  const tabs=await evalPage(c,`Array.from(document.querySelectorAll('[role="tablist"][aria-label="Tafelseiten"] [role="tab"]')).map((t,index)=>({index:index+1,active:t.getAttribute('aria-selected')==='true'}))`);
+  const active=tabs.find(t=>t.active),other=tabs.find(t=>!t.active);
+  if(!active||!other)throw new Error('Expected two distinct old board pages');
+  const tabSelector=index=>'[role="tablist"][aria-label="Tafelseiten"] [role="tab"][aria-label^="Tafelseite '+index+' ·"]';
+  await click(c,tabSelector(other.index));
+  await until(c,'old alternate page selected','document.querySelector('+q(tabSelector(other.index))+')?.getAttribute("aria-selected")==="true"');
+  await click(c,tabSelector(active.index));
+  await until(c,'old custom page selected again','document.querySelector('+q(tabSelector(active.index))+')?.getAttribute("aria-selected")==="true"');
+  await until(c,'old page round trip retains task and exact position',`(() => {const w=document.querySelector(${q(frame)});return w?.textContent.includes(${q(upgradeBoardTask)})&&Math.abs(parseFloat(w.style.left)-${position.x})<.5&&Math.abs(parseFloat(w.style.top)-${position.y})<.5;})()`);
+  return {...position,pageIndex:active.index};
 }
 function assertCockpitSeed(state,position){
   const widget=state.cockpitLayout?.find(w=>w.type==='instruction'&&w.settings?.taskText===upgradeBoardTask);
@@ -589,6 +601,14 @@ async function directUpgradePhase(phase){
       assertCockpitSeed(original,meta.cockpitSeed);
       assertKelSeed(original,meta.kelSeed);
       await comparePlanningBackup(c,original,PASSWORD,true);
+      // Verify the exact data comparison also corresponds to a usable board.
+      await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+      await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      await goTo(c,'cockpit','Lehrercockpit');
+      const frame='#widget-board-stage [data-widget-type="instruction"]';
+      const page='[role="tablist"][aria-label="Tafelseiten"] [role="tab"][aria-label^="Tafelseite '+meta.cockpitSeed.pageIndex+' ·"]';
+      await until(c,'Atlas restores selected custom board page','document.querySelector('+q(page)+')?.getAttribute("aria-selected")==="true"');
+      await until(c,'Atlas renders old instruction at saved coordinates',`(() => {const w=document.querySelector(${q(frame)});return w?.textContent.includes(${q(upgradeBoardTask)})&&Math.abs(parseFloat(w.style.left)-${meta.cockpitSeed.x})<.5&&Math.abs(parseFloat(w.style.top)-${meta.cockpitSeed.y})<.5;})()`);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
