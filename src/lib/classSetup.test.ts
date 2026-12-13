@@ -100,3 +100,12 @@ test('adding a class never projects the outgoing class teaching records into the
   assert.throws(() => appendAndActivateClass(created, room), /unique class ID/);
   assert.match(readFileSync('src/components/SetupWizardCore.tsx','utf8'), /appendAndActivateClass\(prev, mainClass\)/);
 });
+
+test('both class creation entry points use the shared save-and-project helper', () => {
+  const context = readFileSync('src/context/AppContext.tsx', 'utf8');
+  const start = context.indexOf('const addClass = React.useCallback');
+  const end = context.indexOf('const deleteClass = React.useCallback', start);
+  assert.ok(start >= 0 && end > start);
+  assert.match(context.slice(start, end), /appendAndActivateClass\(prev, newClass\)/);
+  assert.match(readFileSync('src/components/SetupWizardCore.tsx','utf8'), /appendAndActivateClass\(prev, mainClass\)/);
+});
