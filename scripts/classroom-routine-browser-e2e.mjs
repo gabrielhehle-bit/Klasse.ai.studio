@@ -930,7 +930,12 @@ async function main() {
           throw Error('Widget audit could not access the dock command');
         })()`);
       }
-      await waitFor(client, 'widget audit opens ' + type, frame);
+      try {
+        await waitFor(client, 'widget audit opens ' + type, frame);
+      } catch(error) {
+        console.log('Widget reopen diagnostic',type,await evaluate(client,`JSON.stringify(Array.from(document.querySelectorAll('[data-widget-type]'),el=>({type:el.dataset.widgetType,minimized:el.dataset.widgetMinimized,visible:Boolean(el.getClientRects().length)})))`));
+        throw error;
+      }
     };
     const auditMenu = async (type, action) => {
       await evaluate(client, `Array.from(document.querySelectorAll('[data-widget-type=${q(type)}]')).find(el=>el.getClientRects().length).querySelector('button[aria-label="Widget-Menü öffnen"]').click()`);
@@ -2029,7 +2034,7 @@ async function main() {
 
     // Five-widget math batch: independently calculate displayed tasks, then use the real UI.
     const auditWidgetMinimum = async type => {
-      if(['trafficlight','breathing','weather','image','zahlenraum','anschauung','numberline','wortsatzwerkstatt','soundmachine','drawing','noisemeter','noisescales','aiquiz','phases','dailyquotes','tischcheck','faircall','watertracker','moodmeter','toothbrush','emotions','sounds','rhythm','soundmemory','guitartuner','tonetrainer','animalvoice','challenge','secretagent','weightscale','reflexgame','clockpuzzle','geometry','angledetective','estimationjar','shapepuzzle','divrobot','fractions','fractioncake','fractiongrid','moneycalc','mathcards','mathchain','multitrainer','kopfrechnen','vocabulary','spellingdetective','abcorder','wordbuilder','scrambler','compoundsplit','sentencebuilding','weekdays'].includes(type)){
+      if(['trafficlight','breathing','weather','image','zahlenraum','anschauung','numberline','wortsatzwerkstatt','soundmachine','drawing','noisemeter','noisescales','aiquiz','phases','dailyquotes','tischcheck','faircall','watertracker','moodmeter','toothbrush','emotions','sounds','rhythm','soundmemory','guitartuner','tonetrainer','animalvoice','challenge','secretagent','weightscale','reflexgame','clockpuzzle','geometry','angledetective','estimationjar','shapepuzzle','divrobot','fractions','fractioncake','fractiongrid','moneycalc','mathcards','mathchain','multitrainer','kopfrechnen','vocabulary','spellingdetective','abcorder','wordbuilder','scrambler','compoundsplit','sentencebuilding','weekdays','constellation','planetarium'].includes(type)){
         // Earlier routines may leave a restored window at the lower board edge.
         // Use the real size preset and drag header before testing the visible grip.
         await auditMenu(type,'Größe');await clickButton(client,'Passend',true);

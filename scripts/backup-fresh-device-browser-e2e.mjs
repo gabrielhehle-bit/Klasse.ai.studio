@@ -322,9 +322,26 @@ async function directUpgradePhase(phase){
       await c.send('Page.navigate',{url:BASE_URL});
       await until(c,'new document loaded at unchanged origin','performance.timeOrigin>'+previousTimeOrigin);
       await unlockExisting(c,PASSWORD);
-      const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
-      console.log('Upgrade bundle identity',JSON.stringify({old:meta.scripts,new:scripts}));
-      if(!scripts.length||isDeepStrictEqual(scripts,meta.scripts))throw new Error('Old client bundle still loaded');
+      const bundlePaths=html=>Array.from(html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g),m=>new URL(m[1],BASE_URL).href).sort();
+      const expected=bundlePaths(await fs.readFile('dist/index.html','utf8'));
+      if(!expected.length||isDeepStrictEqual(expected,meta.scripts))throw new Error('Build output does not identify a different client version');
+      const readScripts=()=>evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
+      let scripts=await readScripts();
+      if(!isDeepStrictEqual(scripts,expected)){
+        // Exercise the browser's normal PWA update mechanism. Do not unregister
+        // the worker, bypass it, delete caches or clear any user storage.
+        const update=await evalPage(c,`(async()=>{const registration=await navigator.serviceWorker.getRegistration();if(!registration)return 'no registration';const active=registration.active;const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve('controller changed'),{once:true}));await registration.update();if(registration.active!==active)return 'new worker active';return await Promise.race([changed,new Promise(resolve=>setTimeout(()=>resolve('update check complete'),15000))]);})()`);
+        console.log('PWA update check:',update);
+        const beforeReload=await evalPage(c,'performance.timeOrigin');
+        c.allowReloadBeforeUnload=true;
+        await c.send('Page.reload',{ignoreCache:true});
+        await until(c,'document reloaded after normal PWA update','performance.timeOrigin>'+beforeReload);
+        c.allowReloadBeforeUnload=false;
+        await unlockExisting(c,PASSWORD);
+        scripts=await readScripts();
+      }
+      console.log('Upgrade bundle identity',JSON.stringify({old:meta.scripts,expected,new:scripts}));
+      if(!isDeepStrictEqual(scripts,expected))throw new Error('New built client bundle not loaded after normal PWA update');
       await goTo(c,'noten','Notenmappe');
       await until(c,'Atlas navigation loaded','Boolean(document.querySelector("[data-atlas-sidebar]"))');
       await assertMarker(c,markerA,true);
