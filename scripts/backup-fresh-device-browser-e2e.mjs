@@ -1101,6 +1101,64 @@ async function assertLearningGoalUI(c,seed){
   await closeGoalWizard(c);
 }
 
+
+const upgradeBehaviorNote='Atlas Upgrade – synthetische private Verhaltensbeobachtung';
+const publicBehaviorOption='[aria-label="Verhalten der Kinder öffentlich in der Schülerliste anzeigen"]';
+const behaviorButton='.klassio-student-sidebar [aria-label="Öffentliche Schülerliste und Pluspunkte"] button[aria-label^="Verhalten von"]';
+async function openBehaviorSidebar(c){
+  await goTo(c,'cockpit','Lehrercockpit');
+  await until(c,'student sidebar or open action available','Boolean(document.querySelector(\'.klassio-student-sidebar, button[aria-label="Schülerliste einblenden"]\'))');
+  if(!await evalPage(c,'Boolean(document.querySelector(".klassio-student-sidebar")?.getClientRects().length)'))await click(c,'button[aria-label="Schülerliste einblenden"]');
+  await until(c,'student sidebar visible','Boolean(document.querySelector(".klassio-student-sidebar")?.getClientRects().length)');
+}
+async function seedBehavior(c,studentId){
+  await openBehaviorSidebar(c);
+  await click(c,'button[aria-label="Cockpit-Einstellungen"]');
+  await until(c,'behavior visibility preference ready','Boolean(document.querySelector('+q(publicBehaviorOption)+'))');
+  if(!await evalPage(c,'document.querySelector('+q(publicBehaviorOption)+')?.checked'))await click(c,publicBehaviorOption);
+  await until(c,'synthetic board behavior preference enabled','document.querySelector('+q(publicBehaviorOption)+')?.checked===true');
+  await click(c,'button[aria-label="Cockpit-Einstellungen"]');
+  await until(c,'behavior controls visible','Boolean(document.querySelector('+q(behaviorButton)+'))');
+  const label=await evalPage(c,'document.querySelector('+q(behaviorButton)+').getAttribute("aria-label")');
+  const prefix=label.split(':')[0]+':';
+  const previous=label.slice(prefix.length).split(';')[0].trim();
+  const control=`Array.from(document.querySelectorAll(${q(behaviorButton)})).find(b=>b.getAttribute('aria-label').startsWith(${q(prefix)}))`;
+  await evalPage(c,'('+control+').click()');
+  await until(c,'legacy behavior level changed',`(() => {const e=${control};return e&&e.getAttribute('aria-label')!==${q(label)};})()`);
+  const changed=await evalPage(c,'('+control+').getAttribute("aria-label")');
+  const stage=changed.slice(prefix.length).split(';')[0].trim();
+  if(!stage||stage===previous)throw new Error('No recorded behavior change');
+  await goTo(c,'verhalten','Notizen');
+  await until(c,'private notes editor ready','Boolean(document.querySelector("#klassio-note-input"))');
+  const selected=await evalPage(c,`(() => {const select=Array.from(document.querySelectorAll('select')).find(e=>Array.from(e.options).some(o=>o.value===${q(studentId)})&&e.querySelector('optgroup[label="Schüler/innen"]'));if(!select)return false;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,${q(studentId)});select.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  if(!selected)throw new Error('Private observation child selector unavailable');
+  await fill(c,'Notizkategorie','Verhalten');
+  await fill(c,'Notiztext',upgradeBehaviorNote);
+  await clickText(c,'Notiz speichern');
+  await until(c,'private behavior observation saved',`document.body.textContent.includes(${q(upgradeBehaviorNote)})`);
+  const noteCard=`(() => {const p=Array.from(document.querySelectorAll('div,p')).find(e=>e.childElementCount===0&&e.textContent.trim()===${q(upgradeBehaviorNote)});let node=p;while(node&&!node.querySelector('button[aria-label="Notiz anheften"],button[aria-label="Notiz lösen"]'))node=node.parentElement;return node;})()`;
+  await until(c,'private observation card ready','Boolean('+noteCard+')');
+  await evalPage(c,'('+noteCard+').querySelector(\'button[aria-label="Notiz anheften"]\')?.click()');
+  await until(c,'private observation pinned','Boolean(('+noteCard+')?.querySelector(\'button[aria-label="Notiz lösen"][aria-pressed="true"]\'))');
+  return {prefix,stage,studentId};
+}
+function assertBehaviorSeed(state,seed){
+  const valid=data=>{
+    const log=(data.statusLog||[]).find(e=>e.id?.startsWith('cockpit-')&&data.behavior_status?.[e.schuelerId]===e.iconId&&e.datum&&e.timestamp);
+    const note=(data.notes||[]).find(e=>e.inhalt===upgradeBehaviorNote&&e.schuelerId===seed.studentId&&e.kategorie==='Verhalten'&&e.pinned===true&&e.id&&e.datum);
+    return !!log&&!!note&&(data.journal||[]).some(e=>e.id===note.id&&e.pinned===true&&e.inhalt===note.inhalt);
+  };
+  if(!valid(state)||!state.classes?.some(valid)||state.boardSettings?.showStudentBehaviorInPluspoints!==true)throw new Error('Missing behavior history, private pinned observation or explicit board preference');
+  console.log('PASS Explicitly seeded behavior history and private pinned student observation exist in both exported scopes');
+}
+async function assertBehaviorUI(c,seed){
+  await openBehaviorSidebar(c);
+  await until(c,'Atlas preserves recorded behavior level and explicit visibility setting',`Array.from(document.querySelectorAll(${q(behaviorButton)})).some(b=>b.getAttribute('aria-label').startsWith(${q(seed.prefix+' '+seed.stage+';')}))`);
+  if(await evalPage(c,`document.querySelector('.klassio-student-sidebar')?.textContent.includes(${q(upgradeBehaviorNote)})`))throw new Error('Private behavior observation leaked to public board');
+  await goTo(c,'verhalten','Notizen');
+  await until(c,'Atlas preserves private pinned behavior note',`(() => {const p=Array.from(document.querySelectorAll('div,p')).find(e=>e.childElementCount===0&&e.textContent.trim()===${q(upgradeBehaviorNote)});let node=p;while(node&&!node.querySelector('button[aria-label="Notiz lösen"][aria-pressed="true"]'))node=node.parentElement;return Boolean(node&&node!==document.body);})()`);
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -1137,6 +1195,7 @@ async function directUpgradePhase(phase){
       })()`);
       await until(c,'historical duty favorite persisted before upgrade',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       const dutiesSeed=await seedDutiesData(c);
+      const behaviorSeed=await seedBehavior(c,diagnosticSeed.id);
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
       await goTo(c,'datensicherung','Datensicherung');
@@ -1161,6 +1220,7 @@ async function directUpgradePhase(phase){
       assertWeightSeed(original,weightSeed);
       assertDiagnosticSeed(original,diagnosticSeed);
       assertLearningGoalSeed(original,learningGoalSeed);
+      assertBehaviorSeed(original,behaviorSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1174,7 +1234,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed,learningGoalSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed,learningGoalSeed,behaviorSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -1221,6 +1281,7 @@ async function directUpgradePhase(phase){
       assertWeightSeed(original,meta.weightSeed);
       assertDiagnosticSeed(original,meta.diagnosticSeed);
       assertLearningGoalSeed(original,meta.learningGoalSeed);
+      assertBehaviorSeed(original,meta.behaviorSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1247,6 +1308,7 @@ async function directUpgradePhase(phase){
       await assertWeightUI(c,meta.weightSeed);
       await assertDiagnosticUI(c,meta.diagnosticSeed);
       await assertLearningGoalUI(c,meta.learningGoalSeed);
+      await assertBehaviorUI(c,meta.behaviorSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
