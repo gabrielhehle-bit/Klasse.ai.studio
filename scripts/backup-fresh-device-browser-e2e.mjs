@@ -634,6 +634,117 @@ async function assertWorkspaceProfileUI(c,position){
   console.log('PASS Atlas loads saved personal workspace profile with original task and coordinates');
 }
 
+
+const upgradeSeatingName='Atlas Upgrade – persönliche Sitzordnung';
+const seatingStatus='[aria-label="Sitzplan-Status"]';
+const seatingSelect='[aria-label="Gespeicherte Sitzordnung auswählen"]';
+async function openSeatingEditor(c){
+  await goTo(c,'sitzplan','Sitzplan');
+  await until(c,'seating toolbar ready','Boolean(document.querySelector("[data-seating-toolbar]"))');
+  const mode='[aria-label="Sitzplan-Modus"]';
+  const plan=await evalPage(c,`(() => {const b=Array.from(document.querySelector(${q(mode)})?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Planen');if(!b)return false;if(b.getAttribute('aria-pressed')!=='true')b.click();return true;})()`);
+  if(!plan)throw new Error('Seating editor unavailable');
+  await until(c,'saved seating controls ready','Boolean(document.querySelector(\'[aria-label="Gespeicherte Sitzordnungen"]\'))');
+}
+async function seedSeatingData(c){
+  await openSeatingEditor(c);
+  const oldCount=await evalPage(c,`document.querySelector(${q(seatingStatus)})?.textContent.match(/(\\d+)\\/(\\d+) Kinder platziert/)?.slice(1).map(Number)`);
+  if(!oldCount||!oldCount[1])throw new Error('Synthetic roster missing for seating plan');
+  await click(c,'button[title="Raum-Vorlagen & Formationen"]');
+  await until(c,'room preset menu open','document.body.textContent.includes("Wähle eine Raumvorlage:")');
+  const preset=`Array.from(document.querySelectorAll('button')).find(b=>b.getClientRects().length&&b.querySelector('span')?.textContent.trim()==='Klassische Reihen'&&b.textContent.includes('Doppel-Tische in Spalten'))`;
+  await until(c,'rows room preset available','Boolean('+preset+')');
+  // The old implementation prompts only when the room already contains seats or furniture.
+  // Permit exactly the expected confirmation, if it appears; never accept arbitrary prompts.
+  const before=c.dialogSeen.length;
+  c.dialogQueue.push({type:'confirm',accept:true});
+  await evalPage(c,'('+preset+').click()');
+  if(c.dialogSeen.length===before)c.dialogQueue.pop();
+  await until(c,'all synthetic pupils placed',`document.querySelector(${q(seatingStatus)})?.textContent.includes(${q(oldCount[1]+'/'+oldCount[1]+' Kinder platziert')})`);
+  const previousDialogs=c.dialogSeen.length;
+  c.dialogQueue.push({type:'prompt',accept:true,text:upgradeSeatingName});
+  await clickText(c,'Aktuelle speichern');
+  await until(c,'named seating layout selected',`document.querySelector(${q(seatingSelect)})?.selectedOptions[0]?.textContent.trim()===${q(upgradeSeatingName)}`);
+  if(c.dialogSeen.length!==previousDialogs+1||c.dialogSeen.at(-1)!=='prompt')throw new Error('Expected named seating layout prompt');
+  const id=await evalPage(c,'document.querySelector('+q(seatingSelect)+').value');
+  if(!id)throw new Error('Missing saved seating ID');
+  await clickText(c,'Als Standard');
+  await until(c,'saved seating layout marked default',`document.querySelector(${q(seatingSelect)})?.selectedOptions[0]?.textContent.includes('★ Standard')&&document.querySelector(${q(seatingSelect)})?.value===${q(id)}`);
+  return {id,count:oldCount[1]};
+}
+function assertSeatingSeed(state,seed){
+  const scope=state.classes?.find(c=>c.sitzplanLayouts?.some(p=>p.id===seed.id));
+  if(!scope)throw new Error('Saved seating layout missing from class snapshot');
+  for(const [label,data] of [['app',state],['class',scope]]){
+    const p=data.sitzplanLayouts?.find(p=>p.id===seed.id);
+    if(!p||p.name!==upgradeSeatingName||!p.createdAt||data.sitzplanDefaultLayoutId!==seed.id||Object.keys(p.positions||{}).length!==seed.count||!p.objects?.some(o=>o.type==='blackboard')||!p.objects?.some(o=>o.type==='rectangle'))throw new Error('Incomplete saved seating arrangement in '+label);
+    if(!isDeepStrictEqual(p.positions,data.sitzplan_schueler)||!isDeepStrictEqual(p.objects,data.sitzplan_objekte))throw new Error('Saved seating snapshot differs from room in '+label);
+  }
+  console.log('PASS Explicitly seeded student seats, classroom furniture, named seating snapshot and default ID exist in both exported scopes');
+}
+async function assertSeatingUI(c,seed){
+  await openSeatingEditor(c);
+  await until(c,'Atlas preserves default seating layout',`Array.from(document.querySelector(${q(seatingSelect)})?.options||[]).some(o=>o.value===${q(seed.id)}&&o.textContent.includes(${q(upgradeSeatingName)})&&o.textContent.includes('★ Standard'))`);
+  await until(c,'Atlas shows all original students seated',`document.querySelector(${q(seatingStatus)})?.textContent.includes(${q(seed.count+'/'+seed.count+' Kinder platziert')})`);
+}
+const dutiesFrame='[data-widget-type="dienste"][data-widget-minimized="false"]';
+const dutyAssignDialog='dialog[open][aria-label="Kinder zuordnen"]';
+async function openDutiesWidget(c){
+  await goTo(c,'cockpit','Lehrercockpit');
+  await until(c,'cockpit ready for duties','Boolean(document.querySelector("#widget-board-stage"))');
+  const ready='Boolean(document.querySelector('+q(dutiesFrame+' #widget-dienste-container')+')?.getClientRects().length)';
+  if(!await evalPage(c,ready)){
+    await click(c,'button[aria-label="Weitere Widgets hinzufügen"]');
+    await until(c,'widget library open','Boolean(document.querySelector(\'[role="dialog"][aria-label="Widget-Bibliothek"]\'))');
+    await fill(c,'Widget suchen','Klassendienste');
+    const control='[role="dialog"][aria-label="Widget-Bibliothek"] button[data-widget-card-action="primary"][aria-label*="Klassendienste"]';
+    await until(c,'class duty widget search result','Boolean(document.querySelector('+q(control)+'))');
+    await click(c,control);
+  }
+  await until(c,'class duty widget opened',ready);
+}
+async function openDutyAssignment(c,id){
+  const edit='button[aria-label="Klassendienste bearbeiten"]';
+  if(await evalPage(c,'Boolean(document.querySelector('+q(edit)+'))'))await click(c,edit);
+  const trigger='#dienst-item-'+id+' button[title="Kinder zuordnen"]';
+  await until(c,'specific class duty assignment action','Boolean(document.querySelector('+q(trigger)+'))');
+  await click(c,trigger);
+  await until(c,'class duty assignment roster open','Boolean(document.querySelector('+q(dutyAssignDialog)+'))');
+}
+async function seedDutiesData(c){
+  await openDutiesWidget(c);
+  if(await evalPage(c,'Boolean(document.querySelector("#dienste-empty-state"))'))await clickText(c,'Dienste einrichten');
+  await until(c,'class duty overview available','Boolean(document.querySelector("[data-dienst-overview]"))');
+  const dutyId=await evalPage(c,'document.querySelector("[data-dienst-overview]").dataset.dienstOverview');
+  if(!dutyId)throw new Error('Missing real duty ID');
+  await openDutyAssignment(c,dutyId);
+  const pupil=await evalPage(c,`(() => {const d=document.querySelector(${q(dutyAssignDialog)});const b=Array.from(d?.querySelectorAll('[data-dienst-assign-student][aria-pressed="false"]')||[]).find(b=>!b.textContent.includes('fehlt'));return b?.dataset.dienstAssignStudent;})()`);
+  if(!pupil)throw new Error('No unassigned synthetic pupil for duty');
+  const button=dutyAssignDialog+' [data-dienst-assign-student='+q(pupil)+']';
+  await click(c,button);
+  await until(c,'synthetic duty assignment selected','document.querySelector('+q(button)+')?.getAttribute("aria-pressed")==="true"');
+  await clickText(c,'Schließen ✕');
+  await until(c,'duty assignment dialog closed','!document.querySelector('+q(dutyAssignDialog)+')');
+  return {dutyId,pupil};
+}
+function assertDutiesSeed(state,seed){
+  const scope=state.classes?.find(c=>c.dienste?.some(d=>d.id===seed.dutyId));
+  if(!scope)throw new Error('Class duty missing from class backup');
+  for(const [label,data] of [['app',state],['class',scope]]){
+    const d=data.dienste?.find(d=>d.id===seed.dutyId);
+    if(!d?.titel||!d.schuelerIds?.includes(seed.pupil))throw new Error('Saved class duty or student assignment missing in '+label);
+  }
+  console.log('PASS Explicitly seeded class duty and student assignment exist in both exported scopes');
+}
+async function assertDutiesUI(c,seed){
+  await openDutiesWidget(c);
+  await openDutyAssignment(c,seed.dutyId);
+  const button=dutyAssignDialog+' [data-dienst-assign-student='+q(seed.pupil)+']';
+  await until(c,'Atlas shows original assigned duty pupil','document.querySelector('+q(button)+')?.getAttribute("aria-pressed")==="true"');
+  await clickText(c,'Schließen ✕');
+  await until(c,'restored duty assignment dialog closed','!document.querySelector('+q(dutyAssignDialog)+')');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -647,6 +758,10 @@ async function directUpgradePhase(phase){
       const kelSeed=await seedKelData(c);
       await seedMaterialData(c);
       const calendarSeed=await seedCalendarData(c);
+      await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+      await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      const seatingSeed=await seedSeatingData(c);
+      const dutiesSeed=await seedDutiesData(c);
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
       await goTo(c,'datensicherung','Datensicherung');
@@ -663,6 +778,8 @@ async function directUpgradePhase(phase){
       assertAdditionalSeed(original,additionalSeed);
       assertCockpitSeed(original,cockpitSeed);
       assertWorkspaceProfileSeed(original,cockpitSeed);
+      assertSeatingSeed(original,seatingSeed);
+      assertDutiesSeed(original,dutiesSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -676,7 +793,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -715,6 +832,8 @@ async function directUpgradePhase(phase){
       assertAdditionalSeed(original,meta.additionalSeed);
       assertCockpitSeed(original,meta.cockpitSeed);
       assertWorkspaceProfileSeed(original,meta.cockpitSeed);
+      assertSeatingSeed(original,meta.seatingSeed);
+      assertDutiesSeed(original,meta.dutiesSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -732,6 +851,8 @@ async function directUpgradePhase(phase){
       await until(c,'Atlas material visible','document.body.innerText.includes('+q(upgradeMaterialTitle)+')');
       await assertMaterialUI(c);
       await assertCalendarUI(c,meta.calendarSeed);
+      await assertSeatingUI(c,meta.seatingSeed);
+      await assertDutiesUI(c,meta.dutiesSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
