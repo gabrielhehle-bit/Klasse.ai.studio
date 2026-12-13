@@ -652,8 +652,15 @@ async function seedSeatingData(c){
   if(!oldCount||!oldCount[1])throw new Error('Synthetic roster missing for seating plan');
   await click(c,'button[title="Raum-Vorlagen & Formationen"]');
   await until(c,'room preset menu open','document.body.textContent.includes("Wähle eine Raumvorlage:")');
-  const preset=`Array.from(document.querySelectorAll('button')).find(b=>b.getClientRects().length&&b.querySelector('span')?.textContent.trim()==='Klassische Reihen'&&b.textContent.includes('Doppel-Tische in Spalten'))`;
-  await until(c,'rows room preset available','Boolean('+preset+')');
+  // Select by the actual accessible label text, not the first nested span or
+  // a particular explanatory subtitle. Both the empty-room starter and the
+  // toolbar menu offer the same rows preset in the legacy implementation.
+  const preset=`Array.from(document.querySelectorAll('button')).filter(b=>!b.disabled&&b.getClientRects().length&&b.textContent.includes('Klassische Reihen')).sort((a,b)=>a.textContent.length-b.textContent.length)[0]`;
+  try{await until(c,'rows room preset available','Boolean('+preset+')');}
+  catch(error){
+    console.log('Room preset diagnostic:',await evalPage(c,`Array.from(document.querySelectorAll('button')).filter(b=>b.textContent.includes('Reihen')||b.textContent.includes('Raumvorlagen')).map(b=>({text:b.textContent.trim(),visible:b.getClientRects().length>0,disabled:b.disabled}))`));
+    throw error;
+  }
   // The old implementation prompts only when the room already contains seats or furniture.
   // Permit exactly the expected confirmation, if it appears; never accept arbitrary prompts.
   const before=c.dialogSeen.length;
