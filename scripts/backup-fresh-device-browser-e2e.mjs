@@ -558,6 +558,7 @@ function assertMaterialSeed(state){
 
 const upgradeAppointment='Atlas Upgrade – synthetische Konferenz';
 const fridayHeader=`Array.from(document.querySelectorAll('button')).find(b=>b.classList.contains('group/header')&&b.querySelector('span')?.textContent.trim()==='Freitag')`;
+const fridaySchoolBadge=`Array.from((${fridayHeader})?.parentElement?.querySelectorAll('div.bg-emerald-500')||[]).some(el=>el.textContent.trim()==='Schultag'&&el.getClientRects().length>0)`;
 async function seedCalendarData(c){
   await goTo(c,'wochenplanung','Wochenplan');
   await until(c,'Wednesday appointment action available','Boolean(document.querySelector(\'button[aria-label="Termin am Mittwoch hinzufügen"]\'))');
@@ -572,9 +573,9 @@ async function seedCalendarData(c){
   const label=await evalPage(c,'('+fridayHeader+').innerText.trim()');
   await evalPage(c,'('+fridayHeader+').click()');
   await until(c,'calendar status menu ready','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Frei / Ferien")');
-  const marked=await evalPage(c,`(() => {const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Schultag');if(!b||b.disabled)return false;b.click();return true;})()`);
+  const marked=await evalPage(c,`(() => {const parent=(${fridayHeader})?.parentElement;const b=Array.from(parent?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Schultag');if(!b||b.disabled)return false;b.click();return true;})()`);
   if(!marked)throw new Error('Legacy calendar override unavailable');
-  await until(c,'Friday explicit school day visible','('+fridayHeader+').parentElement.innerText.includes("Schultag")');
+  await until(c,'Friday explicit school day visible',fridaySchoolBadge);
   return label;
 }
 function assertCalendarSeed(state){
@@ -587,7 +588,7 @@ function assertCalendarSeed(state){
 async function assertCalendarUI(c,label){
   await goTo(c,'wochenplanung','Wochenplan');
   await until(c,'Atlas conference visible','document.querySelector("#weekly-plan-grid")?.textContent.includes('+q(upgradeAppointment)+')');
-  await until(c,'Atlas preserves selected Friday date and explicit school day','Boolean('+fridayHeader+')&&('+fridayHeader+').innerText.trim()==='+q(label)+'&&('+fridayHeader+').parentElement.innerText.includes("Schultag")');
+  await until(c,'Atlas preserves selected Friday date and explicit school day','Boolean('+fridayHeader+')&&('+fridayHeader+').innerText.trim()==='+q(label)+'&&('+fridaySchoolBadge+')');
 }
 
 async function directUpgradePhase(phase){
