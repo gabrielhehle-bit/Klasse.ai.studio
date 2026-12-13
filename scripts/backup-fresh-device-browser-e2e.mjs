@@ -978,6 +978,55 @@ async function assertWeightUI(c,seed){
   await clickText(c,'Abbrechen');
 }
 
+
+const upgradeDiagnosticNote='Atlas Upgrade – synthetische Diagnostiknotiz';
+const upgradeDiagnosticStep='Atlas Upgrade – Rechenstrategien gezielt wiederholen';
+async function diagnosticClick(c,selector,label){
+  await until(c,label,'Boolean(document.querySelector('+q(selector)+')?.getClientRects().length)');
+  await click(c,selector);
+}
+async function seedDiagnostic(c){
+  await goTo(c,'diagnostik','Diagnostik');
+  await diagnosticClick(c,'#card-diagnostic-individual','diagnostic individual entry ready');
+  const student='button[id^="btn-select-student-"]';
+  await until(c,'diagnostic student ready','Boolean(document.querySelector('+q(student)+'))');
+  const id=await evalPage(c,'document.querySelector('+q(student)+').id.slice("btn-select-student-".length)');
+  if(!id)throw new Error('Missing diagnostic student identity');
+  await click(c,student);
+  await diagnosticClick(c,'#btn-domain-mathematik','mathematics domain ready');
+  await diagnosticClick(c,'#btn-area-ma-operationen','operations competency area ready');
+  await diagnosticClick(c,'#btn-competency-ma-op-automatisierung','mental arithmetic competency ready');
+  await diagnosticClick(c,'#btn-launch-1to1-test','individual diagnostic test launch');
+  await diagnosticClick(c,'#btn-start-test-runner','diagnostic runner setup ready');
+  await until(c,'diagnostic tasks ready','Boolean(document.querySelector("#btn-mark-correct")&&document.querySelector("#pill-jump-0"))');
+  const count=await evalPage(c,'document.querySelectorAll("button[id^=pill-jump-]").length');
+  if(!Number.isInteger(count)||count<2||count>100)throw new Error('Invalid diagnostic task count: '+count);
+  for(let i=0;i<count;i++){
+    await diagnosticClick(c,'#pill-jump-'+i,'diagnostic task '+(i+1)+' available');
+    await diagnosticClick(c,i===1?'#btn-mark-incorrect':'#btn-mark-correct','record synthetic task response '+(i+1));
+  }
+  await diagnosticClick(c,'#btn-task-next','open diagnostic review');
+  await until(c,'diagnostic result review ready','Boolean(document.querySelector("#textarea-next-step")&&document.querySelector("#input-general-notes"))');
+  await fill(c,'Nächsten Schritt für die Förderung',upgradeDiagnosticStep);
+  await fill(c,'Sehr motiviert mitgemacht',upgradeDiagnosticNote);
+  await diagnosticClick(c,'#btn-save-diagnostic-result','save individual diagnostic result');
+  await until(c,'individual diagnostic result saved','Boolean(document.querySelector("#btn-goto-results-overview"))');
+  await click(c,'#btn-goto-results-overview');
+  await until(c,'legacy diagnostic result in student profile',`document.body.textContent.includes(${q(upgradeDiagnosticStep)})`);
+  return {id,count};
+}
+function assertDiagnosticSeed(state,seed){
+  const valid=data=>data.diagnosticResults?.some(r=>r.studentId===seed.id&&r.testId==='test-ma-kopfrechnen'&&r.notes===upgradeDiagnosticNote&&r.nextStep===upgradeDiagnosticStep&&r.rawScore===seed.count-1&&r.maxScore===seed.count&&r.competencyResults?.length>0&&r.id&&r.classId&&r.date&&r.createdAt);
+  if(!valid(state)||!state.classes?.some(valid))throw new Error('Missing original diagnostic result, exact score, student link, note or next step in exported state');
+  console.log('PASS Explicitly seeded diagnostic score, student assignment, teacher note and pedagogical next step exist in both exported scopes');
+}
+async function assertDiagnosticUI(c){
+  await goTo(c,'diagnostik','Diagnostik');
+  await until(c,'Atlas diagnostic page ready','Boolean(document.querySelector("#card-diagnostic-results")||document.querySelector("#tab-perspective-kind"))');
+  if(await evalPage(c,'Boolean(document.querySelector("#card-diagnostic-results"))'))await click(c,'#card-diagnostic-results');
+  await until(c,'Atlas shows preserved diagnostic student profile and next step',`Boolean(document.querySelector("#tab-perspective-kind"))&&document.body.textContent.includes(${q(upgradeDiagnosticStep)})`);
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -998,6 +1047,7 @@ async function directUpgradePhase(phase){
       const yearSeed=await seedYearPlan(c);
       await seedClassTimetable(c);
       const weightSeed=await seedWeights(c);
+      const diagnosticSeed=await seedDiagnostic(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -1034,6 +1084,7 @@ async function directUpgradePhase(phase){
       assertYearPlanSeed(original,yearSeed);
       assertTimetableSeed(original);
       assertWeightSeed(original,weightSeed);
+      assertDiagnosticSeed(original,diagnosticSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1047,7 +1098,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -1092,6 +1143,7 @@ async function directUpgradePhase(phase){
       assertYearPlanSeed(original,meta.yearSeed);
       assertTimetableSeed(original);
       assertWeightSeed(original,meta.weightSeed);
+      assertDiagnosticSeed(original,meta.diagnosticSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1116,6 +1168,7 @@ async function directUpgradePhase(phase){
       await assertYearPlanUI(c,meta.yearSeed);
       await assertTimetableUI(c);
       await assertWeightUI(c,meta.weightSeed);
+      await assertDiagnosticUI(c);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
