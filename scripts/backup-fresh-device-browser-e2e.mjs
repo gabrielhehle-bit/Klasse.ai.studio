@@ -785,6 +785,15 @@ async function directUpgradePhase(phase){
   try{
     if(phase==='seed'){
       await enterDemo(c,PASSWORD);
+      await setAssessment(c,markerA);
+      const entry=await setWeeklyEntries(c,planA);
+      const additionalSeed=await seedAdditionalTeachingData(c);
+      const kelSeed=await seedKelData(c);
+      await seedMaterialData(c);
+      const calendarSeed=await seedCalendarData(c);
+      await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+      await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      const seatingSeed=await seedSeatingData(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -797,22 +806,7 @@ async function directUpgradePhase(phase){
         localStorage.setItem(key,JSON.stringify(old));
         return true;
       })()`);
-      const beforeSeedReload=await evalPage(c,'performance.timeOrigin');
-      c.allowReloadBeforeUnload=true;
-      await c.send('Page.reload',{ignoreCache:true});
-      await until(c,'legacy historical favorite reload completed','performance.timeOrigin>'+beforeSeedReload);
-      c.allowReloadBeforeUnload=false;
-      await unlockExisting(c,PASSWORD);
       await until(c,'historical duty favorite persisted before upgrade',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
-      await setAssessment(c,markerA);
-      const entry=await setWeeklyEntries(c,planA);
-      const additionalSeed=await seedAdditionalTeachingData(c);
-      const kelSeed=await seedKelData(c);
-      await seedMaterialData(c);
-      const calendarSeed=await seedCalendarData(c);
-      await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-      await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
-      const seatingSeed=await seedSeatingData(c);
       const dutiesSeed=await seedDutiesData(c);
       const cockpitSeed=await seedCockpitData(c);
       await seedWorkspaceProfile(c);
