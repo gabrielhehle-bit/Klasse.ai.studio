@@ -428,6 +428,48 @@ function assertAdditionalSeed(state,seed){
   console.log('PASS Explicitly seeded attendance, reason and pedagogical observation exist in both exported scopes');
 }
 
+
+const upgradeBoardTask='Atlas Upgrade – individueller Tafelauftrag';
+async function seedCockpitData(c){
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+  await goTo(c,'cockpit','Lehrercockpit');
+  await until(c,'old cockpit board ready','Boolean(document.querySelector("#widget-board-stage")&&document.querySelector(\'[aria-label="Neue Tafelseite hinzufügen"]\'))');
+  await click(c,'[aria-label="Neue Tafelseite hinzufügen"]');
+  await until(c,'instruction shortcut ready','Boolean(document.querySelector(\'[data-dock-favorite-id="instruction"]\'))');
+  await click(c,'[data-dock-favorite-id="instruction"]');
+  const frame='#widget-board-stage [data-widget-type="instruction"]';
+  const editor='[role="dialog"][aria-label="Arbeitsauftrag bearbeiten"]';
+  await until(c,'old instruction editor or widget ready','Boolean(document.querySelector('+q(editor)+')||document.querySelector('+q(frame+' button[aria-label="Bearbeiten"]')+'))');
+  if(!await evalPage(c,'Boolean(document.querySelector('+q(editor)+'))'))await click(c,frame+' button[aria-label="Bearbeiten"]');
+  await fill(c,'Arbeitsauftrag Haupttext',upgradeBoardTask);
+  const applied=await evalPage(c,`(() => {const e=document.querySelector(${q(editor)});const b=Array.from(e?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Anzeigen');if(!b||b.disabled)return false;b.click();return true;})()`);
+  if(!applied)throw new Error('Cannot save old instruction settings');
+  await until(c,'custom instruction visible','document.querySelector('+q(frame)+')?.textContent.includes('+q(upgradeBoardTask)+')&&!document.querySelector('+q(editor)+')');
+  // Move the existing widget using real CDP pointer input; never inject layout state.
+  const measure=`(() => {const w=document.querySelector(${q(frame)}),s=document.querySelector('#widget-board-stage');if(!w||!s)return null;const r=w.getBoundingClientRect(),b=s.getBoundingClientRect();const y=r.top+22;const x=[.56,.48,.64,.32,.14].map(f=>r.left+r.width*f).find(x=>{const target=document.elementFromPoint(x,y);return target&&w.firstElementChild.contains(target)&&!target.closest('button');});if(x===undefined)return null;const left=parseFloat(w.style.left),top=parseFloat(w.style.top);if(!Number.isFinite(left)||!Number.isFinite(top))return null;const toLeft=left>12?4:Math.min(16,100-r.width/s.clientWidth*100);const toTop=top>12?4:Math.min(16,100-r.height/s.clientHeight*100);return {x,y,toX:b.left+s.clientLeft+s.clientWidth*toLeft/100+x-r.left,toY:b.top+s.clientTop+s.clientHeight*toTop/100+22,left,top};})()`;
+  await until(c,'custom widget header reachable',measure);
+  const p=await evalPage(c,measure);
+  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});
+  await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});
+  try{
+    await until(c,'old widget dragging','document.querySelector('+q(frame)+')?.dataset.widgetInteracting==="dragging"');
+    for(const ratio of [.3,.6,1])await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x+(p.toX-p.x)*ratio,y:p.y+(p.toY-p.y)*ratio,button:'left',buttons:1});
+    await until(c,'old widget position changes',`(() => {const w=document.querySelector(${q(frame)});return Math.abs(parseFloat(w.style.left)-${p.left})>1||Math.abs(parseFloat(w.style.top)-${p.top})>1;})()`);
+  }finally{await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.toX,y:p.toY,button:'left',clickCount:1});}
+  await until(c,'custom widget position persisted','!document.querySelector('+q(frame)+')?.hasAttribute("data-widget-interacting")');
+  const position=await evalPage(c,`(() => {const w=document.querySelector(${q(frame)});return {x:parseFloat(w.style.left),y:parseFloat(w.style.top)};})()`);
+  if(!Number.isFinite(position.x)||!Number.isFinite(position.y))throw new Error('Invalid moved board coordinates');
+  return position;
+}
+function assertCockpitSeed(state,position){
+  const widget=state.cockpitLayout?.find(w=>w.type==='instruction'&&w.settings?.taskText===upgradeBoardTask);
+  if(!widget||!widget.visible||Math.abs(widget.x-position.x)>.5||Math.abs(widget.y-position.y)>.5)throw new Error('Customized instruction or exact moved coordinates missing from exported old layout');
+  const pages=state.boardSettings?.cockpitLayoutByBoardPage;
+  if(!pages||!Object.values(pages).some(perClass=>Object.values(perClass).some(layout=>Array.isArray(layout)&&layout.some(w=>w.type==='instruction'&&w.settings?.taskText===upgradeBoardTask))))throw new Error('Customized board page missing from old export');
+  console.log('PASS Explicitly seeded board page, custom instruction settings and moved widget coordinates exist in old encrypted backup');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -438,6 +480,7 @@ async function directUpgradePhase(phase){
       await setAssessment(c,markerA);
       const entry=await setWeeklyEntries(c,planA);
       const additionalSeed=await seedAdditionalTeachingData(c);
+      const cockpitSeed=await seedCockpitData(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
@@ -450,6 +493,7 @@ async function directUpgradePhase(phase){
       if(!file)throw new Error('Missing pre-upgrade encrypted backup');
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,additionalSeed);
+      assertCockpitSeed(original,cockpitSeed);
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
       if(!scripts.length)throw new Error('No old version script identity');
       const before=await evalPage(c,'performance.timeOrigin');
@@ -460,7 +504,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -497,6 +541,7 @@ async function directUpgradePhase(phase){
       await assertWeeklyEntries(c,meta.entry);
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,meta.additionalSeed);
+      assertCockpitSeed(original,meta.cockpitSeed);
       await comparePlanningBackup(c,original,PASSWORD,true);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
