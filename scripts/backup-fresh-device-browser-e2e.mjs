@@ -591,6 +591,49 @@ async function assertCalendarUI(c,label){
   await until(c,'Atlas preserves selected Friday date and explicit school day','Boolean('+fridayHeader+')&&('+fridayHeader+').innerText.trim()==='+q(label)+'&&('+fridaySchoolBadge+')');
 }
 
+
+const upgradeProfileName='Atlas Upgrade – persönlicher Arbeitsbereich';
+const profileDialog='[role="dialog"][aria-label="Layouts und Schnell-Slots"]';
+async function openProfileDialog(c){
+  await until(c,'cockpit settings action available','Boolean(document.querySelector(\'button[aria-label="Cockpit-Einstellungen"]\')?.getClientRects().length)');
+  await click(c,'button[aria-label="Cockpit-Einstellungen"]');
+  await until(c,'cockpit settings menu open','Boolean(document.querySelector("#klassio-cockpit-settings"))');
+  const opened=await evalPage(c,`(() => {const menu=document.querySelector('#klassio-cockpit-settings');const b=Array.from(menu?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Layouts & Schnell-Slots');if(!b||b.disabled)return false;b.click();return true;})()`);
+  if(!opened)throw new Error('Workspace profile action unavailable');
+  await until(c,'workspace profile dialog open','Boolean(document.querySelector('+q(profileDialog)+'))');
+}
+async function seedWorkspaceProfile(c){
+  await openProfileDialog(c);
+  await fill(c,'Neues Profil (z.B. Morgenkreis)',upgradeProfileName);
+  const saved=await evalPage(c,`(() => {const dialog=document.querySelector(${q(profileDialog)});const b=Array.from(dialog?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Speichern'&&!b.disabled);if(!b)return false;b.click();return true;})()`);
+  if(!saved)throw new Error('Workspace profile save unavailable');
+  await until(c,'named workspace profile visibly saved','document.querySelector('+q(profileDialog)+')?.textContent.includes('+q(upgradeProfileName)+')');
+  await click(c,'button[aria-label="Layouts und Schnell-Slots schließen"]');
+}
+function assertWorkspaceProfileSeed(state,position){
+  const matches=(state.workspaceProfiles||[]).filter(p=>p.name===upgradeProfileName);
+  if(matches.length!==1)throw new Error('Expected exactly one named legacy workspace profile');
+  const p=matches[0];
+  const w=p.layout?.find(w=>w.type==='instruction'&&w.settings?.taskText===upgradeBoardTask);
+  if(!p.id||!p.createdAt||!w||!w.visible||Math.abs(w.x-position.x)>.5||Math.abs(w.y-position.y)>.5||!Number.isFinite(w.w)||!Number.isFinite(w.h))throw new Error('Saved workspace profile metadata or custom widget geometry/settings missing');
+  if(!isDeepStrictEqual(p.layout,state.cockpitLayout))throw new Error('Legacy profile differs from active board at save');
+  console.log('PASS Explicitly seeded personal workspace profile with complete layout and widget settings exists in old encrypted backup');
+}
+async function assertWorkspaceProfileUI(c,position){
+  const frame='#widget-board-stage [data-widget-type="instruction"]';
+  const other=await evalPage(c,`Array.from(document.querySelectorAll('[role="tablist"][aria-label="Tafelseiten"] [role="tab"]')).find(t=>t.getAttribute('aria-selected')!=='true')?.getAttribute('aria-label')`);
+  if(!other)throw new Error('Alternate board page unavailable for profile loading check');
+  const page='[role="tablist"][aria-label="Tafelseiten"] [role="tab"][aria-label='+q(other)+']';
+  await click(c,page);
+  await until(c,'alternate board selected before loading profile','document.querySelector('+q(page)+')?.getAttribute("aria-selected")==="true"');
+  await until(c,'alternate board does not already display saved instruction','!document.querySelector('+q(frame)+')?.textContent.includes('+q(upgradeBoardTask)+')');
+  await openProfileDialog(c);
+  const loaded=await evalPage(c,`(() => {const d=document.querySelector(${q(profileDialog)});const title=Array.from(d?.querySelectorAll('span')||[]).find(n=>n.textContent.trim()===${q(upgradeProfileName)});const card=title?.parentElement?.parentElement;const b=Array.from(card?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Laden'&&!b.disabled);if(!b)return false;b.click();return true;})()`);
+  if(!loaded)throw new Error('Saved workspace profile could not be loaded in Atlas');
+  await until(c,'Atlas loads original named profile onto alternate board',`(() => {const w=document.querySelector(${q(frame)});return !document.querySelector(${q(profileDialog)})&&w?.textContent.includes(${q(upgradeBoardTask)})&&Math.abs(parseFloat(w.style.left)-${position.x})<.5&&Math.abs(parseFloat(w.style.top)-${position.y})<.5;})()`);
+  console.log('PASS Atlas loads saved personal workspace profile with original task and coordinates');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -605,6 +648,7 @@ async function directUpgradePhase(phase){
       await seedMaterialData(c);
       const calendarSeed=await seedCalendarData(c);
       const cockpitSeed=await seedCockpitData(c);
+      await seedWorkspaceProfile(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
       await clickText(c,'Sicherung herunterladen');
@@ -618,6 +662,7 @@ async function directUpgradePhase(phase){
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,additionalSeed);
       assertCockpitSeed(original,cockpitSeed);
+      assertWorkspaceProfileSeed(original,cockpitSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -669,6 +714,7 @@ async function directUpgradePhase(phase){
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
       assertAdditionalSeed(original,meta.additionalSeed);
       assertCockpitSeed(original,meta.cockpitSeed);
+      assertWorkspaceProfileSeed(original,meta.cockpitSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -681,6 +727,7 @@ async function directUpgradePhase(phase){
       const page='[role="tablist"][aria-label="Tafelseiten"] [role="tab"][aria-label^="Tafelseite '+meta.cockpitSeed.pageIndex+' ·"]';
       await until(c,'Atlas restores selected custom board page','document.querySelector('+q(page)+')?.getAttribute("aria-selected")==="true"');
       await until(c,'Atlas renders old instruction at saved coordinates',`(() => {const w=document.querySelector(${q(frame)});return w?.textContent.includes(${q(upgradeBoardTask)})&&Math.abs(parseFloat(w.style.left)-${meta.cockpitSeed.x})<.5&&Math.abs(parseFloat(w.style.top)-${meta.cockpitSeed.y})<.5;})()`);
+      await assertWorkspaceProfileUI(c,meta.cockpitSeed);
       await goTo(c,'materialien','Materialbibliothek');
       await until(c,'Atlas material visible','document.body.innerText.includes('+q(upgradeMaterialTitle)+')');
       await assertMaterialUI(c);
