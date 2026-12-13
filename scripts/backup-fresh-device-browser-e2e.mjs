@@ -849,6 +849,49 @@ async function assertOrgaUI(c,seed){
   await until(c,'Atlas preserves original checked checklist entry',`(() => {const card=${checklistCard};const row=Array.from(card?.querySelectorAll('tbody tr')||[]).find(r=>r.firstElementChild.textContent.trim()===${q(seed.pupilName)});return Boolean(row?.querySelector('td:nth-child(2) .bg-emerald-500 svg'));})()`);
 }
 
+
+const upgradeYearTopic='Atlas Upgrade – Jahresplanung Rechnen';
+const upgradeYearMaterial='Atlas Upgrade – Rechenmaterial S. 42–45';
+const yearCells='td[role="button"][aria-label]';
+async function openYearPlan(c){
+  await goTo(c,'jahresplanung','Jahresplanung');
+  await until(c,'year planner header ready','Boolean(document.querySelector("[data-yearly-header]"))');
+  const table=await evalPage(c,`Array.from(document.querySelectorAll('[data-yearly-header] button')).find(b=>b.textContent.trim()==='Tabelle')?.getAttribute('aria-pressed')`);
+  if(table==='false')await clickText(c,'Tabelle');
+  await until(c,'year planner table ready','Boolean(document.querySelector('+q(yearCells)+'))');
+}
+async function seedYearPlan(c){
+  await openYearPlan(c);
+  const target=await evalPage(c,`(() => {const cells=Array.from(document.querySelectorAll(${q(yearCells)})).filter(e=>e.getClientRects().length&&e.getAttribute('aria-label').endsWith(': leer'));return (cells.find(e=>/Mathe/i.test(e.getAttribute('aria-label')))||cells[0])?.getAttribute('aria-label');})()`);
+  if(!target)throw new Error('No empty legacy yearly plan cell');
+  const selector=yearCells+'[aria-label='+q(target)+']';
+  await click(c,selector);
+  await until(c,'year plan editor ready','Array.from(document.querySelectorAll("h3")).some(h=>h.textContent.trim()==="Jahresplanung bearbeiten")');
+  await fill(c,'Hauptthema / Inhalt',upgradeYearTopic);
+  await fill(c,'Buch / Materialien / Seiten',upgradeYearMaterial);
+  await clickText(c,'Plan speichern');
+  await until(c,'synthetic annual plan saved',`Array.from(document.querySelectorAll(${q(yearCells)})).some(e=>e.getAttribute('aria-label').startsWith(${q(target.slice(0,-4))})&&e.getAttribute('aria-label').includes(${q(upgradeYearTopic)}))`);
+  return target.slice(0,-4);
+}
+function assertYearPlanSeed(state,prefix){
+  const week=prefix.match(/^KW (\\d+),/)?.[1];
+  if(!week)throw new Error('Year plan week not identified');
+  const matches=data=>Object.entries(data.jahresplanung?.[week]||{}).filter(([,p])=>p.thema===upgradeYearTopic&&p.buch===upgradeYearMaterial&&p.type==='standard');
+  const global=matches(state);
+  if(global.length!==1||!state.classes?.some(c=>matches(c).some(([id,p])=>id===global[0][0]&&isDeepStrictEqual(p,global[0][1]))))throw new Error('Synthetic yearly plan missing from original week or class');
+  console.log('PASS Explicitly seeded yearly plan topic and materials in original week and subject exist in both exported scopes');
+}
+async function assertYearPlanUI(c,prefix){
+  await openYearPlan(c);
+  const cell=`Array.from(document.querySelectorAll(${q(yearCells)})).find(e=>e.getAttribute('aria-label').startsWith(${q(prefix)})&&e.getAttribute('aria-label').includes(${q(upgradeYearTopic)}))`;
+  await until(c,'Atlas preserves yearly plan in original week and subject','Boolean('+cell+')');
+  await evalPage(c,'('+cell+').click()');
+  await until(c,'Atlas shows saved year plan overview','document.body.textContent.includes("Jahresplanung · Übersicht")');
+  await clickText(c,'Bearbeiten');
+  await until(c,'Atlas year editor retains original material and topic',`Array.from(document.querySelectorAll('textarea')).some(e=>e.value===${q(upgradeYearTopic)})&&Array.from(document.querySelectorAll('textarea')).some(e=>e.value===${q(upgradeYearMaterial)})`);
+  await clickText(c,'Abbrechen');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -866,6 +909,7 @@ async function directUpgradePhase(phase){
       await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
       const seatingSeed=await seedSeatingData(c);
       const orgaSeed=await seedOrgaData(c);
+      const yearSeed=await seedYearPlan(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -899,6 +943,7 @@ async function directUpgradePhase(phase){
       assertSeatingSeed(original,seatingSeed);
       assertDutiesSeed(original,dutiesSeed);
       assertOrgaSeed(original,orgaSeed);
+      assertYearPlanSeed(original,yearSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -912,7 +957,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -954,6 +999,7 @@ async function directUpgradePhase(phase){
       assertSeatingSeed(original,meta.seatingSeed);
       assertDutiesSeed(original,meta.dutiesSeed);
       assertOrgaSeed(original,meta.orgaSeed);
+      assertYearPlanSeed(original,meta.yearSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -975,6 +1021,7 @@ async function directUpgradePhase(phase){
       await until(c,'Atlas preserves previously pinned legacy duty widget preference',`JSON.parse(localStorage.getItem('cockpit_favorites_by_subject')||'{}').Allgemein?.includes('dienste')`);
       await assertDutiesUI(c,meta.dutiesSeed);
       await assertOrgaUI(c,meta.orgaSeed);
+      await assertYearPlanUI(c,meta.yearSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
