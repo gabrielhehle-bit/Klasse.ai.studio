@@ -650,8 +650,17 @@ async function seedSeatingData(c){
   await openSeatingEditor(c);
   const oldCount=await evalPage(c,`document.querySelector(${q(seatingStatus)})?.textContent.match(/(\\d+)\\/(\\d+) Kinder platziert/)?.slice(1).map(Number)`);
   if(!oldCount||!oldCount[1])throw new Error('Synthetic roster missing for seating plan');
-  await click(c,'button[title="Raum-Vorlagen & Formationen"]');
-  await until(c,'room preset menu open','document.body.textContent.includes("Wähle eine Raumvorlage:")');
+  // An empty room hides the toolbar presets in Planen mode. Use the actual
+  // visible starter card in Alltag instead of clicking a hidden control.
+  const toolbarPreset='button[title="Raum-Vorlagen & Formationen"]';
+  if(await evalPage(c,'Boolean(document.querySelector('+q(toolbarPreset)+')?.getClientRects().length)')){
+    await click(c,toolbarPreset);
+    await until(c,'room preset menu open','document.body.textContent.includes("Wähle eine Raumvorlage:")');
+  }else{
+    const everyday=await evalPage(c,`(() => {const b=Array.from(document.querySelector('[aria-label="Sitzplan-Modus"]')?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Alltag'&&b.getClientRects().length);if(!b)return false;b.click();return true;})()`);
+    if(!everyday)throw new Error('Empty-room starter mode unavailable');
+    await until(c,'visible empty-room starter',`Array.from(document.querySelectorAll('button')).some(b=>b.getClientRects().length&&b.textContent.includes('Klassische Reihen'))`);
+  }
   // Select by the actual accessible label text, not the first nested span or
   // a particular explanatory subtitle. Both the empty-room starter and the
   // toolbar menu offer the same rows preset in the legacy implementation.
@@ -668,6 +677,7 @@ async function seedSeatingData(c){
   await evalPage(c,'('+preset+').click()');
   if(c.dialogSeen.length===before)c.dialogQueue.pop();
   await until(c,'all synthetic pupils placed',`document.querySelector(${q(seatingStatus)})?.textContent.includes(${q(oldCount[1]+'/'+oldCount[1]+' Kinder platziert')})`);
+  await openSeatingEditor(c);
   const previousDialogs=c.dialogSeen.length;
   c.dialogQueue.push({type:'prompt',accept:true,text:upgradeSeatingName});
   await clickText(c,'Aktuelle speichern');
