@@ -4320,7 +4320,8 @@ async function main() {
             await waitFor(client, 'LZK filter hides other assessment categories', `(() => {const fields=Array.from(document.querySelectorAll('[data-gradebook] input[data-col]')).filter(i=>i.getBoundingClientRect().width>0&&/^(sa|lzk|wp|aufgaben)-/.test(i.dataset.col));return fields.length>0&&fields.every(i=>i.dataset.col.startsWith('lzk-'));})()`);
           }
           if (typ === 'sa') await clickButton(client,'Mitarbeit',true);
-          await clickButton(client,'Bewertung hinzufügen',true);
+          await waitFor(client,'add assessment action visible and enabled with stable accessible name',`(() => {const b=document.querySelector('#gradebook-add-assessment-trigger');return !!b&&!b.disabled&&b.getAttribute('aria-label')==='Bewertung hinzufügen'&&b.getClientRects().length>0;})()`);
+          await clickSelector(client,'#gradebook-add-assessment-trigger');
           await waitFor(client,'whole-class assessment menu from current view',`Boolean(document.querySelector('#gradebook-add-assessment-menu'))`);
           const creationLabel = typ === 'lzk' ? 'Lernzielkontrolle für die Klasse anlegen' : (typ === 'sa' ? 'Schularbeit' : 'Wochenplan')+' für die Klasse anlegen';
           await clickSelector(client,'#gradebook-add-assessment-menu button[aria-label='+q(creationLabel)+']');
