@@ -1012,7 +1012,7 @@ async function seedDiagnostic(c){
   await diagnosticClick(c,'#btn-save-diagnostic-result','save individual diagnostic result');
   await until(c,'individual diagnostic result saved','Boolean(document.querySelector("#btn-goto-results-overview"))');
   await click(c,'#btn-goto-results-overview');
-  await until(c,'legacy diagnostic result in student profile',`document.body.textContent.includes(${q(upgradeDiagnosticStep)})`);
+  await assertDiagnosticDetail(c,{id,count});
   return {id,count};
 }
 function assertDiagnosticSeed(state,seed){
@@ -1020,11 +1020,22 @@ function assertDiagnosticSeed(state,seed){
   if(!valid(state)||!state.classes?.some(valid))throw new Error('Missing original diagnostic result, exact score, student link, note or next step in exported state');
   console.log('PASS Explicitly seeded diagnostic score, student assignment, teacher note and pedagogical next step exist in both exported scopes');
 }
-async function assertDiagnosticUI(c){
+async function assertDiagnosticDetail(c,seed){
+  await until(c,'diagnostic result perspective ready','Boolean(document.querySelector("#tab-perspective-kind"))');
+  const student='button[id='+q('btn-select-student-'+seed.id)+']';
+  await diagnosticClick(c,student,'original diagnostic student available');
+  const resultCard=`(() => {const heading=Array.from(document.querySelectorAll('h4')).find(h=>h.textContent.trim()==='Letzte Diagnostik-Durchführungen');const section=heading?.parentElement?.parentElement?.parentElement;const title=Array.from(section?.querySelectorAll('span')||[]).find(e=>e.textContent.trim()==='Kopfrechnen');return title?.closest('.cursor-pointer');})()`;
+  await until(c,'original arithmetic result card visible','Boolean('+resultCard+')');
+  await evalPage(c,'('+resultCard+').click()');
+  await until(c,'diagnostic detail dialog opened','Boolean(document.querySelector("#btn-close-result-detail-modal"))');
+  await until(c,'diagnostic detail shows original note and next step',`document.body.textContent.includes(${q(upgradeDiagnosticNote)})&&document.body.textContent.includes(${q(upgradeDiagnosticStep)})`);
+  await diagnosticClick(c,'#btn-close-result-detail-modal','close inspected diagnostic result');
+}
+async function assertDiagnosticUI(c,seed){
   await goTo(c,'diagnostik','Diagnostik');
   await until(c,'Atlas diagnostic page ready','Boolean(document.querySelector("#card-diagnostic-results")||document.querySelector("#tab-perspective-kind"))');
   if(await evalPage(c,'Boolean(document.querySelector("#card-diagnostic-results"))'))await click(c,'#card-diagnostic-results');
-  await until(c,'Atlas shows preserved diagnostic student profile and next step',`Boolean(document.querySelector("#tab-perspective-kind"))&&document.body.textContent.includes(${q(upgradeDiagnosticStep)})`);
+  await assertDiagnosticDetail(c,seed);
 }
 
 async function directUpgradePhase(phase){
@@ -1168,7 +1179,7 @@ async function directUpgradePhase(phase){
       await assertYearPlanUI(c,meta.yearSeed);
       await assertTimetableUI(c);
       await assertWeightUI(c,meta.weightSeed);
-      await assertDiagnosticUI(c);
+      await assertDiagnosticUI(c,meta.diagnosticSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
