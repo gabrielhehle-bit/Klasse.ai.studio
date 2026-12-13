@@ -1128,6 +1128,9 @@ async function seedBehavior(c,studentId){
   const changed=await evalPage(c,'('+control+').getAttribute("aria-label")');
   const stage=changed.slice(prefix.length).split(';')[0].trim();
   if(!stage||stage===previous)throw new Error('No recorded behavior change');
+  // Return to full-width teaching board before subsequent real pointer-layout tests.
+  await click(c,'button[aria-label="Schülerliste ausblenden"]');
+  await until(c,'student sidebar hidden after behavior seed','!document.querySelector(".klassio-student-sidebar")?.getClientRects().length&&Boolean(document.querySelector(\'button[aria-label="Schülerliste einblenden"]\'))');
   await goTo(c,'verhalten','Notizen');
   await until(c,'private notes editor ready','Boolean(document.querySelector("#klassio-note-input"))');
   const selected=await evalPage(c,`(() => {const select=Array.from(document.querySelectorAll('select')).find(e=>Array.from(e.options).some(o=>o.value===${q(studentId)})&&e.querySelector('optgroup[label="Schüler/innen"]'));if(!select)return false;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,${q(studentId)});select.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
