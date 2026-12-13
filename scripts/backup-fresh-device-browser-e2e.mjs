@@ -711,14 +711,28 @@ async function openDutiesWidget(c){
   await until(c,'cockpit ready for duties','Boolean(document.querySelector("#widget-board-stage"))');
   const ready='Boolean(document.querySelector('+q(dutiesFrame+' #widget-dienste-container')+')?.getClientRects().length)';
   if(!await evalPage(c,ready)){
-    await click(c,'button[aria-label="Weitere Widgets hinzufügen"]');
-    await until(c,'widget library open','Boolean(document.querySelector(\'[role="dialog"][aria-label="Widget-Bibliothek"]\'))');
-    await fill(c,'Widget suchen','Klassendienste');
-    const control='[role="dialog"][aria-label="Widget-Bibliothek"] button[data-widget-card-action="primary"][aria-label*="Klassendienste"]';
-    await until(c,'class duty widget search result','Boolean(document.querySelector('+q(control)+'))');
+    // Klassendienste belongs to the archive, not the regular teaching library.
+    if(await evalPage(c,'Boolean(document.querySelector("#open-cockpit-widget-archive"))')){
+      await click(c,'#open-cockpit-widget-archive');
+    }else{
+      await click(c,'button[aria-label="Cockpit-Einstellungen"]');
+      await until(c,'cockpit settings menu open','Boolean(document.querySelector("#klassio-cockpit-settings"))');
+      const opened=await evalPage(c,`(() => {const menu=document.querySelector('#klassio-cockpit-settings');const b=Array.from(menu?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Widget-Archiv');if(!b||b.disabled)return false;b.click();return true;})()`);
+      if(!opened)throw new Error('Widget archive action unavailable');
+    }
+    const archive='dialog[open][aria-labelledby="cockpit-archive-title"]';
+    await until(c,'widget archive open','Boolean(document.querySelector('+q(archive)+'))');
+    const control=archive+' [data-archived-widget="dienste"]';
+    await until(c,'class duty widget archive entry','Boolean(document.querySelector('+q(control)+'))');
     await click(c,control);
   }
   await until(c,'class duty widget opened',ready);
+}
+async function leaveDutiesArchive(c){
+  if(await evalPage(c,'Boolean(document.querySelector("#open-cockpit-widget-archive"))')){
+    await clickText(c,'Zurück zur Tafel');
+    await until(c,'teaching board visible after duties','Boolean(document.querySelector(".klassio-widget-dock"))&&!document.querySelector("#open-cockpit-widget-archive")');
+  }
 }
 async function openDutyAssignment(c,id){
   const edit='button[aria-label="Klassendienste bearbeiten"]';
@@ -742,6 +756,7 @@ async function seedDutiesData(c){
   await until(c,'synthetic duty assignment selected','document.querySelector('+q(button)+')?.getAttribute("aria-pressed")==="true"');
   await clickText(c,'Schließen ✕');
   await until(c,'duty assignment dialog closed','!document.querySelector('+q(dutyAssignDialog)+')');
+  await leaveDutiesArchive(c);
   return {dutyId,pupil};
 }
 function assertDutiesSeed(state,seed){
@@ -760,6 +775,7 @@ async function assertDutiesUI(c,seed){
   await until(c,'Atlas shows original assigned duty pupil','document.querySelector('+q(button)+')?.getAttribute("aria-pressed")==="true"');
   await clickText(c,'Schließen ✕');
   await until(c,'restored duty assignment dialog closed','!document.querySelector('+q(dutyAssignDialog)+')');
+  await leaveDutiesArchive(c);
 }
 
 async function directUpgradePhase(phase){
