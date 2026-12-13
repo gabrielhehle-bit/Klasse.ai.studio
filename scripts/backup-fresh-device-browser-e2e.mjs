@@ -1178,8 +1178,11 @@ async function switchUpgradeClass(c,id){
   await until(c,'selected original class ID','document.querySelector("#class-hub-picker")?.value==='+q(id));
 }
 async function seedSecondClass(c,firstEntry){
-  const first=await readActiveClassChoice(c);
-  if(!first.id)throw new Error('Missing first class ID');
+  // The class hub intentionally hides its select when only one class exists.
+  await goTo(c,'klasse','Klasse');
+  await until(c,'original single class header ready','Boolean(document.querySelector("[data-class-hub] h1"))');
+  const firstName=await evalPage(c,'document.querySelector("[data-class-hub] h1")?.textContent.trim().replace(/^Klasse /, "")');
+  if(!firstName||firstName==='Deine Klasse')throw new Error('Missing first class name');
   await click(c,classPicker);
   await clickText(c,'Klasse hinzufügen');
   await until(c,'second class wizard ready','Boolean(document.querySelector(\'input[placeholder="z.B. 1A"]\'))');
@@ -1200,7 +1203,8 @@ async function seedSecondClass(c,firstEntry){
   await until(c,'second class setup review','document.body.textContent.includes("Bereit für deine Klasse")');
   await clickText(c,'Einrichtung abschließen');
   const second=await readActiveClassChoice(c);
-  if(!second.id||first.id===second.id||!second.label.includes(upgradeSecondClass))throw new Error('Second class not created or not selected');
+  const first=await evalPage(c,`Array.from(document.querySelector('#class-hub-picker').options).filter(o=>o.value!==${q(second.id)}&&o.textContent.trim().split(' · ')[0]===${q(firstName)}).map(o=>({id:o.value,label:o.textContent.trim()}))[0]`);
+  if(!first?.id||!second.id||first.id===second.id||!second.label.includes(upgradeSecondClass))throw new Error('Second class not created or not selected');
   await assertMarker(c,markerA,false);
   await setAssessment(c,markerB);
   const entry=await setWeeklyEntries(c,planB);
