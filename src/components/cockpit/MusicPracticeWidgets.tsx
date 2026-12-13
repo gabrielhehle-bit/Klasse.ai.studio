@@ -59,10 +59,11 @@ function rhythmPreset(level:number){
 }
 export function RhythmWidgetContent({widget,onUpdate,classGrade}:Props & {classGrade?:number}){
  const initialLevel=widget?.settings?.__widgetLifecycleState?.rhythm ? 3 : schoolLevel(classGrade);
- const saved=readWidgetLifecycleState(widget,'rhythm',{...rhythmPreset(initialLevel),level:initialLevel,patterns:{} as Record<number,ReturnType<typeof rhythmPreset>>,isMuted:false,streak:0});
+ const saved=readWidgetLifecycleState(widget,'rhythm',{...rhythmPreset(initialLevel),level:initialLevel,patterns:{} as Record<number,ReturnType<typeof rhythmPreset>>,isMuted:false,streak:0,rating:'Wähle Rhythmus starten oder Rhythmus-Echo.'});
  const [level,setLevel]=useState(schoolLevel(saved.level)),[patterns,setPatterns]=useState(saved.patterns);
- const [bpm,setBpm]=useState(saved.bpm),[timeSignature,setTimeSignature]=useState(saved.timeSignature),[numBars,setNumBars]=useState(saved.numBars),[sequence,setSequence]=useState(saved.sequence),[isMuted,setIsMuted]=useState(saved.isMuted),[streak,setStreak]=useState(saved.streak),[rating,setRating]=useState('Wähle Rhythmus starten oder Rhythmus-Echo.'),[isPlaying,setIsPlaying]=useState(false),[currentStep,setCurrentStep]=useState(0);
- usePersistedWidgetLifecycleState(widget,onUpdate,'rhythm',{level,patterns,bpm,timeSignature,numBars,sequence,isMuted,streak});
+ const [bpm,setBpm]=useState(saved.bpm),[timeSignature,setTimeSignature]=useState(saved.timeSignature),[numBars,setNumBars]=useState(saved.numBars),[sequence,setSequence]=useState(saved.sequence),[isMuted,setIsMuted]=useState(saved.isMuted),[streak,setStreak]=useState(saved.streak),[rating,setRating]=useState(saved.rating),[isPlaying,setIsPlaying]=useState(false),[currentStep,setCurrentStep]=useState(0);
+ // Restore lesson feedback, but never start playback automatically after reopening.
+ usePersistedWidgetLifecycleState(widget,onUpdate,'rhythm',{level,patterns,bpm,timeSignature,numBars,sequence,isMuted,streak,rating:isPlaying?'Rhythmus pausiert.':rating});
  const tone=useTone(),clock=useRef({start:0,played:-1,lastHit:-1});const count=(timeSignature==='4_4'?4:3)*numBars;
  const [echo,setEcho]=useState(false);
  const stop=()=>{setEcho(false);setIsPlaying(false);setCurrentStep(0);};

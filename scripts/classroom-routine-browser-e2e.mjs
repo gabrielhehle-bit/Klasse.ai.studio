@@ -2620,7 +2620,13 @@ async function main() {
     // Five discovery widgets: real answers, exact restore, settings and minimum-size controls.
     const discoveryRoot = type => '[data-widget-type="'+type+'"] [role="region"]';
     const discoveryScreen = async type => {
-      await waitFor(client,type+' native controls and contents fit',languageFits(discoveryRoot(type)));
+      try {
+        await waitFor(client,type+' native controls and contents fit',languageFits(discoveryRoot(type)));
+      } catch(error) {
+        console.log('Discovery geometry diagnostic',type,await evaluate(client,`(() => {const root=document.querySelector(${q(discoveryRoot(type))});if(!root)return 'missing root';const rect=n=>{const r=n?.getBoundingClientRect();return r&&{x:r.x,y:r.y,w:r.width,h:r.height};};const r=root.getBoundingClientRect();return JSON.stringify({root:rect(root),frame:rect(root.closest('[data-widget-type]')),scroll:[root.scrollWidth,root.scrollHeight,root.clientWidth,root.clientHeight],controls:Array.from(root.querySelectorAll('button,input,[role="button"],[data-abc-word]')).map(b=>{const t=b.getBoundingClientRect(),hit=document.elementFromPoint(t.x+t.width/2,t.y+t.height/2);return {label:b.getAttribute('aria-label')||b.textContent.trim(),rect:rect(b),inside:t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1,hit:b.disabled||b.contains(hit),cover:hit?.getAttribute('aria-label')||hit?.className};}).filter(b=>b.rect.w<44||b.rect.h<44||!b.inside||!b.hit)});})()`));
+        await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-discovery-failure-'+type+'.png'));
+        throw error;
+      }
       await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/,'-widget-'+type+'.png'));
     };
     const restoreDiscovery = async (type,label) => {
