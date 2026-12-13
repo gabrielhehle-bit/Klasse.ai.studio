@@ -3551,6 +3551,9 @@ async function main() {
     await reloadAndUnlock(client);
     await client.send('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
     await clickSidebar(client,'Lehrercockpit');
+    // Archive tools intentionally do not appear on the regular teaching board after reload.
+    // Reopen the existing tool through the archive, then verify its exact saved exercises.
+    await openAuditWidget('clockpuzzle','Uhren-Lern-Trainer');
     await waitFor(client,'restored clock-learning frame has settled inside the viewport',`(() => {const el=document.querySelector('[data-widget-type="clockpuzzle"]');if(!el)return false;const r=el.getBoundingClientRect();return innerWidth===1366&&innerHeight===768&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;})()`);
     await waitFor(client,'clock-learning selected exercise and time survive encrypted reload',`document.querySelector(${q(clockStudioRoot)}).dataset.clockLearningTool==='words'&&document.querySelector(${q(clockStudioRoot)}).textContent.includes('23:55')`);
     await clockStudioChoose('spoken');await waitFor(client,'clock-learning spoken task survives encrypted reload',`document.querySelector(${q(clockPuzzleRoot)}).innerText===${q(clockSpokenSnapshot)}`);

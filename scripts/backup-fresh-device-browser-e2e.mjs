@@ -170,7 +170,7 @@ async function assertWeeklyEntries(c,entry,absent){
   if(absent && await evalPage(c,'document.querySelector('+q(mondayDialog)+')?.textContent.includes('+q(absent.homework)+')'))throw new Error('Unexpected homework from replaced or unimported state');
   await click(c,'button[aria-label="Hausübungen schließen"]');
 }
-async function comparePlanningBackup(c,before,password=OTHER_PASSWORD){
+async function comparePlanningBackup(c,before,password=OTHER_PASSWORD,compareTeachingData=false){
   const dir=path.join(DOWNLOAD_DIR,'restored');
   await fs.mkdir(dir,{recursive:true});
   await goTo(c,'datensicherung','Datensicherung');
@@ -196,6 +196,20 @@ async function comparePlanningBackup(c,before,password=OTHER_PASSWORD){
     }
   }
   console.log('PASS All weekly-plan and homework fields match the original backup, including dates and class-local copies');
+  if(compareTeachingData){
+    // Compare complete persisted domain fields, not just titles displayed in the UI.
+    // Navigation, transient sync state and backup timestamps are deliberately excluded.
+    const fields=['schueler','noten','notenMeta','notenGewichtung','jahresplanung','jahresplan_faecher','klassenbuchErgaenzungen','stammplan','anwesenheit','anwesenheitDetail','mitarbeit','mitarbeitLogs','verhalten','karten','diagnostikTests','diagnostikErhebungen','diagnostikErgebnisse','diagnosticResults','notes','notizen','observations','portfolioEntries','elterngespraeche','kelGespraeche','fachConfig','faecher','lernwoerter','klassenglas_count','klassenglas_ziel','klassenglas_belohnung','savedWeekTemplates'];
+    const compare=(oldValue,newValue,scope)=>{
+      for(const field of fields){
+        if(!Object.hasOwn(oldValue,field))continue;
+        if(!isDeepStrictEqual(oldValue[field],newValue[field]))throw new Error('Direct upgrade changed persisted teaching field: '+scope+'.'+field);
+      }
+    };
+    compare(before,after,'app');
+    for(const oldClass of before.classes)compare(oldClass,after.classes.find(c=>c.id===oldClass.id),'class');
+    console.log('PASS Existing persisted teaching fields unchanged after direct upgrade, including class-local copies');
+  }
 }
 
 async function enterDemo(c, password, url=BASE_URL) {
@@ -347,7 +361,7 @@ async function directUpgradePhase(phase){
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,meta.entry);
       const original=(await unlockAndDecryptBackup(JSON.parse(await fs.readFile(meta.file,'utf8')),PASSWORD)).appState;
-      await comparePlanningBackup(c,original,PASSWORD);
+      await comparePlanningBackup(c,original,PASSWORD,true);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
