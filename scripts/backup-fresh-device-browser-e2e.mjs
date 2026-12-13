@@ -202,7 +202,7 @@ async function comparePlanningBackup(c,before,password=OTHER_PASSWORD,compareTea
     // the durable teamTeachingSharedClassId pointer is still compared.
     const teachingFields = [
       'schueler','noten','notenMeta','notenGewichtung','saAssessments','jahresplanung','jahresplan_faecher',
-      'klassenbuchErgaenzungen','stammplan','anwesenheit','anwesenheitDetail','mitarbeit','mitarbeitLogs',
+      'klassenbuchErgaenzungen','stammplan','tageplan','anwesenheit','anwesenheitDetail','mitarbeit','mitarbeitLogs',
       'mitarbeit_settings','participationSettings','verhalten','karten','behavior_status','behavior_notes',
       'diagnostikTests','diagnostikErhebungen','diagnostikErgebnisse','diagnosticResults','ikmRecords','antolinRecords',
       'schuelerGoals','lernzielTracker','studentLernzielBewertungen','studentLernzielSemesterBewertungen','lernzielBewertungsmodell',
@@ -892,6 +892,39 @@ async function assertYearPlanUI(c,prefix){
   await clickText(c,'Abbrechen');
 }
 
+
+const upgradeTimetableSubject='Atlas Upgrade – individuelle Unterrichtsstunde';
+const timetableSlot='button[aria-label="Freitag, 6. Stunde bearbeiten"]';
+const timetableEditor='section[aria-label="Unterrichtsstunde bearbeiten"]';
+async function openClassTimetable(c){
+  await goTo(c,'klassenstundenplan','Klassenstundenplan');
+  await until(c,'class timetable ready','Boolean(document.querySelector('+q(timetableSlot)+'))');
+}
+async function seedClassTimetable(c){
+  await openClassTimetable(c);
+  await click(c,timetableSlot);
+  await until(c,'legacy timetable editor ready','Boolean(document.querySelector('+q(timetableEditor)+'))');
+  const enabled=timetableEditor+' input[type="checkbox"]';
+  if(!await evalPage(c,'document.querySelector('+q(enabled)+')?.checked'))await click(c,enabled);
+  await until(c,'legacy timetable slot enabled','document.querySelector('+q(enabled)+')?.checked===true');
+  await fill(c,'Fach / Unterricht',upgradeTimetableSubject);
+  const saved=await evalPage(c,`(() => {const root=document.querySelector(${q(timetableEditor)});const b=Array.from(root?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Speichern'&&!b.disabled);if(!b)return false;b.click();return true;})()`);
+  if(!saved)throw new Error('Legacy timetable save unavailable');
+  await until(c,'individual timetable subject saved','document.querySelector('+q(timetableSlot)+')?.textContent.trim()==='+q(upgradeTimetableSubject)+'&&!document.querySelector('+q(timetableEditor)+')');
+}
+function assertTimetableSeed(state){
+  const valid=data=>data.stammplan?.Freitag?.[6]===upgradeTimetableSubject&&data.tageplan?.Freitag?.stunden?.includes(6);
+  if(!valid(state)||!state.classes?.some(valid))throw new Error('Individual timetable subject or active lesson missing from old global or class export');
+  console.log('PASS Explicitly seeded class timetable subject and active Friday lesson exist in both exported scopes');
+}
+async function assertTimetableUI(c){
+  await openClassTimetable(c);
+  await until(c,'Atlas preserves individual Friday lesson','document.querySelector('+q(timetableSlot)+')?.textContent.trim()==='+q(upgradeTimetableSubject));
+  await click(c,timetableSlot);
+  await until(c,'Atlas preserves enabled lesson and editable subject',`(() => {const root=document.querySelector(${q(timetableEditor)});return root?.querySelector('input[type="checkbox"]')?.checked===true&&root?.querySelector('input[type="text"]')?.value===${q(upgradeTimetableSubject)};})()`);
+  await clickText(c,'Abbrechen');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -910,6 +943,7 @@ async function directUpgradePhase(phase){
       const seatingSeed=await seedSeatingData(c);
       const orgaSeed=await seedOrgaData(c);
       const yearSeed=await seedYearPlan(c);
+      await seedClassTimetable(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -944,6 +978,7 @@ async function directUpgradePhase(phase){
       assertDutiesSeed(original,dutiesSeed);
       assertOrgaSeed(original,orgaSeed);
       assertYearPlanSeed(original,yearSeed);
+      assertTimetableSeed(original);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1000,6 +1035,7 @@ async function directUpgradePhase(phase){
       assertDutiesSeed(original,meta.dutiesSeed);
       assertOrgaSeed(original,meta.orgaSeed);
       assertYearPlanSeed(original,meta.yearSeed);
+      assertTimetableSeed(original);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1022,6 +1058,7 @@ async function directUpgradePhase(phase){
       await assertDutiesUI(c,meta.dutiesSeed);
       await assertOrgaUI(c,meta.orgaSeed);
       await assertYearPlanUI(c,meta.yearSeed);
+      await assertTimetableUI(c);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
