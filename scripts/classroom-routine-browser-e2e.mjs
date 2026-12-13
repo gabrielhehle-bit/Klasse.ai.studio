@@ -4308,7 +4308,7 @@ async function main() {
         console.log('✓ Direct gradebook participation plus/minus updates weekly chart and survives encrypted reload.');
         for (const typ of ['lzk', 'wp', 'sa']) {
           if (typ === 'wp') {
-            await clickButton(client, 'LZK', true);
+            await evaluate(client,`(() => {const select=document.querySelector('[data-gradebook-assessment-filters] select');select.value='lzk';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
             await waitFor(client, 'LZK filter hides other assessment categories', `(() => {const fields=Array.from(document.querySelectorAll('[data-gradebook] input[data-col]')).filter(i=>i.getBoundingClientRect().width>0&&/^(sa|lzk|wp|aufgaben)-/.test(i.dataset.col));return fields.length>0&&fields.every(i=>i.dataset.col.startsWith('lzk-'));})()`);
           }
           if (typ === 'sa') await clickButton(client,'Mitarbeit',true);
@@ -4326,9 +4326,16 @@ async function main() {
           await waitFor(client,'assessment dialogs close before native entry',`!document.querySelector('#assessment-item-modal-content')&&!document.querySelector('#gradebook-add-assessment-menu')`);
           await waitFor(client,'new '+typ+' column focuses first pupil',`document.activeElement?.dataset.col?.startsWith(${q(typ+'-')})&&Boolean(document.querySelector('[data-column-entry-status]'))`);
           const col=await evaluate(client,`document.activeElement.dataset.col`);
-          await waitFor(client,'focused entry explicitly explains the hidden categories',`document.querySelector('[data-column-entry-status]').textContent.includes('Einzeleingabe')&&document.querySelector('[aria-label="Bewertungen filtern"] button[aria-pressed="true"]')===null`);
-          await clickButton(client,'Zur Gesamtübersicht',true);
-          await waitFor(client,'overview restores both LZK and weekly plan slots',`!document.querySelector('[data-column-entry-status]')&&Boolean(document.querySelector('[aria-label="Bewertungen filtern"] button[aria-pressed="true"]'))`);
+          await waitFor(client,'focused entry explicitly explains the hidden categories',`document.querySelector('[data-column-entry-status]').textContent.includes('Einzeleingabe')&&document.querySelector('[data-gradebook-compact-toolbar]')?.hidden===true`);
+          // A newly assigned LZK returns to its selected area; other entries
+          // return directly to the overall view. Verify both real routes.
+          await clickButton(client,typ==='lzk'?'Zurück zu Längen':'Zur Gesamtübersicht',true);
+          await waitFor(client,'return restores assessment filters',`!document.querySelector('[data-column-entry-status]')&&document.querySelector('[data-gradebook-compact-toolbar]')?.hidden===false`);
+          if(typ==='lzk'){
+            await waitFor(client,'return retains selected LZK area',`document.querySelector('#gradebook-lzk-area')?.selectedOptions[0]?.textContent==='Längen'&&document.querySelector('[data-gradebook-assessment-filters] select')?.value==='lzk'`);
+            await evaluate(client,`(() => {const select=document.querySelector('#gradebook-lzk-area');select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+          }
+          await waitFor(client,'overall assessment filter restored',`document.querySelector('[data-gradebook-assessment-filters] select')?.value==='all'&&!document.querySelector('[data-column-entry-status]')`);
           const beforeFullscreen = await evaluate(client,`JSON.stringify(Array.from(document.querySelectorAll('[data-gradebook] input[data-col]')).map(input=>[input.getAttribute('aria-label'),input.value]))`);
           await clickSelector(client,'button[aria-label="Notenmappe im Vollbild öffnen"]');
           await waitFor(client,'fullscreen workspace covers the viewport',`(() => {const r=document.querySelector('[data-gradebook-fullscreen="true"]')?.getBoundingClientRect();return r&&Math.abs(r.left)<2&&Math.abs(r.top)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2;})()`);
