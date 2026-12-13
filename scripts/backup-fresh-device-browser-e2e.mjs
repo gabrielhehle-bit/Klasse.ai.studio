@@ -856,6 +856,8 @@ const yearCells='td[role="button"][aria-label]';
 async function openYearPlan(c){
   await goTo(c,'jahresplanung','Jahresplanung');
   await until(c,'year planner header ready','Boolean(document.querySelector("[data-yearly-header]"))');
+  const topics=await evalPage(c,`Array.from(document.querySelectorAll('[data-yearly-header] button')).find(b=>b.textContent.trim()==='Themen & Stoff')?.getAttribute('aria-pressed')`);
+  if(topics==='false')await clickText(c,'Themen & Stoff');
   const table=await evalPage(c,`Array.from(document.querySelectorAll('[data-yearly-header] button')).find(b=>b.textContent.trim()==='Tabelle')?.getAttribute('aria-pressed')`);
   if(table==='false')await clickText(c,'Tabelle');
   await until(c,'year planner table ready','Boolean(document.querySelector('+q(yearCells)+'))');
@@ -1038,6 +1040,67 @@ async function assertDiagnosticUI(c,seed){
   await assertDiagnosticDetail(c,seed);
 }
 
+
+const upgradeGoalText='Atlas Upgrade – eigenes Lernziel Leseflüssigkeit';
+const goalRatingLabel='Erreicht';
+const goalMarker=`Array.from(document.querySelectorAll('div,span')).find(e=>e.childElementCount===0&&e.textContent.trim()===${q(upgradeGoalText)})`;
+const goalWizard=`Array.from(document.querySelectorAll('h3')).find(h=>h.textContent.trim()==='Lehrplan-Wizard')?.parentElement?.parentElement?.parentElement?.parentElement`;
+async function openGoalTracker(c){
+  await goTo(c,'jahresplanung','Jahresplanung');
+  await until(c,'goal tracker navigation ready','Boolean(document.querySelector("[data-yearly-header]"))');
+  await clickText(c,'Lernziele-Tracker');
+  await until(c,'German goal tracker ready','Array.from(document.querySelectorAll("h2")).some(h=>h.textContent.trim()==="Lernziele Deutsch")');
+}
+async function openGoalChecklist(c){
+  await clickText(c,'Lehrplan-Wizard');
+  await until(c,'goal wizard visible','Boolean('+goalWizard+')');
+  await clickText(c,'Wochen-Checkliste');
+  const goal=`Array.from((${goalWizard})?.querySelectorAll('span')||[]).find(e=>e.textContent.trim()===${q(upgradeGoalText)})`;
+  await until(c,'custom goal in weekly checklist','Boolean('+goal+')');
+  await evalPage(c,'('+goal+').closest(".cursor-pointer").click()');
+  await until(c,'student rating rows ready',`Boolean((${goalWizard})?.querySelector('input[placeholder="Beobachtungsnotiz..."]'))`);
+}
+async function closeGoalWizard(c){
+  const closed=await evalPage(c,`(() => {const h=Array.from(document.querySelectorAll('h3')).find(h=>h.textContent.trim()==='Lehrplan-Wizard');const b=h?.parentElement?.parentElement?.querySelector('button');if(!b)return false;b.click();return true;})()`);
+  if(!closed)throw new Error('Goal wizard close action unavailable');
+  await until(c,'goal wizard closed','!('+goalWizard+')');
+}
+async function seedLearningGoal(c){
+  await openGoalTracker(c);
+  await fill(c,'Eigenes Ziel...',upgradeGoalText);
+  await click(c,'form:has(input[placeholder="Eigenes Ziel..."]) button[type="submit"]');
+  await until(c,'custom weekly goal saved','Boolean('+goalMarker+')');
+  await evalPage(c,'('+goalMarker+').closest(".cursor-pointer").click()');
+  await until(c,'custom weekly goal marked complete','Boolean(('+goalMarker+')?.classList.contains("line-through"))');
+  await openGoalChecklist(c);
+  const firstRow=`(${goalWizard})?.querySelector('input[placeholder="Beobachtungsnotiz..."]')?.parentElement?.parentElement`;
+  const name=await evalPage(c,'('+firstRow+')?.firstElementChild?.textContent.trim()');
+  if(!name)throw new Error('Learning goal student name unavailable');
+  const rating=`Array.from((${firstRow})?.querySelectorAll('button[aria-pressed]')||[]).find(b=>b.textContent.trim().endsWith(${q(goalRatingLabel)}))`;
+  await until(c,'student goal rating action available','Boolean('+rating+')');
+  await evalPage(c,'('+rating+').click()');
+  await until(c,'student goal rating selected','('+rating+')?.getAttribute("aria-pressed")==="true"');
+  await closeGoalWizard(c);
+  return {name};
+}
+function assertLearningGoalSeed(state,seed){
+  const valid=data=>{
+    const goal=Object.entries(data.lernzielTracker?.Deutsch||{}).find(([,g])=>g.text===upgradeGoalText);
+    const pupil=data.schueler?.find(p=>(p.vorname+' '+p.nachname).trim()===seed.name);
+    return !!goal&&goal[1].isCustom===true&&goal[1].abgehakt===true&&!!goal[1].abgehaktAm&&Number.isInteger(goal[1].kw)&&!!pupil&&data.studentLernzielBewertungen?.[pupil.id]?.[goal[0]]===1&&data.studentLernzielSemesterBewertungen?.[pupil.id]?.['1']?.[goal[0]]===1;
+  };
+  if(!valid(state)||!state.classes?.some(valid))throw new Error('Missing custom completed learning goal or individual assessment in legacy and semester storage');
+  console.log('PASS Explicitly seeded custom completed weekly goal and student rating in both exported scopes');
+}
+async function assertLearningGoalUI(c,seed){
+  await openGoalTracker(c);
+  await until(c,'Atlas preserves completed custom goal','Boolean(('+goalMarker+')?.classList.contains("line-through"))');
+  await openGoalChecklist(c);
+  const rating=`(() => {const rows=Array.from((${goalWizard})?.querySelectorAll('input[placeholder="Beobachtungsnotiz..."]')||[]).map(e=>e.parentElement.parentElement);const row=rows.find(e=>e.firstElementChild.textContent.trim()===${q(seed.name)});return Array.from(row?.querySelectorAll('button[aria-pressed]')||[]).find(b=>b.textContent.trim().endsWith(${q(goalRatingLabel)}));})()`;
+  await until(c,'Atlas preserves original individual goal rating','('+rating+')?.getAttribute("aria-pressed")==="true"');
+  await closeGoalWizard(c);
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -1059,6 +1122,7 @@ async function directUpgradePhase(phase){
       await seedClassTimetable(c);
       const weightSeed=await seedWeights(c);
       const diagnosticSeed=await seedDiagnostic(c);
+      const learningGoalSeed=await seedLearningGoal(c);
       // The legacy archive only exposes previously opened or pinned widgets.
       // Establish a synthetic historical favorite in the isolated OLD browser,
       // using its actual persisted preference format. Duty assignments are
@@ -1096,6 +1160,7 @@ async function directUpgradePhase(phase){
       assertTimetableSeed(original);
       assertWeightSeed(original,weightSeed);
       assertDiagnosticSeed(original,diagnosticSeed);
+      assertLearningGoalSeed(original,learningGoalSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1109,7 +1174,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed,seatingSeed,dutiesSeed,orgaSeed,yearSeed,weightSeed,diagnosticSeed,learningGoalSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -1155,6 +1220,7 @@ async function directUpgradePhase(phase){
       assertTimetableSeed(original);
       assertWeightSeed(original,meta.weightSeed);
       assertDiagnosticSeed(original,meta.diagnosticSeed);
+      assertLearningGoalSeed(original,meta.learningGoalSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
       assertCalendarSeed(original);
@@ -1180,6 +1246,7 @@ async function directUpgradePhase(phase){
       await assertTimetableUI(c);
       await assertWeightUI(c,meta.weightSeed);
       await assertDiagnosticUI(c,meta.diagnosticSeed);
+      await assertLearningGoalUI(c,meta.learningGoalSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
