@@ -555,6 +555,41 @@ function assertMaterialSeed(state){
   console.log('PASS Explicitly seeded personal material link, ID, date and collections exist in old encrypted backup');
 }
 
+
+const upgradeAppointment='Atlas Upgrade – synthetische Konferenz';
+const fridayHeader=`Array.from(document.querySelectorAll('button')).find(b=>b.classList.contains('group/header')&&b.querySelector('span')?.textContent.trim()==='Freitag')`;
+async function seedCalendarData(c){
+  await goTo(c,'wochenplanung','Wochenplan');
+  await until(c,'Wednesday appointment action available','Boolean(document.querySelector(\'button[aria-label="Termin am Mittwoch hinzufügen"]\'))');
+  await click(c,'button[aria-label="Termin am Mittwoch hinzufügen"]');
+  await until(c,'legacy conference editor','document.body.innerText.includes("Termin / Konferenz planen")');
+  await fill(c,'Beschreibung / Thema',upgradeAppointment);
+  await fill(c,'Einheitstyp','konferenz');
+  const saved=await evalPage(c,`(() => {const h=Array.from(document.querySelectorAll('h3')).find(h=>h.textContent.trim()==='Termin / Konferenz planen');const root=h?.parentElement?.parentElement?.parentElement;const b=Array.from(root?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Speichern'&&!b.disabled);if(!b)return false;b.click();return true;})()`);
+  if(!saved)throw new Error('Legacy conference save unavailable');
+  await until(c,'old conference visible','document.querySelector("#weekly-plan-grid")?.textContent.includes('+q(upgradeAppointment)+')&&!document.body.innerText.includes("Termin / Konferenz planen")');
+  await until(c,'Friday date header ready','Boolean('+fridayHeader+')');
+  const label=await evalPage(c,'('+fridayHeader+').innerText.trim()');
+  await evalPage(c,'('+fridayHeader+').click()');
+  await until(c,'calendar status menu ready','Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Frei / Ferien")');
+  const marked=await evalPage(c,`(() => {const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Schultag');if(!b||b.disabled)return false;b.click();return true;})()`);
+  if(!marked)throw new Error('Legacy calendar override unavailable');
+  await until(c,'Friday explicit school day visible','('+fridayHeader+').parentElement.innerText.includes("Schultag")');
+  return label;
+}
+function assertCalendarSeed(state){
+  const hasAppointment=plan=>Object.values(plan||{}).some(week=>week?.Mittwoch?.zeitunabhaengig?.some(e=>e.thema===upgradeAppointment&&e.type==='konferenz'&&e.id));
+  if(!hasAppointment(state.wochenplanung)||!state.classes?.some(c=>hasAppointment(c.wochenplanung)))throw new Error('Conference missing from old global or class weekly plan');
+  const overrides=Object.entries(state.calendarOverrides||{}).filter(([date,status])=>status==='school'&&new Date(date+'T12:00:00Z').getUTCDay()===5);
+  if(!overrides.length)throw new Error('Explicit Friday school-day override missing from old backup');
+  console.log('PASS Explicitly seeded Wednesday conference and Friday calendar override exist in old encrypted backup');
+}
+async function assertCalendarUI(c,label){
+  await goTo(c,'wochenplanung','Wochenplan');
+  await until(c,'Atlas conference visible','document.querySelector("#weekly-plan-grid")?.textContent.includes('+q(upgradeAppointment)+')');
+  await until(c,'Atlas preserves selected Friday date and explicit school day','Boolean('+fridayHeader+')&&('+fridayHeader+').innerText.trim()==='+q(label)+'&&('+fridayHeader+').parentElement.innerText.includes("Schultag")');
+}
+
 async function directUpgradePhase(phase){
   if(!['seed','verify'].includes(phase))throw new Error('Invalid upgrade phase');
   const c=await openBrowser(process.env.KLASSIO_CHROME_A_URL||DEBUG_URL);
@@ -567,6 +602,7 @@ async function directUpgradePhase(phase){
       const additionalSeed=await seedAdditionalTeachingData(c);
       const kelSeed=await seedKelData(c);
       await seedMaterialData(c);
+      const calendarSeed=await seedCalendarData(c);
       const cockpitSeed=await seedCockpitData(c);
       await goTo(c,'datensicherung','Datensicherung');
       await c.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:DOWNLOAD_DIR});
@@ -583,6 +619,7 @@ async function directUpgradePhase(phase){
       assertCockpitSeed(original,cockpitSeed);
       assertKelSeed(original,kelSeed);
       assertMaterialSeed(original);
+      assertCalendarSeed(original);
       const scripts=await evalPage(c,'Array.from(document.scripts).map(s=>s.src).filter(Boolean).sort()');
       if(!scripts.length)throw new Error('No old version script identity');
       const before=await evalPage(c,'performance.timeOrigin');
@@ -593,7 +630,7 @@ async function directUpgradePhase(phase){
       await unlockExisting(c,PASSWORD);
       await assertMarker(c,markerA,true);
       await assertWeeklyEntries(c,entry);
-      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed}));
+      await fs.writeFile(metaFile,JSON.stringify({entry,file,scripts,additionalSeed,cockpitSeed,kelSeed,calendarSeed}));
       console.log('PASS Existing data persisted on old version before replacement');
     }else{
       const meta=JSON.parse(await fs.readFile(metaFile,'utf8'));
@@ -633,6 +670,7 @@ async function directUpgradePhase(phase){
       assertCockpitSeed(original,meta.cockpitSeed);
       assertKelSeed(original,meta.kelSeed);
       assertMaterialSeed(original);
+      assertCalendarSeed(original);
       await comparePlanningBackup(c,original,PASSWORD,true);
       // Verify the exact data comparison also corresponds to a usable board.
       await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
@@ -645,6 +683,7 @@ async function directUpgradePhase(phase){
       await goTo(c,'materialien','Materialbibliothek');
       await until(c,'Atlas material visible','document.body.innerText.includes('+q(upgradeMaterialTitle)+')');
       await assertMaterialUI(c);
+      await assertCalendarUI(c,meta.calendarSeed);
       console.log('PASS Same browser profile and origin preserved old data without importing a backup');
     }
     if(c.dialogErrors.length)throw new Error('Unexpected browser dialog during version upgrade');
