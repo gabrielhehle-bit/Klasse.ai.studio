@@ -1,5 +1,4 @@
 import type { CockpitWidgetConfig } from '../types';
-import { COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX } from './cockpitAutoArrange';
 
 export type CockpitWidgetGeometry = Pick<CockpitWidgetConfig, 'x' | 'y' | 'w' | 'h'>;
 export type CockpitWidgetGeometryChange = {
@@ -26,20 +25,35 @@ export function normalizeCockpitWidgetGeometry(source: UntrustedGeometry, anchor
   };
 }
 
-// On a smaller board, these teaching tools keep their lower controls above the
-// dock. This is a display limit and is never written back to a saved layout.
-const dockSafeTypes = new Set([
-  'riddle', 'randomname', 'rhythm', 'soundmemory', 'guitartuner', 'tonetrainer',
-  'animalvoice', 'challenge', 'secretagent', 'weightscale', 'reflexgame', 'clockpuzzle',
-  'geometry', 'shapepuzzle', 'angledetective', 'estimationjar', 'divrobot', 'bodyparts',
-  'compass', 'weekdays', 'trafficquiz', 'watercycle', 'constellation', 'planetarium',
-  'flagquiz', 'geographyquiz', 'wastebin',
-]);
+// The dock occupies a separate row. Keep an inset for lower resize grips.
+export function getCockpitWidgetUsableHeight(_type: string, boardHeight: number): number {
+  return Math.max(0, boardHeight - Math.min(12, boardHeight * 0.1));
+}
 
-export function getCockpitWidgetUsableHeight(type: string, boardHeight: number): number {
-  return dockSafeTypes.has(type)
-    ? boardHeight - Math.min(COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX, boardHeight * 0.16)
-    : boardHeight;
+// A small frame must not force its learning tool to use tiny touch targets.
+export function getCockpitWidgetFrameMinimum(
+  content: { minW: number; minH: number },
+  stage: { width: number; height: number },
+) {
+  return {
+    minW: Math.max(0, Math.min(content.minW, 320, stage.width)),
+    minH: Math.max(0, Math.min(content.minH, 240, stage.height)),
+  };
+}
+
+export function fitCockpitWidgetFrame(
+  geometry: CockpitWidgetGeometry,
+  stage: { width: number; height: number },
+  content: { minW: number; minH: number },
+): CockpitWidgetGeometry {
+  if (stage.width <= 0 || stage.height <= 0) return normalizeCockpitWidgetGeometry(geometry);
+  const height = getCockpitWidgetUsableHeight('', stage.height);
+  const minimum = getCockpitWidgetFrameMinimum(content, { width: stage.width, height });
+  const bottom = height / stage.height * 100;
+  const w = Math.min(100, Math.max(minimum.minW / stage.width * 100, geometry.w));
+  const h = Math.min(bottom, Math.max(minimum.minH / stage.height * 100, geometry.h));
+  return { w, h, x: Math.max(0, Math.min(geometry.x, 100 - w)),
+    y: Math.max(0, Math.min(geometry.y, bottom - h)) };
 }
 
 function geometryOf({ x, y, w, h }: CockpitWidgetGeometry): CockpitWidgetGeometry {
