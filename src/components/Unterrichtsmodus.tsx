@@ -4319,7 +4319,6 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
         const size = getWidgetMinSizeConfig(String(type));
         const desiredW = Math.max(size.minW, (startW / 100) * area.boardRect.width);
         const desiredH = Math.max(size.minH, (startH / 100) * area.boardRect.height);
-        const frameMinimum = getCockpitWidgetFrameMinimum(size, { width: area.usableWidthPx, height: area.usableHeightPx });
         const surroundingWidgets = fromArchive ? (archiveWidgetTypes ? displayedBoardWidgets : []) : teachingBoardWidgets;
         const occupied = surroundingWidgets
           .filter(widget =>
@@ -4342,7 +4341,8 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
           usableHeight: area.usableHeightPx,
           desiredW,
           desiredH,
-          ...frameMinimum,
+          minW: size.minW,
+          minH: size.minH,
           occupied,
         });
 
@@ -4463,19 +4463,21 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
     }
     const { boardRect, usableWidthPx, usableHeightPx } = area;
 
-    const layout = getCockpitAutoArrangeLayout(
-      visibleOnes.map((widget) => {
-        const size = getWidgetMinSizeConfig(String(widget.type));
-        return {
-          id: widget.id,
-          ...getCockpitWidgetFrameMinimum(size, { width: usableWidthPx, height: usableHeightPx }),
-          prefW: size.prefW ?? Math.max(size.minW, 420),
-          prefH: size.prefH ?? Math.max(size.minH, 340),
-        };
-      }),
-      usableWidthPx,
-      usableHeightPx,
-    );
+    // Prefer fully readable content sizes. Only when they cannot all fit,
+    // offer the compact arrangement with scrollable contents.
+    const arrangeItems = (compact: boolean) => visibleOnes.map((widget) => {
+      const size = getWidgetMinSizeConfig(String(widget.type));
+      return {
+        id: widget.id,
+        ...(compact
+          ? getCockpitWidgetFrameMinimum(size, { width: usableWidthPx, height: usableHeightPx })
+          : { minW: size.minW, minH: size.minH }),
+        prefW: size.prefW ?? Math.max(size.minW, 420),
+        prefH: size.prefH ?? Math.max(size.minH, 340),
+      };
+    });
+    let layout = getCockpitAutoArrangeLayout(arrangeItems(false), usableWidthPx, usableHeightPx);
+    if (layout.constrained) layout = getCockpitAutoArrangeLayout(arrangeItems(true), usableWidthPx, usableHeightPx);
 
     if (layout.constrained || layout.rects.length !== visibleOnes.length) {
       showToast(
