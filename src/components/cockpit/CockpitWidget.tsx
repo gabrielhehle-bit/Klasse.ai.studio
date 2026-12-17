@@ -533,7 +533,10 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
   const contentMinHeight = Math.max(0, Math.min(safeMinSize.minH, getCockpitWidgetUsableHeight(widget.type, stageSize.height || safeMinSize.minH)) - 44);
   const compactWindow = !isDirect && !isFreeMascot && !isMaximized && Boolean(WIDGET_MIN_SIZES[widget.type]) &&
     stageSize.width > 0 && stageSize.height > 0 &&
-    (renderedW / 100 * stageSize.width + 2 < contentMinWidth || renderedH / 100 * stageSize.height - 44 + 2 < contentMinHeight);
+    // Opening placement already reserves a 14px margin on either side.
+    // Let native responsive widgets handle that small difference normally;
+    // scroll a fixed-size learning surface only for genuinely compact frames.
+    (renderedW / 100 * stageSize.width + 32 < contentMinWidth || renderedH / 100 * stageSize.height - 44 + 32 < contentMinHeight);
   const isLegacyScaled = !isDirect && !isFreeMascot &&
     !WIDGET_MIN_SIZES[widget.type] && widget.type !== "instruction";
   const legacyPadding = getLegacyWidgetPadding(contentPixels.width, contentPixels.height);
