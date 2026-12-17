@@ -423,7 +423,18 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
     setSizeInputHeight(Math.round(next.h).toString());
   };
 
-  const applySizePreset = (preset: "fit" | "large" | "board") => {
+  const applySizePreset = (preset: "compact" | "fit" | "large" | "board") => {
+    if (preset === "compact") {
+      const stage = getResizeStageRect();
+      if (!stage || stage.width <= 0 || stage.height <= 0) return;
+      const next = fitCockpitWidgetFrame({ ...widget, w: 0, h: 0 }, stage, getWidgetMinSizeConfig(widget.type));
+      setIsMaximized(false);
+      onFocus();
+      onGeometryChange(next);
+      setSizeInputWidth(Math.round(next.w).toString());
+      setSizeInputHeight(Math.round(next.h).toString());
+      return;
+    }
     const optimal = OPTIMAL_WIDGET_SIZES[widget.type] || { w: 35, h: 45 };
     if (preset === "fit") {
       applyPersistentSize(optimal.w, optimal.h);
@@ -1009,7 +1020,12 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
                 </button>
               </div>
 
-              <div className="cockpit-widget-size-presets grid grid-cols-3 gap-1.5" aria-label="Größen-Voreinstellungen">
+              <div className="cockpit-widget-size-presets grid grid-cols-2 gap-1.5" aria-label="Größen-Voreinstellungen">
+                <button type="button" onClick={() => applySizePreset("compact")}
+                  className="cockpit-widget-size-preset min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 hover:border-accent hover:bg-accent-soft"
+                  title="Kleines Fenster mit scrollbar erreichbarem Inhalt">
+                  Kompakt
+                </button>
                 <button type="button" onClick={() => applySizePreset("fit")}
                   className="cockpit-widget-size-preset min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 hover:border-accent hover:bg-accent-soft">
                   Passend
@@ -1082,6 +1098,9 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
       {/* Widget Content Area */}
       <div ref={contentViewportRef} className="flex-grow relative min-h-0 min-w-0"
         data-widget-compact-scroll={compactWindow ? "true" : undefined}
+        role={compactWindow ? "region" : undefined}
+        aria-label={compactWindow ? `${displayLabel}: Inhalt scrollen` : undefined}
+        tabIndex={compactWindow ? 0 : undefined}
         style={{ overflow: compactWindow ? "auto" : "hidden", overscrollBehavior: "contain" }}>
         <div
           data-widget-content={widget.type}
