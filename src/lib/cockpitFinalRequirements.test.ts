@@ -332,7 +332,8 @@ test("Cockpit: neue Widgets suchen echten freien Platz statt versetzt zu stapeln
 test("Cockpit: Neu-Öffnen und Auto-Anordnen teilen dieselbe gemessene Tafelfläche", () => {
   assert.match(teachingSurface, /const measureCockpitUsableBoardArea = \(\) =>/);
   assert.match(teachingSurface, /const sidebarOverlapPx = sidebarRect/);
-  assert.match(teachingSurface, /COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX/);
+  assert.match(teachingSurface, /boardRect\.height - getCockpitWidgetUsableHeight\("", boardRect\.height\)/);
+  assert.match(teachingSurface, /getCockpitWidgetFrameMinimum\(size,/);
   assert.equal(
     (teachingSurface.match(/measureCockpitUsableBoardArea\(\)/g) || []).length >= 2,
     true,
@@ -385,7 +386,8 @@ test("Cockpit: automatische Anordnung nutzt die reale freie Tafelfläche", () =>
   assert.match(teachingSurface, /const boardRect = board\.getBoundingClientRect\(\)/);
   assert.match(teachingSurface, /const sidebarOverlapPx = sidebarRect/);
   assert.match(teachingSurface, /Math\.min\(boardRect\.right, sidebarRect\.right\)/);
-  assert.match(teachingSurface, /COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX/);
+  assert.match(teachingSurface, /boardRect\.height - getCockpitWidgetUsableHeight\("", boardRect\.height\)/);
+  assert.match(teachingSurface, /getCockpitWidgetFrameMinimum\(size,/);
   assert.match(teachingSurface, /getCockpitAutoArrangeLayout\(/);
   assert.match(teachingSurface, /getWidgetMinSizeConfig\(String\(widget\.type\)\)/);
   assert.match(teachingSurface, /rect\.x \/ boardRect\.width/);
