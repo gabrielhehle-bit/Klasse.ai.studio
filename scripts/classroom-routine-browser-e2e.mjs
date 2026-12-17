@@ -1074,6 +1074,20 @@ async function main() {
       if(await evaluate(client,assignedState)!==dutyState) throw new Error('Resizing duties changes the original assignments.');
       await saveScreenshot(client,SCREENSHOT_PATH.replace(/\.png$/, '-duty-layout-'+width+'x'+height+'.png'));
     };
+    // This native-size content audit needs physical room for all requested
+    // rectangles. The window can now be compact and may have opened lower
+    // on a smaller teaching board before entering the archive.
+    const dutyViewport=await evaluate(client, '({width:innerWidth,height:innerHeight})');
+    await client.send('Emulation.setDeviceMetricsOverride',{width:Math.max(1366,dutyViewport.width),height:Math.max(900,dutyViewport.height),deviceScaleFactor:1,mobile:false});
+    await waitFor(client,'duty native-size audit has sufficient board space',`(() => {const e=document.getElementById('widget-board-stage');return e.clientWidth>=900&&e.clientHeight>=590;})()`);
+    await sleep(350);
+    const dutyDrag=await evaluate(client,`(() => {const root=document.querySelector('[data-widget-type="dienste"]');const r=root.getBoundingClientRect();const stage=document.getElementById('widget-board-stage');const b=stage.getBoundingClientRect();const y=r.top+22;const x=[.52,.40,.30,.18].map(p=>r.left+r.width*p).find(x=>{const hit=document.elementFromPoint(x,y);return hit&&root.firstElementChild.contains(hit)&&!hit.closest('button');});return x!==undefined&&{x,y,toX:x+b.left+stage.clientLeft+14-r.left,toY:y+b.top+stage.clientTop+14-r.top};})()`);
+    if(!dutyDrag) throw Error('Duty header is not reachable for native-size audit.');
+    await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:dutyDrag.x,y:dutyDrag.y});
+    await client.send('Input.dispatchMouseEvent',{type:'mousePressed',x:dutyDrag.x,y:dutyDrag.y,button:'left',clickCount:1});
+    await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:dutyDrag.toX,y:dutyDrag.toY,button:'left',buttons:1});
+    await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:dutyDrag.toX,y:dutyDrag.toY,button:'left',clickCount:1});
+    await waitFor(client,'duty frame has room to grow from the top left',`(() => {const r=document.querySelector('[data-widget-type="dienste"]').getBoundingClientRect(),b=document.getElementById('widget-board-stage').getBoundingClientRect();return b.right-r.left>=880&&b.bottom-r.top>=572;})()`);
     for(const [width,height] of [[640,560],[760,560],[880,560],[640,560]]) await resizeDuty(width,height);
     await readLongWidgetText('dienste',longDienstTitle,'Diensttitel');
     await waitFor(client,'reading duty title keeps assignments',assignedState+" === "+q(dutyState));
