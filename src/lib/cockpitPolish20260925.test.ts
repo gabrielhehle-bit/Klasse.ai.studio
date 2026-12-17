@@ -40,8 +40,10 @@ test('student list uses one discoverable toggle in the board toolbar', () => {
   assert.doesNotMatch(dock, /onToggleSidebar/);
 });
 
-test('dock floats above the board and favorites are removed only through deliberate edit UI', () => {
-  assert.match(css, /\.klassio-cockpit-shell \.klassio-dock-row \{[\s\S]*?margin-top: -60px/);
+test('dock stays below the board and favorites are removed only through deliberate edit UI', () => {
+  assert.match(css, /\.klassio-cockpit-shell \.klassio-dock-row \{[^}]*margin-top: 0;/);
+  assert.doesNotMatch(css, /\.klassio-cockpit-shell \.klassio-dock-row \{[^}]*margin-top:\s*-/);
+  assert.match(dock, /klassio-dock-row relative[^"]*shrink-0/);
   assert.doesNotMatch(dock, /onContextMenu=\{event =>/);
   assert.match(dock, /removeCockpitQuickbarItem\(current, id\)/);
   assert.match(dock, /Ja, entfernen/);
