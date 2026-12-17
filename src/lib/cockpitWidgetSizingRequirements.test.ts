@@ -37,13 +37,18 @@ test("Cockpit-Widgets: jeder Typ erhält eine sichere Mindestgröße", () => {
   assert.match(widgetLayout, /minH: 180/);
   assert.match(widgetLayout, /getWidgetMinSizeConfig/);
   assert.match(cockpitWidget, /const safeMinSize = getWidgetMinSizeConfig\(widget\.type\)/);
-  assert.match(cockpitWidget, /Math\.max\(5, geometry\.w, minWPercent\)/);
-  assert.match(cockpitWidget, /Math\.max\(5, Math\.min\(geometry\.h, visibleBottom\), minHPercent\)/);
+  assert.match(cockpitWidget, /fitCockpitWidgetFrame\(geometry, stageSize, safeMinSize\)/);
+  assert.match(cockpitWidget, /getCockpitWidgetFrameMinimum\(getWidgetMinSizeConfig\(widget\.type\), bounds\)/);
+  assert.match(cockpitWidget, /minWidth: contentMinWidth, minHeight: contentMinHeight/);
+  assert.match(cockpitWidget, /overflow: compactWindow \? "auto" : "hidden"/);
 });
 
 test("Cockpit-Widgets: Größen-Voreinstellungen werden gemeinsam und dauerhaft im Layout gespeichert", () => {
   assert.match(cockpitWidget, /const applyPersistentSize = \(targetW: number, targetH: number, moveToBoardInset = false\) =>/);
-  assert.match(cockpitWidget, /const applySizePreset = \(preset: "fit" \| "large" \| "board"\) =>/);
+  assert.match(cockpitWidget, /const applySizePreset = \(preset: "compact" \| "fit" \| "large" \| "board"\) =>/);
+  assert.match(cockpitWidget, /onClick=\{\(\) => applySizePreset\("compact"\)\}/);
+  assert.match(cockpitWidget, />\s*Kompakt\s*<\/button>/);
+  assert.match(cockpitWidget, /onGeometryChange\(next\)/);
   assert.match(cockpitWidget, /applyPersistentSize\(92, 90, true\)/);
   assert.match(cockpitWidget, /onClick=\{\(\) => applySizePreset\("board"\)\}/);
   assert.match(cockpitWidget, />\s*Tafelfläche\s*<\/button>/);
