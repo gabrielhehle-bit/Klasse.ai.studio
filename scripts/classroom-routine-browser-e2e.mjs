@@ -2060,17 +2060,21 @@ async function main() {
         await waitFor(client,type+' real header drag settles before resize',`!document.querySelector('[data-widget-type=${q(type)}]').hasAttribute('data-widget-interacting')`);
       }
       const minimumSizes={trafficlight:[460,560],breathing:[360,500],weather:[460,480],image:[620,480],zahlenraum:[760,560],anschauung:[760,560],numberline:[760,560],wortsatzwerkstatt:[620,560],soundmachine:[760,560],drawing:[700,480],noisemeter:[460,460],noisescales:[460,420],aiquiz:[700,560],phases:[460,560],dailyquotes:[640,560],tischcheck:[640,560],faircall:[640,560],watertracker:[640,560],moodmeter:[640,560],toothbrush:[640,560],emotions:[640,560],sounds:[840,560],rhythm:[760,560],soundmemory:[760,560],guitartuner:[760,560],tonetrainer:[840,560],animalvoice:[760,560],challenge:[460,560],secretagent:[760,560],weightscale:[740,560],reflexgame:[640,560],clockpuzzle:[760,560],geometry:[760,560],angledetective:[740,560],estimationjar:[760,560],shapepuzzle:[640,560],divrobot:[760,560],fractions:[640,560],fractioncake:[640,560],fractiongrid:[640,560],moneycalc:[760,560],mathcards:[640,560],mathchain:[640,560],mathduel:[760,560],mathpyramid:[740,560],mathbalancer:[640,560],riddle:[700,560],colormixer:[760,560],shadowshapes:[840,560],clocksync:[740,560],kidweather:[760,560],constellation:[720,560],planetarium:[720,560],flagquiz:[700,560],geographyquiz:[700,560],wastebin:[820,560],bodyparts:[620,560],compass:[620,560],weekdays:[620,560],trafficquiz:[800,560],watercycle:[760,560],dictionary:[460,540],patternmaker:[580,520],alphabetsoup:[640,560],morsecode:[620,560],hangman:[640,560],sorting:[420,520],vocabulary:[640,560],spellingdetective:[640,560],wordbuilder:[620,560],scrambler:[620,560],compoundsplit:[620,560],wordchain:[500,520],wordgrid:[640,560],wordscramble:[600,560],secretcode:[440,420],storyemojis:[640,560],abcorder:[640,560],sentencebuilding:[620,560],wordexplorer:[520,540],rhymemachine:[500,540],punctuationzoo:[620,560]};
-      const [minimumWidth,minimumHeight]=minimumSizes[type]||[460,560];
+      const [contentWidth,contentHeight]=minimumSizes[type]||[460,560];
+      const board=await evaluate(client,`(() => {const e=document.getElementById('widget-board-stage');return {width:e.clientWidth,height:e.clientHeight};})()`);
+      const availableH=board.height-Math.min(12,board.height*0.1);
+      const minimumWidth=Math.min(contentWidth,320,board.width),minimumHeight=Math.min(contentHeight,240,availableH);
       await waitFor(client,type+' resize grip is reachable after opening', `(() => {const h=document.querySelector('[data-widget-type=${q(type)}] [data-widget-resize="se"]'),r=h.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-widget-resize]')?.dataset.widgetResize==='se';})()`);
       const point=await evaluate(client, `(() => {const h=document.querySelector('[data-widget-type=${q(type)}] [data-widget-resize="se"]'),r=h.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
       await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
       await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
-      const end={x:Math.max(1,point.x-500),y:Math.max(1,point.y-500)};
+      const end={x:Math.max(1,point.x-2000),y:Math.max(1,point.y-2000)};
       await waitFor(client,type+' resize gesture started',`document.querySelector('[data-widget-type=${q(type)}]').hasAttribute('data-widget-interacting')`);
       await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:Math.round((point.x+end.x)/2),y:Math.round((point.y+end.y)/2),button:'left',buttons:1});
       await sleep(100);
       await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',...end,button:'left',buttons:1});
-      // Keep the exact minimum-size assertion and record geometry if it fails.
+      // Verify the actual compact frame minimum; keep the later learning-tool
+      // checks at a readable size, not in an intentionally scrollable window.
       try {
         await waitFor(client,type+' live drag reaches its configured minimum', `(() => {const r=document.querySelector('[data-widget-type=${q(type)}]').getBoundingClientRect();return Math.abs(r.width-${minimumWidth})<4&&Math.abs(r.height-${minimumHeight})<4;})()`);
       } catch(error) {
@@ -2080,6 +2084,18 @@ async function main() {
         await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',...end,button:'left',clickCount:1});
       }
       await waitFor(client,type+' really reaches its configured minimum', `(() => {const r=document.querySelector('[data-widget-type=${q(type)}]').getBoundingClientRect();return Math.abs(r.width-${minimumWidth})<4&&Math.abs(r.height-${minimumHeight})<4;})()`);
+      await waitFor(client,type+' compact content remains reachable without covering the dock', `(() => {
+        const f=document.querySelector('[data-widget-type=${q(type)}]'),r=f.getBoundingClientRect(),dock=document.querySelector('.klassio-widget-dock')?.getBoundingClientRect();
+        const v=f.querySelector('[data-widget-compact-scroll="true"]');
+        return (!dock || r.bottom<=dock.top) && Boolean(v) && (v.scrollHeight>v.clientHeight || v.scrollWidth>v.clientWidth);
+      })()`);
+      await auditMenu(type,'Größe');
+      await clickButton(client,'Passend',true);
+      await clickSelector(client,'[data-widget-type="'+type+'"] [aria-label="Größeneinstellung schließen"]');
+      await waitFor(client,type+' readable preset restores the recommended content area', `(() => {
+        const r=document.querySelector('[data-widget-type=${q(type)}]').getBoundingClientRect();
+        return r.width>=${Math.min(contentWidth,board.width)}-4 && r.height>=${Math.min(contentHeight,availableH)}-4;
+      })()`);
     };
     const pressAuditKey = async (key,code=key) => {
       // Native dialog cancellation uses Chrome's virtual key code as well as
