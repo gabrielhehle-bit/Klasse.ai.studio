@@ -437,6 +437,43 @@ async function checkLinkedNumbers(client) {
   await waitFor(client, 'the header close button dismisses the widget', `!${widget}`);
 }
 
+async function checkCompactFrames(client) {
+  const frame = `document.querySelector('#widget-board-stage [data-widget-type="compass"]')`;
+  const separate = `(() => {const board=document.querySelector('#widget-board-stage')?.getBoundingClientRect();const dock=document.querySelector('.klassio-widget-dock')?.getBoundingClientRect();return board && dock && dock.height>0 && board.bottom<=dock.top+1;})()`;
+  await waitFor(client,'the permanent dock occupies its own row below the board',separate);
+  await searchWidget(client,'Kompass');
+  await waitFor(client,'compass is available in the teaching picker',`Boolean(document.querySelector('[data-testid="cockpit-core-group-compass"] [data-widget-card-action="primary"]'))`);
+  await evaluate(client,`document.querySelector('[data-testid="cockpit-core-group-compass"] [data-widget-card-action="primary"]').click()`);
+  await waitFor(client,'compass opens with a large readable frame',`(() => {const r=${frame}?.getBoundingClientRect();return r&&r.width>340&&r.height>260;})()`);
+  const grip = `(() => {const f=${frame};const b=f?.querySelector('[data-widget-resize="se"]');const r=b?.getBoundingClientRect();if(!r)return false;const x=r.x+r.width/2,y=r.y+r.height/2;return document.elementFromPoint(x,y)?.closest('[data-widget-resize]')===b&&{x,y,w:f.getBoundingClientRect().width,h:f.getBoundingClientRect().height};})()`;
+  await waitFor(client,'the lower resize grip is reachable',grip);
+  const p=await evaluate(client,grip);
+  const x=p.x-p.w+290,y=p.y-p.h+210;
+  await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});
+  await client.send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});
+  await waitFor(client,'compact resize starts',`${frame}?.dataset.widgetInteracting==='resizing'`);
+  await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'left',buttons:1});
+  await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+  await waitFor(client,'the large compass can really shrink to 320 by 240',`(() => {const r=${frame}.getBoundingClientRect();return Math.abs(r.width-320)<4&&Math.abs(r.height-240)<4&&!${frame}.hasAttribute('data-widget-interacting');})()`);
+  await waitFor(client,'compact mode provides a scrollable unscaled learning surface',`(() => {const v=${frame}.querySelector('[data-widget-compact-scroll="true"]');return v&&v.scrollWidth>v.clientWidth+100&&v.scrollHeight>v.clientHeight+100;})()`);
+  const direction = `${frame}.querySelectorAll('[aria-label="Himmelsrichtung wählen"] button')[1]`;
+  await evaluate(client,`${direction}.scrollIntoView({block:'center',inline:'center'})`);
+  const hit = `(() => {const b=${direction};const r=b.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return r.height>=43&&r.width>=43&&b.contains(document.elementFromPoint(x,y))&&{x,y};})()`;
+  await waitFor(client,'a real learning control is reachable by scrolling the compact window',hit);
+  const target=await evaluate(client,hit);
+  await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...target,button:'left',clickCount:1});
+  await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',...target,button:'left',clickCount:1});
+  await waitFor(client,'compass still responds to a physical click when compact',`${direction}.getAttribute('aria-pressed')==='true'`);
+  await waitFor(client,'the compact frame remains above the dock',`(${separate}) && ${frame}.getBoundingClientRect().bottom+10<=document.querySelector('.klassio-widget-dock').getBoundingClientRect().top`);
+  await screenshot(client,'compact-frame');
+  await evaluate(client,`${frame}.querySelector('button[aria-label="Widget-Menü öffnen"]').click()`);
+  await clickButton(client,'Größe');await clickButton(client,'Passend');
+  await clickLabel(client,'Größeneinstellung schließen');
+  await waitFor(client,'the readable preset grows the widget again without losing its selected direction',`(() => {const r=${frame}.getBoundingClientRect();return r.width>340&&r.height>260&&${direction}.getAttribute('aria-pressed')==='true';})()`);
+  await waitFor(client,'the restored large frame and dock do not overlap',`(${separate}) && ${frame}.getBoundingClientRect().bottom<=document.querySelector('.klassio-widget-dock').getBoundingClientRect().top`);
+  await screenshot(client,'compact-frame-restored');
+}
+
 async function checkSubjectWidgets(client) {
   await clickLabel(client, 'Neue Tafelseite hinzufügen');
   const widget = type => `document.querySelector('#widget-board-stage [data-widget-type="${type}"]')`;
@@ -1438,6 +1475,10 @@ async function main() {
     }
     await clickButton(client,'Lehrercockpit');
     await waitFor(client,'cockpit board','Boolean(document.querySelector(".klassio-whiteboard"))');
+    if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'compact') {
+      await checkCompactFrames(client);
+      return;
+    }
     if (process.env.KLASSIO_E2E_WIDGET_FOCUS === 'archive') {
       await checkWidgetArchive(client);
       return;

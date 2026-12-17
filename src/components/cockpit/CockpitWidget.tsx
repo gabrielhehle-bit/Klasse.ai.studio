@@ -1,5 +1,5 @@
 import { resizeWidgetRect, type WidgetResizeDirection } from '../../lib/widgetResize';
-import { getCockpitWidgetUsableHeight, type CockpitWidgetGeometry } from '../../lib/cockpitWidgetGeometry';
+import { fitCockpitWidgetFrame, getCockpitWidgetFrameMinimum, getCockpitWidgetUsableHeight, type CockpitWidgetGeometry } from '../../lib/cockpitWidgetGeometry';
 import React, { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { MASCOT_RITUAL_EVENT, MASCOT_RITUALS, normalizeClassMascot, reactToMascotAction, type ClassMascotAction } from "../../lib/classMascot";
@@ -270,7 +270,9 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
 
     const updateStageSize = () => {
       const rect = stage.getBoundingClientRect();
-      setStageSize({ width: rect.width, height: rect.height });
+      const width = stage.clientWidth * (stage.offsetWidth ? rect.width / stage.offsetWidth : 1);
+      const height = stage.clientHeight * (stage.offsetHeight ? rect.height / stage.offsetHeight : 1);
+      setStageSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
     };
 
     updateStageSize();
@@ -293,23 +295,14 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
 
   const handleApplySizeConfig = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stageRef.current) return;
-    const stageRect = stageRef.current.getBoundingClientRect();
-
-    // Nie unter die inhaltssichere Mindestgröße schrumpfen.
+    const stageRect = getResizeStageRect();
+    if (!stageRect || stageRect.width <= 0 || stageRect.height <= 0) return;
     const wRaw = parseInt(sizeInputWidth, 10);
     const hRaw = parseInt(sizeInputHeight, 10);
     if (!isNaN(wRaw) && !isNaN(hRaw)) {
-      const minConfig = getWidgetMinSizeConfig(widget.type);
-      const minWPercent = Math.min(100, (minConfig.minW / stageRect.width) * 100);
-      const minHPercent = Math.min(100, (minConfig.minH / stageRect.height) * 100);
-      const wNum = Math.max(minWPercent, Math.min(100, wRaw));
-      const hNum = Math.max(minHPercent, Math.min(100, hRaw));
-      const xNum = Math.max(0, Math.min(widget.x, 100 - wNum));
-      const yNum = Math.max(0, Math.min(widget.y, 100 - hNum));
-
+      const next = fitCockpitWidgetFrame({ ...widget, w: wRaw, h: hRaw }, stageRect, getWidgetMinSizeConfig(widget.type));
       onFocus();
-      onGeometryChange({ x: xNum, y: yNum, w: wNum, h: hNum });
+      onGeometryChange(next);
       setShowExactSizeInputs(false);
       setShowSizeConfig(false);
     }
@@ -407,42 +400,41 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
     const bounds = { width: stageRect.width, height: getCockpitWidgetUsableHeight(widget.type, stageRect.height) };
     trackGeometryGesture(e, setIsResizing, move => {
       const next = resizeWidgetRect(origin, direction, move.clientX - startX, move.clientY - startY,
-        bounds, getWidgetMinSizeConfig(widget.type));
+        bounds, getCockpitWidgetFrameMinimum(getWidgetMinSizeConfig(widget.type), bounds));
       return { x: next.x / stageRect.width * 100, y: next.y / stageRect.height * 100,
         w: next.w / stageRect.width * 100, h: next.h / stageRect.height * 100 };
     });
   };
 
   const applyPersistentSize = (targetW: number, targetH: number, moveToBoardInset = false) => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const stageRect = stage.getBoundingClientRect();
-    if (stageRect.width <= 0 || stageRect.height <= 0) return;
-    const minConfig = getWidgetMinSizeConfig(widget.type);
-    const minW = Math.min(100, (minConfig.minW / stageRect.width) * 100);
-    const minH = Math.min(100, (minConfig.minH / stageRect.height) * 100);
-    const w = Math.max(minW, Math.min(96, targetW));
-    let maxHeight = 96;
-    if (moveToBoardInset) {
-      const shell = stage.closest('.klassio-cockpit-shell');
-      const dockBounds = Array.from(shell?.querySelectorAll('.klassio-widget-dock, .klassio-minimized-strip') || [])
-        .map(element => element.getBoundingClientRect())
-        .filter(bounds => bounds.height > 0 && bounds.top > stageRect.top);
-      const bottom = Math.min(stageRect.bottom, ...dockBounds.map(bounds => bounds.top));
-      // Leave room for the 4% top inset and for pulling the lower resize grips.
-      maxHeight = Math.min(maxHeight, (bottom - stageRect.top - 24) / stageRect.height * 100 - 4);
-    }
-    const h = Math.max(minH, Math.min(maxHeight, targetH));
-    const x = moveToBoardInset ? Math.max(0, Math.min(4, 100 - w)) : Math.max(0, Math.min(widget.x, 100 - w));
-    const y = moveToBoardInset ? Math.max(0, Math.min(4, 100 - h)) : Math.max(0, Math.min(widget.y, 100 - h));
+    const stage = getResizeStageRect();
+    if (!stage || stage.width <= 0 || stage.height <= 0) return;
+    const content = getWidgetMinSizeConfig(widget.type);
+    const bottom = getCockpitWidgetUsableHeight(widget.type, stage.height) / stage.height * 100;
+    const w = Math.min(moveToBoardInset ? 96 : 100, Math.max(content.minW / stage.width * 100, targetW));
+    const h = Math.min(moveToBoardInset ? Math.max(0, bottom - 4) : bottom,
+      Math.max(content.minH / stage.height * 100, targetH));
+    const next = fitCockpitWidgetFrame({ x: moveToBoardInset ? 4 : widget.x,
+      y: moveToBoardInset ? 4 : widget.y, w, h }, stage, content);
     setIsMaximized(false);
     onFocus();
-    onGeometryChange({ x, y, w, h });
-    setSizeInputWidth(Math.round(w).toString());
-    setSizeInputHeight(Math.round(h).toString());
+    onGeometryChange(next);
+    setSizeInputWidth(Math.round(next.w).toString());
+    setSizeInputHeight(Math.round(next.h).toString());
   };
 
-  const applySizePreset = (preset: "fit" | "large" | "board") => {
+  const applySizePreset = (preset: "compact" | "fit" | "large" | "board") => {
+    if (preset === "compact") {
+      const stage = getResizeStageRect();
+      if (!stage || stage.width <= 0 || stage.height <= 0) return;
+      const next = fitCockpitWidgetFrame({ ...widget, w: 0, h: 0 }, stage, getWidgetMinSizeConfig(widget.type));
+      setIsMaximized(false);
+      onFocus();
+      onGeometryChange(next);
+      setSizeInputWidth(Math.round(next.w).toString());
+      setSizeInputHeight(Math.round(next.h).toString());
+      return;
+    }
     const optimal = OPTIMAL_WIDGET_SIZES[widget.type] || { w: 35, h: 45 };
     if (preset === "fit") {
       applyPersistentSize(optimal.w, optimal.h);
@@ -475,7 +467,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
     if (!stage || !rect || stage.width <= 0 || stage.height <= 0) return;
     const bounds = { width: stage.width, height: getCockpitWidgetUsableHeight(widget.type, stage.height) };
     const next = resizeWidgetRect({ x: rect.left - stage.left, y: rect.top - stage.top, w: rect.width, h: rect.height },
-      direction, dx / 100 * stage.width, dy / 100 * stage.height, bounds, getWidgetMinSizeConfig(widget.type));
+      direction, dx / 100 * stage.width, dy / 100 * stage.height, bounds, getCockpitWidgetFrameMinimum(getWidgetMinSizeConfig(widget.type), bounds));
     onFocus();
     onGeometryChange({ x: next.x / stage.width * 100, y: next.y / stage.height * 100,
       w: next.w / stage.width * 100, h: next.h / stage.height * 100 });
@@ -490,8 +482,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
 
   const opt = OPTIMAL_WIDGET_SIZES[widget.type] || { w: 35, h: 45 };
   const safeMinSize = getWidgetMinSizeConfig(widget.type);
-  const minWPercent = stageSize.width > 0 ? Math.min(100, (safeMinSize.minW / stageSize.width) * 100) : 0;
-  const minHPercent = stageSize.height > 0 ? Math.min(100, (safeMinSize.minH / stageSize.height) * 100) : 0;
+
   // A freestanding mascot uses the board stage, not an oversized widget
   // rectangle elsewhere in the cockpit. x/y stay board-local and persistent.
   const mascot = normalizeClassMascot(app.classMascot);
@@ -502,10 +493,11 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
   const geometry = geometryPreview ? { ...widget, ...geometryPreview } : widget;
   const visibleBottom = stageSize.height > 0
     ? getCockpitWidgetUsableHeight(widget.type, stageSize.height) / stageSize.height * 100 : 100;
-  const renderedW = isFreeMascot ? mascotWPercent : isDirect ? 100 : isMaximized ? 96 : Math.max(5, geometry.w, minWPercent);
-  const renderedH = isFreeMascot ? mascotHPercent : isDirect ? 100 : isMaximized ? 96 : Math.max(5, Math.min(geometry.h, visibleBottom), minHPercent);
-  const renderedX = isFreeMascot ? Math.max(0, Math.min(widget.x, 100 - renderedW)) : isDirect ? 0 : isMaximized ? 2 : Math.max(0, Math.min(geometry.x, 100 - renderedW));
-  const renderedY = isFreeMascot ? Math.max(0, Math.min(widget.y, 100 - renderedH)) : isDirect ? 0 : isMaximized ? 2 : Math.max(0, Math.min(geometry.y, visibleBottom - renderedH));
+  const fitted = fitCockpitWidgetFrame(geometry, stageSize, safeMinSize);
+  const renderedW = isFreeMascot ? mascotWPercent : isDirect ? 100 : isMaximized ? 96 : fitted.w;
+  const renderedH = isFreeMascot ? mascotHPercent : isDirect ? 100 : isMaximized ? Math.max(0, visibleBottom - 2) : fitted.h;
+  const renderedX = isFreeMascot ? Math.max(0, Math.min(widget.x, 100 - renderedW)) : isDirect ? 0 : isMaximized ? 2 : fitted.x;
+  const renderedY = isFreeMascot ? Math.max(0, Math.min(widget.y, 100 - renderedH)) : isDirect ? 0 : isMaximized ? 2 : fitted.y;
   const scaleX = renderedW / opt.w;
   const scaleY = renderedH / opt.h;
   const contentScale = Math.min(4, Math.min(scaleX, scaleY));
@@ -536,6 +528,15 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
   }, [widget.type, isDirect, isFreeMascot]);
 
   const viewportDensity = getWidgetViewportDensity(contentPixels.width, contentPixels.height);
+  // A deliberately compact window scrolls rather than clipping learning controls.
+  const contentMinWidth = Math.min(safeMinSize.minW, stageSize.width || safeMinSize.minW);
+  const contentMinHeight = Math.max(0, Math.min(safeMinSize.minH, getCockpitWidgetUsableHeight(widget.type, stageSize.height || safeMinSize.minH)) - 44);
+  const compactWindow = !isDirect && !isFreeMascot && !isMaximized && Boolean(WIDGET_MIN_SIZES[widget.type]) &&
+    stageSize.width > 0 && stageSize.height > 0 &&
+    // Opening placement already reserves a 14px margin on either side.
+    // Let native responsive widgets handle that small difference normally;
+    // scroll a fixed-size learning surface only for genuinely compact frames.
+    (renderedW / 100 * stageSize.width + 32 < contentMinWidth || renderedH / 100 * stageSize.height - 44 + 32 < contentMinHeight);
   const isLegacyScaled = !isDirect && !isFreeMascot &&
     !WIDGET_MIN_SIZES[widget.type] && widget.type !== "instruction";
   const legacyPadding = getLegacyWidgetPadding(contentPixels.width, contentPixels.height);
@@ -1022,7 +1023,12 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
                 </button>
               </div>
 
-              <div className="cockpit-widget-size-presets grid grid-cols-3 gap-1.5" aria-label="Größen-Voreinstellungen">
+              <div className="cockpit-widget-size-presets grid grid-cols-2 gap-1.5" aria-label="Größen-Voreinstellungen">
+                <button type="button" onClick={() => applySizePreset("compact")}
+                  className="cockpit-widget-size-preset min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 hover:border-accent hover:bg-accent-soft"
+                  title="Kleines Fenster mit scrollbar erreichbarem Inhalt">
+                  Kompakt
+                </button>
                 <button type="button" onClick={() => applySizePreset("fit")}
                   className="cockpit-widget-size-preset min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 hover:border-accent hover:bg-accent-soft">
                   Passend
@@ -1051,7 +1057,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
                       Breite · % der Tafel
                       <input
                         type="number"
-                        min="10"
+                        min="1"
                         max="100"
                         value={sizeInputWidth}
                         onChange={(e) => setSizeInputWidth(e.target.value)}
@@ -1066,7 +1072,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
                       Höhe · % der Tafel
                       <input
                         type="number"
-                        min="10"
+                        min="1"
                         max="100"
                         value={sizeInputHeight}
                         onChange={(e) => setSizeInputHeight(e.target.value)}
@@ -1093,7 +1099,12 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
       </div>}
 
       {/* Widget Content Area */}
-      <div ref={contentViewportRef} className="flex-grow overflow-hidden relative min-h-0 min-w-0">
+      <div ref={contentViewportRef} className="flex-grow relative min-h-0 min-w-0"
+        data-widget-compact-scroll={compactWindow ? "true" : undefined}
+        role={compactWindow ? "region" : undefined}
+        aria-label={compactWindow ? `${displayLabel}: Inhalt scrollen` : undefined}
+        tabIndex={compactWindow ? 0 : undefined}
+        style={{ overflow: compactWindow ? "auto" : "hidden", overscrollBehavior: "contain" }}>
         <div
           data-widget-content={widget.type}
           data-density={viewportDensity}
@@ -1107,6 +1118,7 @@ export const CockpitWidget: React.FC<CockpitWidgetProps> = ({
                   width: "100%",
                   height: "100%",
                   padding: "0px",
+                  ...(compactWindow ? { minWidth: contentMinWidth, minHeight: contentMinHeight } : {}),
                   overflow: WIDGET_VIEWPORT_OVERFLOW,
                 }
               : {

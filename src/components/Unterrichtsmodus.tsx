@@ -173,7 +173,7 @@ import ClassMascotSettingsPanel from "./ClassMascotSettingsPanel";
 import { ClassPetCanvas } from "./ClassPetCanvas";
 import ClassMascotWidget from "./cockpit/ClassMascotWidget";
 import { centerClassMascotInViewport, normalizeClassMascot } from "../lib/classMascot";
-import { applyCockpitGeometryChanges, getCockpitGeometryChanges, normalizeCockpitWidgetGeometry, type CockpitWidgetGeometry, type CockpitWidgetGeometryChange } from "../lib/cockpitWidgetGeometry";
+import { applyCockpitGeometryChanges, getCockpitGeometryChanges, getCockpitWidgetFrameMinimum, getCockpitWidgetUsableHeight, normalizeCockpitWidgetGeometry, type CockpitWidgetGeometry, type CockpitWidgetGeometryChange } from "../lib/cockpitWidgetGeometry";
 import { ALL_WIDGET_CONFIG } from "./WidgetConfig";
 
 const Attendance = React.lazy(() => import("./Attendance"));
@@ -200,10 +200,7 @@ import { CockpitCountdownDock } from "./cockpit/CockpitCountdownDock";
 import { useCockpitCountdown } from "./cockpit/useCockpitCountdown";
 import { getCockpitTimerPreferences } from "../lib/cockpitCountdown";
 import { getWidgetMinSizeConfig } from "./cockpit/widgetLayout";
-import {
-  COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX,
-  getCockpitAutoArrangeLayout,
-} from "../lib/cockpitAutoArrange";
+import { getCockpitAutoArrangeLayout } from "../lib/cockpitAutoArrange";
 import { findCockpitWidgetOpeningPlacement } from "../lib/cockpitWidgetPlacement";
 import {
   COMPACT_COCKPIT_SIDEBAR_WIDTH,
@@ -4204,10 +4201,9 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
             Math.max(boardRect.left, sidebarRect.left),
         )
       : 0;
-    const dockClearancePx = Math.min(
-      COCKPIT_AUTO_ARRANGE_DOCK_CLEARANCE_PX,
-      Math.max(0, boardRect.height * 0.16),
-    );
+    // The permanent dock already consumes a separate flex row; do not
+    // reserve its height twice. Use the same small grip inset as each frame.
+    const dockClearancePx = boardRect.height - getCockpitWidgetUsableHeight("", boardRect.height);
 
     return {
       boardRect,
@@ -4467,20 +4463,21 @@ export default function Unterrichtsmodus({ onClose }: { onClose: () => void }) {
     }
     const { boardRect, usableWidthPx, usableHeightPx } = area;
 
-    const layout = getCockpitAutoArrangeLayout(
-      visibleOnes.map((widget) => {
-        const size = getWidgetMinSizeConfig(String(widget.type));
-        return {
-          id: widget.id,
-          minW: size.minW,
-          minH: size.minH,
-          prefW: size.prefW ?? Math.max(size.minW, 420),
-          prefH: size.prefH ?? Math.max(size.minH, 340),
-        };
-      }),
-      usableWidthPx,
-      usableHeightPx,
-    );
+    // Prefer fully readable content sizes. Only when they cannot all fit,
+    // offer the compact arrangement with scrollable contents.
+    const arrangeItems = (compact: boolean) => visibleOnes.map((widget) => {
+      const size = getWidgetMinSizeConfig(String(widget.type));
+      return {
+        id: widget.id,
+        ...(compact
+          ? getCockpitWidgetFrameMinimum(size, { width: usableWidthPx, height: usableHeightPx })
+          : { minW: size.minW, minH: size.minH }),
+        prefW: size.prefW ?? Math.max(size.minW, 420),
+        prefH: size.prefH ?? Math.max(size.minH, 340),
+      };
+    });
+    let layout = getCockpitAutoArrangeLayout(arrangeItems(false), usableWidthPx, usableHeightPx);
+    if (layout.constrained) layout = getCockpitAutoArrangeLayout(arrangeItems(true), usableWidthPx, usableHeightPx);
 
     if (layout.constrained || layout.rects.length !== visibleOnes.length) {
       showToast(
